@@ -1039,3 +1039,75 @@ body.lx-drawer-open{overflow:hidden!important;overscroll-behavior:none!important
  });
 })();
 </script>
+
+<style id="lexi-focused-catalogue-tuning">
+#lxFeaturedHero{height:var(--lx-feature-height,75vh)!important;min-height:var(--lx-feature-height,75vh)!important;max-height:var(--lx-feature-height,75vh)!important;overflow:hidden!important}
+#lxFeaturedHero .lx-feature-bg{background-position:center center!important;background-repeat:no-repeat!important;background-size:cover!important;transform:none!important}
+.lx-card{position:relative!important;overflow:visible!important}
+.lx-card .lx-rating,.lx-ongoing .lx-rating{position:absolute;top:7px;right:7px;z-index:3;padding:3px 6px;border-radius:5px;background:rgba(20,20,23,.9);color:#f5c451;font-size:10px;font-weight:800;line-height:1.2;border:1px solid rgba(255,255,255,.12);pointer-events:none}
+#lxCategoriesPage .lx-category-row{width:100%!important;max-width:none!important;margin:0 0 22px!important;padding:0!important;overflow:visible!important}
+#lxCategoriesPage .lx-category-row h3{display:flex!important;align-items:center!important;justify-content:space-between!important;padding:0 14px!important;margin:0 0 12px!important}
+#lxCategoriesPage .lx-category-row .lx-track{width:100vw!important;max-width:none!important;box-sizing:border-box!important;margin-left:calc(50% - 50vw)!important;margin-right:calc(50% - 50vw)!important;padding:0 14px 12px!important;overflow-x:auto!important;overflow-y:hidden!important;display:flex!important;gap:12px!important;overscroll-behavior-x:contain!important}
+#lxCategoriesPage .lx-category-row .lx-card{flex:0 0 142px!important;width:142px!important;min-width:142px!important}
+#lxCategoriesPage .lx-category-row .lx-seeall{display:inline-flex!important;align-items:center!important;justify-content:center!important;width:30px!important;height:30px!important;border-radius:50%!important;background:#25252b!important;color:#fff!important;font-size:20px!important}
+#lxCategoryCatalogGrid{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:18px 12px!important;padding:0 14px 20px!important;box-sizing:border-box!important}
+#lxCategoryCatalogGrid .lx-card{width:100%!important;min-width:0!important}
+#lxCategoryCatalogGrid .lx-card img{width:100%!important;aspect-ratio:2/3!important;object-fit:cover!important}
+@media(min-width:600px){#lxCategoryCatalogGrid{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:22px 16px!important}}
+@media(min-width:900px){#lxCategoryCatalogGrid{grid-template-columns:repeat(6,minmax(0,1fr))!important}}
+#lxFeatureSizeControl{position:absolute;right:14px;bottom:12px;z-index:8;display:flex;align-items:center;gap:7px;padding:6px 9px;border-radius:18px;background:rgba(0,0,0,.58);color:#ddd;font-size:10px;backdrop-filter:blur(8px)}
+#lxFeatureSizeControl input{width:76px;accent-color:#ff650d}
+</style>
+<script id="lexi-focused-catalogue-tuning">
+(function(){
+ 'use strict';
+ const $=id=>document.getElementById(id), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const rating=a=>{const n=Number(a&&a.rating);return Number.isFinite(n)&&n>0?n.toFixed(1):'—'};
+ const previousCard=card;
+ card=function(a){return previousCard(a).replace('<img ','<span class="lx-rating">★ '+rating(a)+'</span><img ');};
+ const previousRender=renderHomeCarousels;
+ renderHomeCarousels=function(){
+  previousRender();
+  const c=$('carouselsContainer');if(!c)return;
+  const ongoing=c.querySelector('#lx-row-ongoing')?.closest('.lx-row');
+  if(ongoing)c.insertBefore(ongoing,c.firstElementChild);
+  c.querySelectorAll('.lx-ongoing').forEach(el=>{
+   const id=el.querySelector('[data-anime]')?.dataset.anime;
+   const a=ANIME_CATALOG.find(x=>String(x.anime_id)===String(id));
+   if(a&&!el.querySelector('.lx-rating'))el.insertAdjacentHTML('afterbegin','<span class="lx-rating">★ '+rating(a)+'</span>');
+  });
+ };
+ const oldOpenCategory=openCategory;
+ openCategory=function(){
+  oldOpenCategory();
+  document.querySelectorAll('#lxCategoryRows .lx-category-row').forEach(section=>{
+   const h=section.querySelector('h3');if(!h||h.querySelector('[data-open-category]'))return;
+   const n=h.textContent.trim().toLowerCase();
+   const key=n.includes('ongoing')?'ongoing':n.includes('trending')?'trending':n.includes('action')?'action':n.includes('isekai')?'isekai':n.includes('romance')?'romance':n.includes('fantasy')?'fantasy':n.includes('sport')?'sports':'catalog';
+   h.insertAdjacentHTML('beforeend','<button class="lx-seeall" type="button" aria-label="See all '+esc(n)+'" data-open-category="'+key+'">›</button>');
+  });
+ };
+ const oldCatalogue=lxOpenCategoryCatalogue;
+ lxOpenCategoryCatalogue=function(key){
+  oldCatalogue(key);
+  $('lxCategoryCatalogGrid')?.querySelectorAll('.lx-card').forEach(el=>{
+   const a=ANIME_CATALOG.find(x=>String(x.anime_id)===String(el.dataset.anime));
+   if(a&&!el.querySelector('.lx-rating'))el.insertAdjacentHTML('afterbegin','<span class="lx-rating">★ '+rating(a)+'</span>');
+  });
+ };
+ const hero=$('lxFeaturedHero');
+ if(hero&&!$('lxFeatureSizeControl')){
+  const label=document.createElement('label');label.id='lxFeatureSizeControl';label.innerHTML='Hero size <input type="range" min="65" max="90" step="1" aria-label="Featured hero height">';hero.appendChild(label);
+  const input=label.querySelector('input');let v=75;try{v=Number(localStorage.getItem('lexiHeroHeight')||75)}catch(_){}
+  v=Math.max(65,Math.min(90,Number.isFinite(v)?v:75));input.value=String(v);
+  const apply=()=>{const h=input.value+'vh';hero.style.setProperty('--lx-feature-height',h);hero.style.height=h;hero.style.minHeight=h;hero.style.maxHeight=h;};
+  input.addEventListener('input',()=>{apply();try{localStorage.setItem('lexiHeroHeight',input.value)}catch(_){}});apply();
+ }
+ const oldWatch=lxStartWatchingDirect;
+ lxStartWatchingDirect=async function(id,title,button){
+  if(button){button.disabled=true;button.textContent='Start Watching';}
+  try{await openDirectChannel(id,title);}
+  finally{if(button){button.disabled=false;button.textContent='Start Watching';}}
+ };
+})();
+</script>
