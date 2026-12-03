@@ -96,8 +96,8 @@ def main():
         if row.get("anime_id") == "devil-may-cry":
             # Netflix adaptation (2025), not the separate Madhouse TV anime (2007).
             doc.update({
-                "poster_url": "https://occ-0-7976-58.1.nflxso.net/dnm/api/v6/6AYY37jfdO6hpXcMjf9Yu5cnmO/AAAABblz49NLvZFgHm1yODbbxuiUYdrx1Cx-bc3EydUXRPN3b9tfec117f-Nmo7S8s13aPLT-ZKAmjdAUhznnR2MLhV1GOxhDOQnvmw1.jpg?r=cf7",
-                "banner_url": "https://occ-0-7976-58.1.nflxso.net/dnm/api/v6/6AYY37jfdO6hpXcMjf9Yu5cnmO/AAAABblz49NLvZFgHm1yODbbxuiUYdrx1Cx-bc3EydUXRPN3b9tfec117f-Nmo7S8s13aPLT-ZKAmjdAUhznnR2MLhV1GOxhDOQnvmw1.jpg?r=cf7",
+                "poster_url": "https://static.animecorner.me/2025/02/1739289822-04b2be45a69c66f4903c3c0556587912.jpg",
+                "banner_url": "https://static.animecorner.me/2025/02/1739289822-04b2be45a69c66f4903c3c0556587912.jpg",
                 "year": 2025, "episodes": "2 Seasons · 16 Episodes",
                 "studio": "Studio Mir", "status": "RELEASING",
                 "genres": ["Action", "Adventure", "Fantasy", "Animation"],
