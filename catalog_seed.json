@@ -1,48 +1,58 @@
 [
   {
     "source_number": 1,
-    "anime_id": "ongoing-series-hub-1",
-    "title": "Ongoing Series Hub",
+    "anime_id": "hub-ongoing-hindi",
+    "title": "Ongoing Series",
     "chat_id": -1003993907826,
     "is_hub": true,
     "hub_type": "ongoing",
-    "search_title": "Ongoing Series Hub"
+    "badge": "ONGOING",
+    "theme_color": "#E50914",
+    "search_title": ""
   },
   {
     "source_number": 2,
-    "anime_id": "anime-paradise-2",
-    "title": "Anime Paradise",
+    "anime_id": "hub-anime-paradise",
+    "title": "Aɴɪᴍᴇ Pᴀʀᴀᴅɪsᴇ",
     "chat_id": -1003712133481,
     "is_hub": true,
     "hub_type": "community",
-    "search_title": "Anime Paradise"
+    "badge": "PARADISE",
+    "theme_color": "#0EA5E9",
+    "search_title": ""
   },
   {
     "source_number": 3,
-    "anime_id": "anime-archive-3",
-    "title": "Anime Archive",
+    "anime_id": "hub-anime-arch",
+    "title": "Anime Arch",
     "chat_id": -1004396258060,
     "is_hub": true,
     "hub_type": "archive",
-    "search_title": "Anime Archive"
+    "badge": "ARCHIVE",
+    "theme_color": "#10B981",
+    "search_title": ""
   },
   {
     "source_number": 4,
-    "anime_id": "anime-collection-4",
-    "title": "Anime Collection",
+    "anime_id": "hub-anime-general",
+    "title": "Anime Central",
     "chat_id": -1003780190968,
     "is_hub": true,
-    "hub_type": "collection",
-    "search_title": "Anime Collection"
+    "hub_type": "index",
+    "badge": "INDEX",
+    "theme_color": "#F59E0B",
+    "search_title": ""
   },
   {
     "source_number": 5,
-    "anime_id": "anime-movies-hub-5",
-    "title": "Anime Movies Hub",
+    "anime_id": "hub-anime-movies",
+    "title": "Anime Movies",
     "chat_id": -1004383666591,
     "is_hub": true,
     "hub_type": "movies",
-    "search_title": "Anime Movies Hub"
+    "badge": "MOVIES",
+    "theme_color": "#7C3AED",
+    "search_title": ""
   },
   {
     "source_number": 6,
@@ -51,6 +61,8 @@
     "chat_id": -1002485911518,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "Re Zero"
   },
   {
@@ -60,6 +72,8 @@
     "chat_id": -1003955580724,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "Ranma"
   },
   {
@@ -69,6 +83,8 @@
     "chat_id": -1003957824317,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "The Ramparts Of Ice"
   },
   {
@@ -78,6 +94,8 @@
     "chat_id": -1003802426474,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "Black Clover"
   },
   {
@@ -87,6 +105,8 @@
     "chat_id": -1004358102293,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "PSYREN"
   },
   {
@@ -96,6 +116,8 @@
     "chat_id": -1003237606957,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "The Frontier Lord Begins With Zero Subjects"
   },
   {
@@ -105,6 +127,8 @@
     "chat_id": -1003850346057,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "Overgeared"
   },
   {
@@ -114,6 +138,8 @@
     "chat_id": -1003983354824,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "That Time I Got Reincarnated as a Slime"
   },
   {
@@ -123,6 +149,8 @@
     "chat_id": -1004388130328,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "Firefly Wedding"
   },
   {
@@ -132,6 +160,8 @@
     "chat_id": -1003244150103,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "Frieren Beyond Journey's End"
   },
   {
@@ -141,6 +171,8 @@
     "chat_id": -1003962041003,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "Rurouni Kenshin"
   },
   {
@@ -150,6 +182,8 @@
     "chat_id": -1003913299187,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "Dr Stone"
   },
   {
@@ -159,6 +193,8 @@
     "chat_id": -1003951051387,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "The Seven Knights of the Morronnier Kingdom"
   },
   {
@@ -168,6 +204,8 @@
     "chat_id": -1003704991880,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "Mushoku Tensei"
   },
   {
@@ -177,6 +215,8 @@
     "chat_id": -1003972436900,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "Blue Box"
   },
   {
@@ -186,6 +226,8 @@
     "chat_id": -1004449128998,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "The Apothecary Diaries"
   },
   {
@@ -195,6 +237,8 @@
     "chat_id": -1003394407639,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "Naruto Shippuden"
   },
   {
@@ -204,6 +248,8 @@
     "chat_id": -1004458831212,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "Jujutsu Kaisen"
   },
   {
@@ -213,6 +259,8 @@
     "chat_id": -1003644272126,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "Even Though I'm a Super Timid Noble Girl, I Accepted the Bet From My Cunning Fiancé"
   },
   {
@@ -222,6 +270,8 @@
     "chat_id": -1003790100906,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "The Laid-Off Cheat-Granting Mage Enjoys a Second Lease on Life"
   },
   {
@@ -231,6 +281,8 @@
     "chat_id": -1004473724627,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "Solo Leveling"
   },
   {
@@ -240,6 +292,8 @@
     "chat_id": -1003888896642,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "Vinland Saga"
   },
   {
@@ -249,6 +303,8 @@
     "chat_id": -1003231660700,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "Blue Lock"
   },
   {
@@ -258,6 +314,8 @@
     "chat_id": -1003999356036,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "Wind Breaker"
   },
   {
@@ -267,6 +325,8 @@
     "chat_id": -1003891196592,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "Classroom Of The Elite"
   },
   {
@@ -276,6 +336,8 @@
     "chat_id": -1003750743697,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "Dandadan"
   },
   {
@@ -285,6 +347,8 @@
     "chat_id": -1004381837317,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "Tying the Knot with an Amagami Sister"
   },
   {
@@ -294,6 +358,8 @@
     "chat_id": -1004455586048,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "The Shiunji Family Children"
   },
   {
@@ -303,6 +369,8 @@
     "chat_id": -1003911264139,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "My Dress-Up Darling"
   },
   {
@@ -312,6 +380,8 @@
     "chat_id": -1004329123754,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "Shangri La Frontier"
   },
   {
@@ -321,6 +391,8 @@
     "chat_id": -1004462765050,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "Sword Art Online"
   },
   {
@@ -330,6 +402,8 @@
     "chat_id": -1003805123552,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "Lookism"
   },
   {
@@ -339,6 +413,8 @@
     "chat_id": -1004382347022,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "Chainsmoker Cat"
   },
   {
@@ -348,6 +424,8 @@
     "chat_id": -1004288657842,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "Tamon's B Side"
   },
   {
@@ -357,6 +435,8 @@
     "chat_id": -1003933772306,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "My Happy Marriage"
   },
   {
@@ -366,6 +446,8 @@
     "chat_id": -1003738901719,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "The Iceblade Sorcerer Shall Rule the World"
   },
   {
@@ -375,6 +457,8 @@
     "chat_id": -1003702258031,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "Fullmetal Alchemist Brotherhood"
   },
   {
@@ -384,6 +468,8 @@
     "chat_id": -1004305853225,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "Attack On Titan"
   },
   {
@@ -393,6 +479,8 @@
     "chat_id": -1003993226965,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "True Beauty"
   },
   {
@@ -402,6 +490,8 @@
     "chat_id": -1003921237378,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "Tokyo Revengers"
   },
   {
@@ -411,6 +501,8 @@
     "chat_id": -1004411061317,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "The Rising of the Shield Hero"
   },
   {
@@ -420,6 +512,8 @@
     "chat_id": -1004421960827,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "Devil's Crest"
   },
   {
@@ -429,6 +523,8 @@
     "chat_id": -1004332839752,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "Spy X Family"
   },
   {
@@ -438,6 +534,8 @@
     "chat_id": -1003681219510,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "Horimiya"
   },
   {
@@ -447,6 +545,8 @@
     "chat_id": -1003945775301,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "The Strongest Magician in the Demon Lord's Army Was a Human"
   },
   {
@@ -456,6 +556,8 @@
     "chat_id": -1004442848975,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "Demon Slayer"
   },
   {
@@ -465,6 +567,8 @@
     "chat_id": -1004325659515,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "Grand Blue Dreaming"
   },
   {
@@ -474,6 +578,8 @@
     "chat_id": -1004308239996,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "I Became a Legend After My 10 Year-Long Last Stand"
   },
   {
@@ -483,6 +589,8 @@
     "chat_id": -1002209654964,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "Fool Night"
   },
   {
@@ -492,6 +600,8 @@
     "chat_id": -1003992483924,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "Even Given the Worthless Appraiser Class, I'm Actually the Strongest"
   },
   {
@@ -501,6 +611,8 @@
     "chat_id": -1004458870173,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "One Punch Man"
   },
   {
@@ -510,6 +622,8 @@
     "chat_id": -1003114883568,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "The Detective is Already Dead"
   },
   {
@@ -519,6 +633,8 @@
     "chat_id": -1004365219046,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "Couple of Cuckoos"
   },
   {
@@ -528,6 +644,8 @@
     "chat_id": -1003762335764,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "Darling in the Franxx"
   },
   {
@@ -537,6 +655,8 @@
     "chat_id": -1004302358150,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "Kuroko's Basketball"
   },
   {
@@ -546,6 +666,8 @@
     "chat_id": -1004467707319,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "Haikyu"
   },
   {
@@ -555,6 +677,8 @@
     "chat_id": -1004374004713,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "Alya Sometimes Hides Her Feelings in Russian"
   },
   {
@@ -564,6 +688,8 @@
     "chat_id": -1003923139123,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "The Daily Life of the Immortal King"
   },
   {
@@ -573,6 +699,8 @@
     "chat_id": -1003913280042,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "Kaiju No. 8"
   },
   {
@@ -582,6 +710,8 @@
     "chat_id": -1003977891584,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "Watari kun's ***** Is About to Collapse"
   },
   {
@@ -591,6 +721,8 @@
     "chat_id": -1003905919204,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "Buddy Daddies"
   },
   {
@@ -600,6 +732,8 @@
     "chat_id": -1003969849478,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "Kaguya sama Love is War"
   },
   {
@@ -609,6 +743,8 @@
     "chat_id": -1004415223033,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "Trapped in a Dating Sim: The World of Otome Games is Tough for Mobs"
   },
   {
@@ -618,6 +754,8 @@
     "chat_id": -1004335674411,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "Tsukimichi Moonlit Fantasy"
   },
   {
@@ -627,6 +765,8 @@
     "chat_id": -1004373100662,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "The Reincarnation of the Strongest Exorcist in Another World"
   },
   {
@@ -636,6 +776,8 @@
     "chat_id": -1004384180385,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "My Hero Academia"
   },
   {
@@ -645,6 +787,8 @@
     "chat_id": -1004451821344,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "Let This Grieving Soul Retire"
   },
   {
@@ -654,6 +798,8 @@
     "chat_id": -1004397246984,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "Rent A Girlfriend"
   },
   {
@@ -663,6 +809,8 @@
     "chat_id": -1004479396639,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "Fairy Tail"
   },
   {
@@ -672,6 +820,8 @@
     "chat_id": -1004423335164,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "Takopi's Original Sin"
   },
   {
@@ -681,6 +831,8 @@
     "chat_id": -1004469715889,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "Dandelion"
   },
   {
@@ -690,6 +842,8 @@
     "chat_id": -1004363567747,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "Devil May Cry"
   },
   {
@@ -699,6 +853,8 @@
     "chat_id": -1004294550838,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "Cyberpunk Edgerunners"
   },
   {
@@ -708,6 +864,8 @@
     "chat_id": -1004398546667,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "The Maid I Hired Recently Is Mysterious"
   },
   {
@@ -717,6 +875,8 @@
     "chat_id": -1004306822712,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "Chainsaw Man"
   },
   {
@@ -726,6 +886,8 @@
     "chat_id": -1003910074986,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "Zom 100 Bucket List of the Dead"
   },
   {
@@ -735,6 +897,8 @@
     "chat_id": -1003915796377,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "Akudama Drive"
   },
   {
@@ -744,6 +908,8 @@
     "chat_id": -1004345692676,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "The Angel Next Door Spoils Me Rotten"
   },
   {
@@ -753,6 +919,8 @@
     "chat_id": -1003756009274,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "More than a Married Couple, but Not Lovers"
   },
   {
@@ -762,6 +930,8 @@
     "chat_id": -1004432303135,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "365 Days to the Wedding"
   },
   {
@@ -771,6 +941,8 @@
     "chat_id": -1003722985576,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "You Are Ms. Servant"
   },
   {
@@ -780,6 +952,8 @@
     "chat_id": -1003913713335,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "Too Many Losing Heroines!"
   },
   {
@@ -789,6 +963,8 @@
     "chat_id": -1004497711612,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "A Condition Called Love"
   },
   {
@@ -798,6 +974,8 @@
     "chat_id": -1004428334924,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "Bartender Glass of God"
   },
   {
@@ -807,6 +985,8 @@
     "chat_id": -1004468438538,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "My Tiny Senpai"
   },
   {
@@ -816,6 +996,8 @@
     "chat_id": -1004367231018,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "Heaven Official's Blessing"
   },
   {
@@ -825,6 +1007,8 @@
     "chat_id": -1003719668558,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "Catch Me at the Ballpark"
   },
   {
@@ -834,6 +1018,8 @@
     "chat_id": -1004496394492,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "VTuber Legend: How I Went Viral after Forgetting to Turn Off My Stream"
   },
   {
@@ -843,6 +1029,8 @@
     "chat_id": -1004374135136,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "Yowayowa Sensei"
   },
   {
@@ -852,6 +1040,8 @@
     "chat_id": -1004389161342,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "Smoking Behind the Supermarket with You"
   },
   {
@@ -861,6 +1051,8 @@
     "chat_id": -1003997752091,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "Love Unseen Beneath the Clear Night Sky"
   },
   {
@@ -870,6 +1062,8 @@
     "chat_id": -1003941024578,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "A Salad Bowl of Eccentrics"
   },
   {
@@ -879,6 +1073,8 @@
     "chat_id": -1004423969281,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "The Many Sides of Voice Actor Radio"
   },
   {
@@ -888,16 +1084,20 @@
     "chat_id": -1004461109431,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "The Magical Girl and the Evil Lieutenant Used to Be Archenemies"
   },
   {
     "source_number": 100,
-    "anime_id": "lexi-anime-main-hub-100",
-    "title": "Lexi Anime Main Hub",
+    "anime_id": "hub-lexi-anime-official",
+    "title": "Lexi Anime • Main",
     "chat_id": -1002341070185,
     "is_hub": true,
     "hub_type": "main",
-    "search_title": "Lexi Anime Main Hub"
+    "badge": "MAIN HUB",
+    "theme_color": "#FF5E1A",
+    "search_title": ""
   },
   {
     "source_number": 101,
@@ -906,6 +1106,8 @@
     "chat_id": -1003614560555,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "The World's Finest Assassin Gets Reincarnated in Another World as an Aristocrat"
   },
   {
@@ -915,6 +1117,8 @@
     "chat_id": -1004383538770,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "Skeleton Knight in Another World"
   },
   {
@@ -924,6 +1128,8 @@
     "chat_id": -1004364903529,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "Villainess Level 99: I May Be the Hidden Boss But I'm Not the Demon Lord"
   },
   {
@@ -933,6 +1139,8 @@
     "chat_id": -1003966117999,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "No Longer Allowed in Another World"
   },
   {
@@ -942,6 +1150,8 @@
     "chat_id": -1003902046386,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "An Archdemon's Dilemma: How to Love Your Elf Bride"
   },
   {
@@ -951,6 +1161,8 @@
     "chat_id": -1004370233117,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "The Strongest Tank's Labyrinth Raids"
   },
   {
@@ -960,6 +1172,8 @@
     "chat_id": -1004334317635,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "Reborn to Master the Blade: From Hero-King to Extraordinary Squire"
   },
   {
@@ -969,6 +1183,8 @@
     "chat_id": -1004293595297,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "My One Hit Kill Sister"
   },
   {
@@ -978,6 +1194,8 @@
     "chat_id": -1003737388580,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "KamiKatsu: Working for God in a Godless World"
   },
   {
@@ -987,6 +1205,8 @@
     "chat_id": -1003987068571,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "The Great Cleric"
   },
   {
@@ -996,6 +1216,8 @@
     "chat_id": -1004428237746,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "My Unique Skill Makes Me OP even at Level 1"
   },
   {
@@ -1005,6 +1227,8 @@
     "chat_id": -1003902688397,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "Berserk of Gluttony"
   },
   {
@@ -1014,6 +1238,8 @@
     "chat_id": -1003704671851,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "Quality Assurance in Another World"
   },
   {
@@ -1023,6 +1249,8 @@
     "chat_id": -1004406904640,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "I Parry Everything"
   },
   {
@@ -1032,6 +1260,8 @@
     "chat_id": -1004340980786,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "Possibly the Greatest Alchemist of All Time"
   },
   {
@@ -1041,6 +1271,8 @@
     "chat_id": -1003989767772,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "Magic Maker: How to Make Magic in Another World"
   },
   {
@@ -1050,6 +1282,8 @@
     "chat_id": -1004299807938,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "The Weakest Tamer Began a Journey to Pick Up Trash"
   },
   {
@@ -1059,6 +1293,8 @@
     "chat_id": -1004452266126,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "A Gatherer's Adventure in Isekai"
   },
   {
@@ -1068,6 +1304,8 @@
     "chat_id": -1004315659792,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "Black Torch"
   },
   {
@@ -1077,6 +1315,8 @@
     "chat_id": -1004316110296,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "Tomb Raider King"
   },
   {
@@ -1086,6 +1326,8 @@
     "chat_id": -1004411917518,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "Junji Ito Collection"
   },
   {
@@ -1095,6 +1337,8 @@
     "chat_id": -1004321727025,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "Witch Hat Atelier"
   },
   {
@@ -1104,6 +1348,8 @@
     "chat_id": -1004474971457,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "Sparks of Tomorrow"
   },
   {
@@ -1113,6 +1359,8 @@
     "chat_id": -1004429188740,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "Thunder 3"
   },
   {
@@ -1122,6 +1370,8 @@
     "chat_id": -1004428861153,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "Dekin no Mogura: The Earthbound Mole"
   },
   {
@@ -1131,6 +1381,8 @@
     "chat_id": -1003981439101,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "The God of High School"
   },
   {
@@ -1140,6 +1392,151 @@
     "chat_id": -1004299612072,
     "is_hub": false,
     "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
     "search_title": "Tomo Chan Is a Girl"
+  },
+  {
+    "source_number": 128,
+    "anime_id": "my-love-story-with-yamada-kun-at-lv999-128",
+    "title": "My Love Story with Yamada-kun at Lv999",
+    "chat_id": -1004418848487,
+    "is_hub": false,
+    "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
+    "search_title": "My Love Story with Yamada-kun at Lv999"
+  },
+  {
+    "source_number": 129,
+    "anime_id": "the-wrong-way-to-use-healing-magic-129",
+    "title": "The Wrong Way to Use Healing Magic",
+    "chat_id": -1004497124826,
+    "is_hub": false,
+    "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
+    "search_title": "The Wrong Way to Use Healing Magic"
+  },
+  {
+    "source_number": 130,
+    "anime_id": "gods-games-we-play-130",
+    "title": "Gods' Games We Play",
+    "chat_id": -1004442369189,
+    "is_hub": false,
+    "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
+    "search_title": "Gods' Games We Play"
+  },
+  {
+    "source_number": 131,
+    "anime_id": "i-got-a-cheat-skill-in-another-world-and-became-unrivaled-in-the-real-world-too-131",
+    "title": "I Got a Cheat Skill in Another World and Became Unrivaled in The Real World, Too",
+    "chat_id": -1003917992472,
+    "is_hub": false,
+    "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
+    "search_title": "I Got a Cheat Skill in Another World and Became Unrivaled in The Real World, Too"
+  },
+  {
+    "source_number": 132,
+    "anime_id": "metallic-rouge-132",
+    "title": "Metallic Rouge",
+    "chat_id": -1004376390493,
+    "is_hub": false,
+    "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
+    "search_title": "Metallic Rouge"
+  },
+  {
+    "source_number": 133,
+    "anime_id": "dragon-ball-daima-133",
+    "title": "Dragon Ball Daima",
+    "chat_id": -1004383826374,
+    "is_hub": false,
+    "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
+    "search_title": "Dragon Ball Daima"
+  },
+  {
+    "source_number": 134,
+    "anime_id": "bye-bye-earth-134",
+    "title": "Bye Bye, Earth",
+    "chat_id": -1004365191304,
+    "is_hub": false,
+    "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
+    "search_title": "Bye Bye, Earth"
+  },
+  {
+    "source_number": 135,
+    "anime_id": "cells-at-work-135",
+    "title": "Cells at Work",
+    "chat_id": -1004328444243,
+    "is_hub": false,
+    "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
+    "search_title": "Cells at Work"
+  },
+  {
+    "source_number": 136,
+    "anime_id": "cells-at-work-code-black-136",
+    "title": "Cells at Work! Code Black",
+    "chat_id": -1004466002461,
+    "is_hub": false,
+    "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
+    "search_title": "Cells at Work! Code Black"
+  },
+  {
+    "source_number": 137,
+    "anime_id": "nina-the-starry-bride-137",
+    "title": "Nina the Starry Bride",
+    "chat_id": -1004490157389,
+    "is_hub": false,
+    "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
+    "search_title": "Nina the Starry Bride"
+  },
+  {
+    "source_number": 138,
+    "anime_id": "sakamoto-days-138",
+    "title": "Sakamoto Days",
+    "chat_id": -1003643154491,
+    "is_hub": false,
+    "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
+    "search_title": "Sakamoto Days"
+  },
+  {
+    "source_number": 139,
+    "anime_id": "assassination-classroom-139",
+    "title": "Assassination Classroom",
+    "chat_id": -1003948713839,
+    "is_hub": false,
+    "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
+    "search_title": "Assassination Classroom"
+  },
+  {
+    "source_number": 140,
+    "anime_id": "oshi-no-ko-140",
+    "title": "Oshi no Ko",
+    "chat_id": -1004309810317,
+    "is_hub": false,
+    "hub_type": null,
+    "badge": "HINDI DUB",
+    "theme_color": "#FF5E1A",
+    "search_title": "Oshi no Ko"
   }
 ]
