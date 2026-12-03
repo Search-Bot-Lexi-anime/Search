@@ -647,6 +647,49 @@ header.glass-nav{display:none!important}
  window.addEventListener('resize',updateLexiTopbar);
  updateLexiTopbar();
 
+
+ // Keep Telegram's native close X visible. Phone/browser history still handles back navigation.
+ syncNativeBack=function(){try{if(tgBack)tgBack.hide();}catch(e){}};
+ try{if(tgBack)tgBack.hide();}catch(e){}
+ function setActiveTab(tab){
+  document.querySelectorAll('[data-lx-tab]').forEach(button=>button.classList.toggle('active',button.dataset.lxTab===tab));
+ }
+ const oldShowHomeForTab=showHome;
+ showHome=function(){oldShowHomeForTab();setActiveTab('home');};
+ const oldOpenCategoryForTab=openCategory;
+ openCategory=function(){oldOpenCategoryForTab();setActiveTab('categories');};
+ const oldShowSavedForTab=showSaved;
+ showSaved=function(){oldShowSavedForTab();setActiveTab('saved');};
+ const oldShowProfileForTab=showProfile;
+ showProfile=function(){oldShowProfileForTab();setActiveTab('profile');};
+ const oldOpenCategoryCatalogueForTab=lxOpenCategoryCatalogue;
+ lxOpenCategoryCatalogue=function(key){oldOpenCategoryCatalogueForTab(key);setActiveTab('categories');};
+ // Back/forward restores both the visible view and the matching bottom-navigation state.
+ window.addEventListener('popstate',function(){
+  setTimeout(function(){
+   if($('lxCategoryCatalogPage')&&$('lxCategoryCatalogPage').style.display==='block'){setActiveTab('categories');return;}
+   if($('lxCategoriesPage')&&$('lxCategoriesPage').style.display==='block'){setActiveTab('categories');return;}
+   if($('lxSavedPage')&&$('lxSavedPage').style.display==='block'){setActiveTab('saved');return;}
+   if($('lxProfilePage')&&$('lxProfilePage').style.display==='block'){setActiveTab('profile');return;}
+   if($('homeView')&&!$('homeView').classList.contains('hidden')&&!location.hash)setActiveTab('home');
+  },0);
+ });
+ // Search bar and field share one continuous surface; clear appears only after non-empty input.
+ const searchWrap=$('lxSearchPage')?.querySelector('.lx-search');
+ if(searchWrap){
+  searchWrap.style.background='#292a30';
+  searchWrap.style.border='1px solid #292a30';
+  searchWrap.style.borderRadius='10px';
+  searchWrap.style.margin='10px 14px 0';
+  searchWrap.style.padding='7px 10px';
+  searchWrap.style.gap='8px';
+  const input=$('lxSearchInput');
+  if(input){input.style.background='#292a30';input.style.border='0';input.style.borderRadius='7px';input.style.boxShadow='none';}
+  const clear=$('lxSearchClear');
+  if(clear){clear.style.background='#292a30';clear.style.border='0';clear.style.display=input&&input.value.trim()?'block':'none';}
+ }
+ $('lxSearchInput')?.addEventListener('input',function(){const clear=$('lxSearchClear');if(clear)clear.style.display=this.value.trim()?'block':'none';});
+
 })();
 </script>
 
