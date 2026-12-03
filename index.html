@@ -360,14 +360,30 @@ header.glass-nav{display:none!important}
   else if(view==='search')openSearch();
   else showHome();
  });
- // Trigger the existing API loader explicitly; if the database is still seeding,
- // the bundled 134-title catalogue remains visible and artwork fills in lazily.
- document.addEventListener('DOMContentLoaded',async()=>{
-  const manage=$('ownerManageLink');if(manage&&!manage.classList.contains('hidden'))$('lxManage').style.display='block';
+ // Start the live catalogue loader deterministically. Telegram Mini Apps can
+ // finish DOM readiness before late inline scripts register DOMContentLoaded.
+ // The bundled catalogue remains visible while the database request is in flight.
+ const bootLexiCatalog=async()=>{
+  const manage=$('ownerManageLink');
+  if(manage&&!manage.classList.contains('hidden')&&$('lxManage'))$('lxManage').style.display='block';
+  applyCachedMeta();
   renderHomeCarousels();
-  try{await loadLexiCatalog();}catch(e){console.error('Unified catalogue load failed:',e);}
-  applyCachedMeta();renderHomeCarousels();bindPosterLoading(document);
- });
+  try{
+   await loadLexiCatalog();
+   applyCachedMeta();
+   renderHomeCarousels();
+   bindPosterLoading(document);
+  }catch(error){
+   console.error('Unified catalogue bootstrap failed:',error);
+   renderHomeCarousels();
+   bindPosterLoading(document);
+  }
+ };
+ if(document.readyState==='loading'){
+  document.addEventListener('DOMContentLoaded',bootLexiCatalog,{once:true});
+ }else{
+  bootLexiCatalog();
+ }
  // Profile info only uses Telegram's signed WebApp user payload; never asks for private details.
 })();
 </script>
