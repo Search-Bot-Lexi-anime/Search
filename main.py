@@ -64,8 +64,6 @@ bot_settings_collection = db["bot_settings"]
 owner_ui_collection = db["owner_ui"]
 web_catalog_collection = db["web_anime_catalog"]
 web_active_links_collection = db["web_active_links"]
-web_invite_rate_limit = {}
-web_invite_rate_lock = threading.Lock()
 
 bot = Bot(BOT_TOKEN, default=DefaultBotProperties(parse_mode=ParseMode.HTML))
 dp = Dispatcher()
@@ -273,11 +271,9 @@ def web_create_channel_link():
     with web_invite_rate_lock:
         last_hit = web_invite_rate_limit.get(client_ip, 0)
         if now - last_hit < 1:
-            return jsonify({"error": "Please wait a few seconds before requesting another link.", "detail": "Wait 3 seconds, then tap Generate Link again."}), 429
+            return jsonify({"error": "Please wait a moment before requesting another link.", "detail": "Wait 1 second, then tap Start Watching again."}), 429
         web_invite_rate_limit[client_ip] = now
-
     chat_id = int(season["telegram_channel_id"])
-    expires_at = int(time.time()) + 60
     try:
         # Determine access type from Telegram live, not a stale imported chat_type field.
         chat_info = telegram_api_call("getChat", {"chat_id": chat_id})
@@ -286,6 +282,7 @@ def web_create_channel_link():
             {"anime_id": anime_id, "seasons.season_no": season_no},
             {"$set": {"seasons.$.chat_type": chat_type}},
         )
+        expires_at = int(time.time()) + 60
         invite_payload = {"chat_id": chat_id, "name": f"Lexi_{anime_id[:15]}_S{season_no}"[:32], "expire_date": expires_at}
         if chat_type == "private":
             invite_payload["creates_join_request"] = True
@@ -301,10 +298,10 @@ def web_create_channel_link():
             "anime_id": anime_id,
             "season_no": season_no,
             "created_at": datetime.now(timezone.utc),
-            "expires_at": datetime.fromtimestamp(expires_at + 3, timezone.utc),
+            "expires_at": datetime.fromtimestamp(expires_at, timezone.utc),
         })
-        # Safety net: Telegram expiry is authoritative; explicitly revoke after 65s too.
-        timer = threading.Timer(65, revoke_web_invite, args=(chat_id, invite_link))
+        # Telegram enforces the expiry; revoke it explicitly at the same deadline too.
+        timer = threading.Timer(max(0, expires_at - time.time()), revoke_web_invite, args=(chat_id, invite_link))
         timer.daemon = True
         timer.start()
         return jsonify({"invite_link": invite_link, "expires_in": 60})

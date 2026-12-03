@@ -94,15 +94,14 @@ def main():
             "metadata_seeded": is_hub, "updated_at": datetime.now(timezone.utc),
         }
         if row.get("anime_id") == "devil-may-cry":
-            # Netflix adaptation (2025), not the separate Madhouse TV anime (2007).
             doc.update({
                 "poster_url": "https://static.animecorner.me/2025/02/1739289822-04b2be45a69c66f4903c3c0556587912.jpg",
                 "banner_url": "https://images.squarespace-cdn.com/content/v1/51b3dc8ee4b051b96ceb10de/1741629372248-SGPCRP32H7S79KOPWYBT/Screenshot%2B2025-03-10%2Bat%2B10.51.37%E2%80%AFAM.jpg",
                 "year": 2025, "episodes": "2 Seasons · 16 Episodes",
                 "studio": "Studio Mir", "status": "RELEASING",
                 "genres": ["Action", "Adventure", "Fantasy", "Animation"],
-                "synopsis": "A demon hunter named Dante is caught between sinister forces seeking to open a portal between the human and demon realms. Created by Adi Shankar and animated by Studio Mir for Netflix.",
-                "metadata_seeded": True,
+                "synopsis": "A demon hunter named Dante is caught between sinister forces seeking to open a portal between the human and demon realms. Created by Adi Shankar and animated by Studio Mir.",
+                "metadata_seeded": False,
             })
         if row.get("anilist_query"):
             doc["anilist_query"] = row["anilist_query"]
@@ -115,6 +114,17 @@ def main():
     if seed_ops:
         result = col.bulk_write(seed_ops, ordered=False)
         print(f"Base catalogue seed complete: {len(seed_rows)} records, {result.upserted_count} inserted")
+    col.update_one(
+        {"anime_id": "devil-may-cry"},
+        {"$set": {
+            "poster_url": "https://static.animecorner.me/2025/02/1739289822-04b2be45a69c66f4903c3c0556587912.jpg",
+            "banner_url": "https://images.squarespace-cdn.com/content/v1/51b3dc8ee4b051b96ceb10de/1741629372248-SGPCRP32H7S79KOPWYBT/Screenshot%2B2025-03-10%2Bat%2B10.51.37%E2%80%AFAM.jpg",
+            "metadata_seeded": False,
+            "anilist_query": "Devil May Cry 2025 animated series",
+            "synopsis": "A demon hunter named Dante is caught between sinister forces seeking to open a portal between the human and demon realms. Created by Adi Shankar and animated by Studio Mir.",
+            "alt_titles": ["Devil May Cry 2025 animated series"],
+        }},
+    )
     # Retry records whose previous metadata lookup failed or left no poster.
     pending = list(col.find(
         {"is_hub": False, "$or": [
