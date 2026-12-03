@@ -842,3 +842,166 @@ header.glass-nav{display:none!important}
 </script>
 
 </body> </html>
+
+<!-- LEXI NAVIGATION AND CARD ROUTING HOTFIX -->
+<style id="lexi-nav-isolation-hotfix">
+#lxProfilePage .lx-panel p:last-child{display:block!important}
+#lxBottom [data-lx-tab]{position:relative;z-index:2;touch-action:manipulation}
+.lx-card,[data-anime].lx-card{cursor:pointer;pointer-events:auto}
+.lx-card img{pointer-events:none}
+#animePageView{position:relative;z-index:2}
+</style>
+<script id="lexi-nav-isolation-hotfix-js">
+(function(){
+ 'use strict';
+ const $=id=>document.getElementById(id);
+ const pageIds=['homeView','animePageView','lxCategoriesPage','lxCategoryCatalogPage','lxSavedPage','lxProfilePage','lxSearchPage'];
+ function hideEveryPage(){
+  pageIds.forEach(id=>{
+   const el=$(id);if(!el)return;
+   if(id==='homeView'||id==='animePageView')el.classList.add('hidden');
+   else el.style.display='none';
+  });
+ }
+ function activeTab(tab){
+  document.querySelectorAll('#lxBottom [data-lx-tab]').forEach(b=>{
+   b.classList.toggle('active',b.dataset.lxTab===tab);
+   b.setAttribute('aria-current',b.dataset.lxTab===tab?'page':'false');
+  });
+ }
+ function showTab(tab){
+  hideEveryPage();
+  if(tab==='home'){if(typeof window.showHome==='function')window.showHome();}
+  else if(tab==='categories'){if(typeof window.openCategory==='function')window.openCategory();}
+  else if(tab==='saved'){if(typeof window.showSaved==='function')window.showSaved();}
+  else if(tab==='profile'){if(typeof window.showProfile==='function')window.showProfile();}
+  activeTab(tab);
+  const bottom=$('lxBottom');if(bottom)bottom.style.display='grid';
+  const top=$('lxTopbar');if(top)top.style.display=tab==='home'?'flex':'none';
+  try{if(window.Telegram?.WebApp?.BackButton){if(tab==='home')window.Telegram.WebApp.BackButton.hide();else window.Telegram.WebApp.BackButton.show();}}catch(_){}
+  window.scrollTo(0,0);
+ }
+ // Own the bottom-tab click in capture phase, so stale handlers cannot render
+ // a second screen underneath the requested destination.
+ document.querySelectorAll('#lxBottom [data-lx-tab]').forEach(button=>{
+  button.addEventListener('click',function(event){
+   event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();
+   showTab(button.dataset.lxTab);
+  },true);
+ });
+ // Keep one detail view only. The previous implementation hid Home but could
+ // leave Category Catalogue / Saved / Profile visible underneath the detail.
+ const previousOpenAnimePage=window.openAnimePage;
+ window.openAnimePage=function(animeId){
+  const id=String(animeId??'').trim();
+  const item=Array.isArray(window.ANIME_CATALOG)?window.ANIME_CATALOG.find(a=>String(a.anime_id)===id):null;
+  if(!item){console.error('[Lexi] Cannot open anime details; catalogue id not found:',id);return false;}
+  hideEveryPage();
+  if(typeof previousOpenAnimePage==='function')previousOpenAnimePage(id);
+  else {const view=$('animePageView');if(view)view.classList.remove('hidden');}
+  const bottom=$('lxBottom');if(bottom)bottom.style.display='grid';
+  activeTab('');
+  const top=$('lxTopbar');if(top)top.style.display='none';
+  try{window.Telegram?.WebApp?.BackButton?.show();}catch(_){}
+  window.scrollTo(0,0);
+  return true;
+ };
+ window.navigateToAnime=function(animeId){
+  const id=String(animeId??'').trim();
+  if(!id)return false;
+  const item=Array.isArray(window.ANIME_CATALOG)?window.ANIME_CATALOG.find(a=>String(a.anime_id)===id):null;
+  if(!item){console.error('[Lexi] Card id does not match a catalogue record:',id);return false;}
+  const hash='#/anime/'+encodeURIComponent(id);
+  try{history.pushState({lxView:'anime',animeId:id},'',location.pathname+location.search+hash);}catch(_){}
+  return window.openAnimePage(id);
+ };
+ // A single delegated capture listener covers Home, Category rows, Saved and
+ // full catalogue cards (including cards inserted after an API refresh).
+ document.addEventListener('click',function(event){
+  const target=event.target instanceof Element?event.target:null;
+  const card=target?.closest('.lx-card[data-anime]');
+  if(!card)return;
+  event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();
+  window.navigateToAnime(card.dataset.anime);
+ },true);
+ // Search result rows also open their corresponding anime detail page.
+ document.addEventListener('click',function(event){
+  const target=event.target instanceof Element?event.target:null;
+  const result=target?.closest('.lx-result[data-anime]');
+  if(!result)return;
+  event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();
+  window.navigateToAnime(result.dataset.anime);
+ },true);
+ // Restore a clean single-page state on hardware / Telegram Back navigation.
+ window.addEventListener('popstate',function(){
+  const hash=location.hash||'';
+  if(hash.startsWith('#/anime/')){
+   const id=decodeURIComponent(hash.slice('#/anime/'.length));
+   window.openAnimePage(id);return;
+  }
+  const state=history.state||{};
+  const view=state.lxView;
+  if(view==='categoryCatalog'&&typeof window.lxOpenCategoryCatalogue==='function'){
+   hideEveryPage();window.lxOpenCategoryCatalogue(state.categoryKey||'catalog');activeTab('categories');return;
+  }
+  if(view==='categories'||view==='saved'||view==='profile'){
+   showTab(view);return;
+  }
+  showTab('home');
+ });
+ // Remove only the stray Saved-list fragment if an old render injected it
+ // into Profile; preserve the real Account information.
+ function cleanProfile(){
+  const profile=$('lxProfilePage');if(!profile)return;
+  profile.querySelectorAll('*').forEach(node=>{
+   if(node.children.length===0&&/^(saved anime list|saved)$/i.test((node.textContent||'').trim())&&!node.matches('button'))node.remove();
+  });
+ }
+ cleanProfile();
+ if($('lxProfilePage'))new MutationObserver(cleanProfile).observe($('lxProfilePage'),{childList:true,subtree:true});
+})();
+</script>
+
+<!-- LEXI TELEGRAM INVITE OPEN FALLBACK -->
+<script id="lexi-invite-open-hotfix">
+(function(){
+ const original=window.openDirectChannel;
+ if(typeof original!=='function')return;
+ window.openDirectChannel=async function(animeId,title){
+  try{
+   const response=await fetch('/api/get-channel-link',{
+    method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},
+    credentials:'same-origin',cache:'no-store',
+    body:JSON.stringify({anime_id:String(animeId),season_no:1})
+   });
+   const data=await response.json().catch(()=>({}));
+   if(!response.ok)throw new Error(data.detail||data.error||('Invite API returned HTTP '+response.status));
+   const url=String(data.invite_link||'').trim();
+   if(!/^https:\/\/t\.me\/(?:\+|joinchat\/)/i.test(url))throw new Error('Telegram API returned an invalid invite link.');
+   window.currentInviteUrl=url;
+   if(typeof window.closeTimerModal==='function')window.closeTimerModal();
+   const tg=window.Telegram?.WebApp;
+   let opened=false;
+   if(tg&&typeof tg.openTelegramLink==='function'){
+    try{tg.openTelegramLink(url);opened=true;}catch(error){console.warn('[Lexi] openTelegramLink failed; trying openLink',error);}
+   }
+   if(!opened&&tg&&typeof tg.openLink==='function'){
+    try{tg.openLink(url);opened=true;}catch(error){console.warn('[Lexi] openLink failed; using browser navigation',error);}
+   }
+   if(!opened)window.location.href=url;
+   return url;
+  }catch(error){
+   console.error('[Lexi] Start Watching failed:',error);
+   const text=document.getElementById('timerErrorText');
+   const loading=document.getElementById('timerLoading');
+   const active=document.getElementById('timerActive');
+   const expired=document.getElementById('timerExpired');
+   if(loading)loading.classList.add('hidden');
+   if(active)active.classList.add('hidden');
+   if(expired)expired.classList.remove('hidden');
+   if(text)text.textContent=error?.message||'Invite link could not be generated. Please try again.';
+   throw error;
+  }
+ };
+})();
+</script>
