@@ -31,7 +31,7 @@
    renderHomeCarousels();
    restartHeroTimer();
    handleRouteChange();
-   loadFromRenderBackend();
+   // Catalogue is fetched once by the unified Lexi loader below.
    window.addEventListener('hashchange', handleRouteChange);
 
    document.querySelectorAll('.filter-btn').forEach(function (button) {
