@@ -972,3 +972,116 @@ header.glass-nav{display:none!important}
 </script>
 
 
+
+
+<!-- LEXI FINAL RUNTIME FIX: reliable detail routing, fresh Telegram invite handoff, featured artwork framing -->
+<style id="lexi-runtime-final-fix">
+  #lxFeaturedHero{height:min(86vh,820px)!important;min-height:640px!important}
+  #lxFeaturedHero .lx-feature-bg{
+    background-position:center top!important;
+    background-size:cover!important;
+    transform:scale(1.04)!important;
+    transform-origin:top center!important;
+  }
+  .lx-card[data-anime]{cursor:pointer!important;pointer-events:auto!important;touch-action:manipulation}
+  .lx-card[data-anime] img{pointer-events:none}
+</style>
+<script id="lexi-runtime-final-fix-js">
+(function(){
+ 'use strict';
+ const $=id=>document.getElementById(id);
+ function hideAllScreens(){
+  ['homeView','animePageView'].forEach(id=>$(id)?.classList.add('hidden'));
+  ['lxCategoriesPage','lxCategoryCatalogPage','lxSavedPage','lxProfilePage','lxSearchPage'].forEach(id=>{
+   const el=$(id);if(el)el.style.display='none';
+  });
+ }
+ function setTabNone(){
+  document.querySelectorAll('#lxBottom [data-lx-tab]').forEach(b=>{
+   b.classList.remove('active');b.setAttribute('aria-current','false');
+  });
+ }
+ window.navigateToAnime=function(animeId){
+  const id=String(animeId||'').trim();
+  const list=typeof ANIME_CATALOG!=='undefined'&&Array.isArray(ANIME_CATALOG)?ANIME_CATALOG:[];
+  const anime=list.find(a=>String(a.anime_id)===id);
+  if(!anime){console.error('[Lexi] Detail route: anime record not found',id);return false;}
+  try{
+   const hash='#/anime/'+encodeURIComponent(id);
+   if(location.hash!==hash)history.pushState({lxView:'anime',animeId:id},'',location.pathname+location.search+hash);
+   hideAllScreens();setTabNone();
+   if(typeof window.openAnimePage==='function')window.openAnimePage(id);
+   const detail=$('animePageView');
+   if(detail)detail.classList.remove('hidden');
+   $('lxBottom')&&($('lxBottom').style.display='none');
+   $('lxTopbar')&&($('lxTopbar').style.display='none');
+   try{window.Telegram?.WebApp?.BackButton?.show();}catch(_){}
+   window.scrollTo(0,0);
+   return true;
+  }catch(error){console.error('[Lexi] Could not open anime detail page',id,error);return false;}
+ };
+ document.addEventListener('click',function(event){
+  const target=event.target instanceof Element?event.target:null;
+  const card=target?.closest('.lx-card[data-anime]');
+  if(!card)return;
+  event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();
+  window.navigateToAnime(card.dataset.anime);
+ },true);
+ document.addEventListener('click',function(event){
+  const target=event.target instanceof Element?event.target:null;
+  const result=target?.closest('.lx-result[data-anime]');
+  if(!result)return;
+  event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();
+  window.navigateToAnime(result.dataset.anime);
+ },true);
+
+ // Always request a new 60-second invite, then hand it to Telegram explicitly.
+ window.openDirectChannel=async function(animeId,displayTitle){
+  const id=String(animeId||'').trim();
+  if(!id)throw new Error('Anime ID missing.');
+  const loading=$('timerLoading'),expired=$('timerExpired'),active=$('timerActive');
+  const modal=$('timerModal');
+  if(modal){modal.classList.remove('hidden');modal.classList.add('flex');}
+  if(loading)loading.classList.remove('hidden');
+  if(active)active.classList.add('hidden');
+  if(expired)expired.classList.add('hidden');
+  if($('timerAnimeName'))$('timerAnimeName').textContent=displayTitle||'Anime';
+  document.body.classList.add('overflow-hidden');
+  try{
+   const response=await fetch('/api/get-channel-link',{
+    method:'POST',
+    headers:{'Content-Type':'application/json','Accept':'application/json'},
+    body:JSON.stringify({anime_id:id,season_no:1}),
+    cache:'no-store'
+   });
+   const payload=await response.json().catch(()=>({}));
+   if(!response.ok)throw new Error(payload.detail||payload.error||('Invite API failed: HTTP '+response.status));
+   const url=String(payload.invite_link||'').trim();
+   if(!/^https:\/\/t\.me\/(?:\+|joinchat\/)/i.test(url))throw new Error('Server returned an invalid Telegram invite URL.');
+   window.currentInviteUrl=url;
+   if(modal){modal.classList.add('hidden');modal.classList.remove('flex');}
+   document.body.classList.remove('overflow-hidden');
+   const tg=window.Telegram?.WebApp;
+   if(tg&&typeof tg.openTelegramLink==='function'){
+    try{tg.openTelegramLink(url);return {invite_link:url,opened:true};}
+    catch(error){console.warn('[Lexi] openTelegramLink failed; trying openLink',error);}
+   }
+   if(tg&&typeof tg.openLink==='function'){
+    try{tg.openLink(url);return {invite_link:url,opened:true};}
+    catch(error){console.warn('[Lexi] openLink failed; using browser navigation',error);}
+   }
+   window.location.assign(url);
+   return {invite_link:url,opened:true};
+  }catch(error){
+   console.error('[Lexi] Fresh invite generation/redirect failed',id,error);
+   if(loading)loading.classList.add('hidden');
+   if(active)active.classList.add('hidden');
+   if(expired)expired.classList.remove('hidden');
+   if($('timerErrorText'))$('timerErrorText').textContent=error.message||'Invite link could not be generated.';
+   document.body.classList.remove('overflow-hidden');
+   throw error;
+  }
+ };
+})();
+</script>
+
