@@ -223,6 +223,13 @@ header.glass-nav{display:none!important}
 #animePageView{padding-top:0!important}
 #animePageView .lx-detailhero{height:54vh;min-height:390px;max-height:600px;position:relative;overflow:hidden;background:#111}
 #animePageView .lx-detailhero img{width:100%;height:100%;object-fit:cover;object-position:center 24%}
+#animePageView .lx-detailhero{height:auto!important;aspect-ratio:16/9!important;min-height:0!important;max-height:54vh!important}
+#animePageView .lx-detailhero img{object-position:center center!important}
+#lxFeaturedHero{margin-top:-62px!important;padding-top:62px!important;height:calc(100svh + 62px)!important;min-height:680px!important;max-height:980px!important;overflow:hidden!important}
+#lxFeaturedHero .lx-feature-bg{inset:0!important;background-position:center top!important;background-size:cover!important;transform:none!important}
+#lxFeaturedHero .lx-feature-shade{inset:0!important}
+#lxFeaturedHero .lx-feature-content{z-index:2!important}
+
 #animePageView>.relative.w-full.min-h-\\[420px\\]>.absolute{display:none!important}
 #animePageView #pageBackdrop{display:none!important}
 #animePageView>.relative.w-full.min-h-\\[420px\\]{min-height:0!important;overflow:visible!important}
@@ -310,7 +317,7 @@ header.glass-nav{display:none!important}
   const originalPopulate=window.__lxOriginalPopulate || window.populateAnimePage; // retain metadata/gallery behavior
   originalPopulate(anime);
   const view=$('animePageView');view.querySelectorAll('p').forEach(p=>{if(/minute|expiry|invite link|auto-revoke/i.test(p.textContent))p.style.display='none'});view.querySelectorAll('.glass-panel').forEach(panel=>{if(/Link Security|60s Expiry|Instant Telegram Channel/i.test(panel.textContent))panel.style.display='none'});let hero=view.querySelector('.lx-detailhero');if(!hero){hero=document.createElement('div');hero.className='lx-detailhero';view.prepend(hero)}
-  hero.innerHTML='<button class="lx-close" aria-label="Back" onclick="goBackToBrowse()">×</button><img src="'+esc(poster(anime))+'" alt="'+esc(anime.title)+'">';
+  const heroImage=anime.banner_url||anime.poster_url||poster(anime);hero.innerHTML='<button class="lx-close" aria-label="Back" onclick="goBackToBrowse()">×</button><img src="'+esc(heroImage)+'" alt="'+esc(anime.title)+'">';
   const cta=view.querySelector('.lx-detailcta')||document.createElement('div');cta.className='lx-detailcta';cta.innerHTML='<button id="lxStartWatching">Start Watching</button><button class="lx-save" id="lxSaveAnime" aria-label="Save anime">♡</button>';if(!cta.parentNode)view.appendChild(cta);
   $('lxStartWatching').onclick=()=>lxStartWatchingDirect(anime.anime_id,anime.title,$('lxStartWatching'));
   const saved=getSaved().includes(anime.anime_id);$('lxSaveAnime').textContent=saved?'♥':'♡';$('lxSaveAnime').onclick=()=>{let ids=getSaved();ids=ids.includes(anime.anime_id)?ids.filter(x=>x!==anime.anime_id):[...ids,anime.anime_id];setSaved(ids);$('lxSaveAnime').textContent=ids.includes(anime.anime_id)?'♥':'♡'};
@@ -555,10 +562,11 @@ header.glass-nav{display:none!important}
   return ANIME_CATALOG.filter(a=>a&&a.is_trending&&/^https:\/\/s4\.anilist\.co\/file\/anilistcdn\/media\/anime\/banner\//i.test(a.banner_url||'')&&!/\/manga\//i.test((a.poster_url||'')+' '+(a.banner_url||''))).sort((a,b)=>(Number(b.rating)||0)-(Number(a.rating)||0));
  }
  function lxSelectedFeatures(){
-  const marked=lxTrendingList();
-  const fallback=[...ANIME_CATALOG].filter(a=>a&&/^https:\/\/s4\.anilist\.co\/file\/anilistcdn\/media\/anime\/banner\//i.test(a.banner_url||'')&&!/\/manga\//i.test((a.poster_url||'')+' '+(a.banner_url||''))).sort((a,b)=>(Number(b.rating)||0)-(Number(a.rating)||0));
-  const selected=[...marked];fallback.forEach(a=>{if(!selected.some(x=>x.anime_id===a.anime_id))selected.push(a);});
-  return selected.slice(0,6);
+  const featuredIds=['frieren-beyond-journey-s-end','fullmetal-alchemist-brotherhood','attack-on-titan','chainsaw-man','jujutsu-kaisen','demon-slayer-kimetsu-no-yaiba'];
+  const byId=new Map(ANIME_CATALOG.filter(a=>a&&!/\/manga\//i.test((a.poster_url||'')+' '+(a.banner_url||''))).map(a=>[String(a.anime_id),a]));
+  const curated=featuredIds.map(id=>byId.get(id)).filter(a=>a&&/^https:\/\/s4\.anilist\.co\/file\/anilistcdn\/media\/anime\/banner\//i.test(a.banner_url||''));
+  const fallback=lxTrendingList().filter(a=>!curated.some(x=>x.anime_id===a.anime_id));
+  return [...curated,...fallback].slice(0,6);
  }
  function lxRenderFeature(index){
   lxFeatureItems=lxSelectedFeatures();if(!lxFeatureItems.length)return;
@@ -863,6 +871,65 @@ header.glass-nav{display:none!important}
 })();
 </script>
 
+
+<script id="lexi-final-high-priority-fixes">
+(function(){
+ 'use strict';
+ const $=id=>document.getElementById(id);
+ const screens=['homeView','animePageView','lxCategoriesPage','lxCategoryCatalogPage','lxSavedPage','lxProfilePage','lxSearchPage'];
+ function hideAll(){screens.forEach(id=>{const el=$(id);if(!el)return;if(id==='homeView'||id==='animePageView')el.classList.add('hidden');else el.style.display='none';});}
+ function restoreHome(){
+  hideAll();
+  const home=$('homeView');if(home)home.classList.remove('hidden');
+  const bottom=$('lxBottom');if(bottom)bottom.style.display='grid';
+  const top=$('lxTopbar');if(top)top.style.display='flex';
+  const carousels=$('carouselsContainer');if(carousels)carousels.classList.remove('hidden');
+  document.querySelectorAll('#lxBottom [data-lx-tab]').forEach(b=>{b.classList.toggle('active',b.dataset.lxTab==='home');b.setAttribute('aria-current',b.dataset.lxTab==='home'?'page':'false');});
+  try{history.replaceState({lxView:'home'},'',location.pathname+location.search);}catch(_){}
+  try{window.Telegram?.WebApp?.BackButton?.hide();}catch(_){}
+  window.scrollTo({top:0,behavior:'instant'});
+  if(typeof window.renderHomeCarousels==='function')window.renderHomeCarousels();
+ }
+ window.goBackToBrowse=restoreHome;
+ window.showLexiHome=restoreHome;
+ const oldPopulate=window.populateAnimePage;
+ if(typeof oldPopulate==='function'){
+  window.populateAnimePage=function(anime){
+   oldPopulate(anime);
+   const hero=$('animePageView')?.querySelector('.lx-detailhero');
+   if(hero){
+    const img=hero.querySelector('img');
+    const src=anime.banner_url||anime.poster_url;
+    if(img&&src){img.src=src;img.style.objectFit='cover';img.style.objectPosition='center';}
+    hero.style.height='auto';hero.style.aspectRatio='16 / 9';hero.style.minHeight='0';hero.style.maxHeight='54vh';
+   }
+   const cta=$('animePageView')?.querySelector('.lx-detailcta');
+   if(cta){cta.style.position='fixed';cta.style.left='0';cta.style.right='0';cta.style.bottom='0';cta.style.zIndex='65';}
+  };
+ }
+ // Ensure a detail page is a complete, isolated screen and that its back action
+ // restores the home catalogue instead of leaving every screen hidden.
+ const priorNavigate=window.navigateToAnime;
+ window.navigateToAnime=function(id){
+  const list=typeof ANIME_CATALOG!=='undefined'&&Array.isArray(ANIME_CATALOG)?ANIME_CATALOG:[];
+  const anime=list.find(a=>String(a.anime_id)===String(id));
+  if(!anime){console.error('[Lexi] Unknown anime id:',id);return false;}
+  hideAll();
+  const ok=typeof window.openAnimePage==='function'?window.openAnimePage(String(id)):false;
+  if(!ok && $('animePageView')?.classList.contains('hidden')){console.error('[Lexi] Detail renderer did not open:',id);return false;}
+  const detail=$('animePageView');if(detail)detail.classList.remove('hidden');
+  if($('lxBottom'))$('lxBottom').style.display='none';
+  if($('lxTopbar'))$('lxTopbar').style.display='none';
+  try{history.replaceState({lxView:'anime',animeId:String(id)},'',location.pathname+location.search+'#/anime/'+encodeURIComponent(String(id)));}catch(_){}
+  try{window.Telegram?.WebApp?.BackButton?.show();}catch(_){}
+  window.scrollTo({top:0,behavior:'instant'});
+  return true;
+ };
+ window.addEventListener('popstate',function(){
+  if(!location.hash.startsWith('#/anime/'))restoreHome();
+ });
+})();
+</script>
 </body> </html>
 
 <!-- LEXI NAVIGATION AND CARD ROUTING HOTFIX -->
