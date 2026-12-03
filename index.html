@@ -894,7 +894,7 @@ header.glass-nav{display:none!important}
  const previousOpenAnimePage=window.openAnimePage;
  window.openAnimePage=function(animeId){
   const id=String(animeId??'').trim();
-  const item=Array.isArray(window.ANIME_CATALOG)?window.ANIME_CATALOG.find(a=>String(a.anime_id)===id):null;
+  const item=typeof ANIME_CATALOG!=='undefined'&&Array.isArray(ANIME_CATALOG)?ANIME_CATALOG.find(a=>String(a.anime_id)===id):null;
   if(!item){console.error('[Lexi] Cannot open anime details; catalogue id not found:',id);return false;}
   hideEveryPage();
   if(typeof previousOpenAnimePage==='function')previousOpenAnimePage(id);
@@ -909,7 +909,7 @@ header.glass-nav{display:none!important}
  window.navigateToAnime=function(animeId){
   const id=String(animeId??'').trim();
   if(!id)return false;
-  const item=Array.isArray(window.ANIME_CATALOG)?window.ANIME_CATALOG.find(a=>String(a.anime_id)===id):null;
+  const item=typeof ANIME_CATALOG!=='undefined'&&Array.isArray(ANIME_CATALOG)?ANIME_CATALOG.find(a=>String(a.anime_id)===id):null;
   if(!item){console.error('[Lexi] Card id does not match a catalogue record:',id);return false;}
   const hash='#/anime/'+encodeURIComponent(id);
   try{history.pushState({lxView:'anime',animeId:id},'',location.pathname+location.search+hash);}catch(_){}
@@ -941,8 +941,9 @@ header.glass-nav{display:none!important}
   }
   const state=history.state||{};
   const view=state.lxView;
-  if(view==='categoryCatalog'&&typeof window.lxOpenCategoryCatalogue==='function'){
-   hideEveryPage();window.lxOpenCategoryCatalogue(state.categoryKey||'catalog');activeTab('categories');return;
+  if(view==='categoryCatalog'){
+   if(typeof window.lxOpenCategoryCatalogue==='function'){hideEveryPage();window.lxOpenCategoryCatalogue(state.categoryKey||'catalog');activeTab('categories');}
+   return;
   }
   if(view==='categories'||view==='saved'||view==='profile'){
    showTab(view);return;
