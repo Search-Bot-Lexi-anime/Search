@@ -1,4 +1,6 @@
 import asyncio
+import hashlib
+import hmac
 import json
 import logging
 import os
@@ -12,6 +14,7 @@ import urllib.error
 import urllib.request
 from datetime import datetime, timezone
 from html import escape, unescape
+from urllib.parse import parse_qsl
 
 from aiogram import Bot, Dispatcher, F
 from aiogram.client.default import DefaultBotProperties
@@ -73,6 +76,113 @@ bot_profile = None
 @health_app.get("/")
 def web_home():
     return send_from_directory(os.path.dirname(os.path.abspath(__file__)), "index.html")
+
+@health_app.get("/manage")
+def web_manage_page():
+    return send_from_directory(os.path.dirname(os.path.abspath(__file__)), "admin.html")
+
+def verify_catalog_admin() -> bool:
+    """Validate Telegram Mini App initData and restrict catalogue edits to owners."""
+    raw = request.headers.get("X-Telegram-Init-Data", "")
+    if not raw:
+        return False
+    try:
+        values = dict(parse_qsl(raw, keep_blank_values=True))
+        supplied_hash = values.pop("hash", "")
+        auth_date = int(values.get("auth_date", "0"))
+        if not supplied_hash or abs(time.time() - auth_date) > 86400:
+            return False
+        check_string = "\\n".join(f"{key}={value}" for key, value in sorted(values.items()))
+        secret_key = hmac.new(b"WebAppData", BOT_TOKEN.encode(), hashlib.sha256).digest()
+        calculated = hmac.new(secret_key, check_string.encode(), hashlib.sha256).hexdigest()
+        if not hmac.compare_digest(calculated, supplied_hash):
+            return False
+        user = json.loads(values.get("user", "{}"))
+        return str(user.get("id", "")) in OWNER_IDS
+    except Exception:
+        return False
+
+def admin_catalog_payload(payload: dict) -> dict:
+    title = str(payload.get("title", "")).strip()[:160]
+    if not title:
+        raise ValueError("Anime title is required")
+    anime_id = re.sub(r"[^a-z0-9]+", "-", str(payload.get("anime_id") or title).lower()).strip("-")[:100]
+    channel_id = int(payload.get("channel_id"))
+    if not anime_id or not channel_id:
+        raise ValueError("A valid channel ID is required")
+    genres = [x.strip()[:40] for x in str(payload.get("genres", "")).split(",") if x.strip()]
+    categories = [x.strip().lower()[:40] for x in str(payload.get("categories", "")).split(",") if x.strip()]
+    trending = bool(payload.get("is_trending"))
+    ongoing = bool(payload.get("is_ongoing"))
+    poster = str(payload.get("poster_url", "")).strip()
+    banner = str(payload.get("banner_url", "")).strip()
+    gallery_urls = payload.get("gallery_urls", [])
+    if isinstance(gallery_urls, str):
+        gallery_urls = gallery_urls.splitlines()
+    gallery = [{"url": str(url).strip(), "label": f"Gallery {i + 1}"}
+               for i, url in enumerate(gallery_urls) if str(url).strip()][:20]
+    if ongoing and "ongoing" not in categories:
+        categories.append("ongoing")
+    return {
+        "anime_id": anime_id, "title": title, "alt_titles": [title], "is_hub": False,
+        "poster_url": poster, "banner_url": banner, "gallery": gallery,
+        "rating": float(payload.get("rating") or 0), "year": int(payload.get("year") or 0),
+        "audio": str(payload.get("audio") or "Hindi Dub")[:80],
+        "episodes": str(payload.get("episodes") or "Full Series")[:80],
+        "studio": str(payload.get("studio") or "")[:120],
+        "status": "RELEASING" if ongoing else str(payload.get("status") or "FINISHED")[:40],
+        "is_ongoing": ongoing, "is_trending": trending,
+        "genres": genres[:12], "categories": categories[:12],
+        "synopsis": str(payload.get("synopsis") or "")[:3000],
+        "seasons": [{"season_no": 1, "label": str(payload.get("season_label") or "Season 1")[:80],
+                     "telegram_channel_id": channel_id}],
+        "metadata_seeded": True, "updated_at": datetime.now(timezone.utc),
+    }
+
+@health_app.get("/api/admin/catalog")
+def admin_catalog_list():
+    if not verify_catalog_admin():
+        return jsonify({"error": "Owner authentication required"}), 403
+    rows = list(web_catalog_collection.find({}, {"_id": 0, "seasons.telegram_channel_id": 1,
+        "anime_id": 1, "title": 1, "is_hub": 1, "poster_url": 1, "banner_url": 1,
+        "gallery": 1, "rating": 1, "year": 1, "audio": 1, "episodes": 1, "studio": 1,
+        "status": 1, "is_ongoing": 1, "is_trending": 1, "genres": 1, "categories": 1,
+        "synopsis": 1, "seasons.season_no": 1, "seasons.label": 1}).sort("title", 1).limit(1000))
+    return jsonify(rows)
+
+@health_app.post("/api/admin/catalog")
+def admin_catalog_create():
+    if not verify_catalog_admin():
+        return jsonify({"error": "Owner authentication required"}), 403
+    try:
+        doc = admin_catalog_payload(request.get_json(silent=True) or {})
+        if web_catalog_collection.find_one({"anime_id": doc["anime_id"]}):
+            return jsonify({"error": "Anime ID already exists"}), 409
+        web_catalog_collection.insert_one(doc)
+        return jsonify({"ok": True, "anime_id": doc["anime_id"]}), 201
+    except (TypeError, ValueError) as exc:
+        return jsonify({"error": str(exc)}), 400
+
+@health_app.put("/api/admin/catalog/<anime_id>")
+def admin_catalog_update(anime_id):
+    if not verify_catalog_admin():
+        return jsonify({"error": "Owner authentication required"}), 403
+    try:
+        doc = admin_catalog_payload(request.get_json(silent=True) or {})
+        doc["anime_id"] = anime_id
+        result = web_catalog_collection.update_one({"anime_id": anime_id}, {"$set": doc})
+        if not result.matched_count:
+            return jsonify({"error": "Anime not found"}), 404
+        return jsonify({"ok": True, "anime_id": anime_id})
+    except (TypeError, ValueError) as exc:
+        return jsonify({"error": str(exc)}), 400
+
+@health_app.delete("/api/admin/catalog/<anime_id>")
+def admin_catalog_delete(anime_id):
+    if not verify_catalog_admin():
+        return jsonify({"error": "Owner authentication required"}), 403
+    result = web_catalog_collection.delete_one({"anime_id": anime_id, "is_hub": {"$ne": True}})
+    return (jsonify({"ok": True}), 200) if result.deleted_count else (jsonify({"error": "Anime not found"}), 404)
 
 @health_app.get("/health")
 def health():
