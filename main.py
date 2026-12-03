@@ -272,7 +272,7 @@ def web_create_channel_link():
     now = time.time()
     with web_invite_rate_lock:
         last_hit = web_invite_rate_limit.get(client_ip, 0)
-        if now - last_hit < 3:
+        if now - last_hit < 1:
             return jsonify({"error": "Please wait a few seconds before requesting another link.", "detail": "Wait 3 seconds, then tap Generate Link again."}), 429
         web_invite_rate_limit[client_ip] = now
 
