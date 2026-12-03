@@ -205,8 +205,18 @@ def telegram_api_call(method: str, payload: dict) -> dict:
     url = f"https://api.telegram.org/bot{BOT_TOKEN}/{method}"
     body = json.dumps(payload).encode("utf-8")
     req = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json"}, method="POST")
-    with urllib.request.urlopen(req, timeout=15) as response:
-        result = json.loads(response.read().decode("utf-8"))
+    try:
+        with urllib.request.urlopen(req, timeout=15) as response:
+            result = json.loads(response.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        # Telegram sends useful JSON descriptions (e.g. CHAT_ADMIN_REQUIRED)
+        # with HTTP 4xx responses; preserve that reason for server diagnostics.
+        try:
+            error_payload = json.loads(exc.read().decode("utf-8"))
+            description = error_payload.get("description") or f"Telegram {method} failed (HTTP {exc.code})"
+        except Exception:
+            description = f"Telegram {method} failed (HTTP {exc.code})"
+        raise RuntimeError(description) from exc
     if not result.get("ok"):
         raise RuntimeError(result.get("description", f"Telegram {method} failed"))
     return result.get("result") or {}
@@ -299,7 +309,11 @@ def web_create_channel_link():
         return jsonify({"invite_link": invite_link, "expires_in": 60})
     except Exception as exc:
         log.exception("Could not create Lexi Anime invite link for %s", anime_id)
-        return jsonify({"error": "Invite link could not be generated. Check that the bot is an admin with invite-link permission in this channel."}), 502
+        # Return a concise actionable reason to the Mini App without exposing secrets.
+        return jsonify({
+            "error": "Invite link could not be generated.",
+            "detail": str(exc)[:240],
+        }), 502
 
 def run_catalog_seed(seed_path: str):
     try:
