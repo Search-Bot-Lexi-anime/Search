@@ -104,8 +104,12 @@ def main():
     if seed_ops:
         result = col.bulk_write(seed_ops, ordered=False)
         print(f"Base catalogue seed complete: {len(seed_rows)} records, {result.upserted_count} inserted")
+    # Retry records whose previous metadata lookup failed or left no poster.
     pending = list(col.find(
-        {"is_hub": False, "metadata_seeded": {"$ne": True}},
+        {"is_hub": False, "$or": [
+            {"metadata_seeded": {"$ne": True}},
+            {"poster_url": {"$in": ["", None]}},
+        ]},
         {"_id": 0, "anime_id": 1, "title": 1, "anilist_query": 1,
          "categories": 1, "is_trending": 1, "year": 1, "genres": 1,
          "studio": 1, "status": 1, "synopsis": 1},
@@ -114,7 +118,7 @@ def main():
     metadata_ops = []
     for index, doc in enumerate(pending, 1):
         media = lookup(doc.get("anilist_query") or doc["title"])
-        update = {"metadata_seeded": True, "updated_at": datetime.now(timezone.utc)}
+        update = {"metadata_seeded": bool(media), "updated_at": datetime.now(timezone.utc)}
         if media:
             titles = media.get("title") or {}
             update["alt_titles"] = list(dict.fromkeys(
