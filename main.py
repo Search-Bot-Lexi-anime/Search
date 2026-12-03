@@ -139,6 +139,10 @@ def admin_catalog_payload(payload: dict) -> dict:
         "metadata_seeded": True, "updated_at": datetime.now(timezone.utc),
     }
 
+@health_app.get("/api/admin/access")
+def admin_catalog_access():
+    return jsonify({"is_owner": verify_catalog_admin()})
+
 @health_app.get("/api/admin/catalog")
 def admin_catalog_list():
     if not verify_catalog_admin():
