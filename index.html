@@ -234,7 +234,7 @@ header.glass-nav{display:none!important}
   const view=$('animePageView');view.querySelectorAll('p').forEach(p=>{if(/minute|expiry|invite link|auto-revoke/i.test(p.textContent))p.style.display='none'});view.querySelectorAll('.glass-panel').forEach(panel=>{if(/Link Security|60s Expiry|Instant Telegram Channel/i.test(panel.textContent))panel.style.display='none'});let hero=view.querySelector('.lx-detailhero');if(!hero){hero=document.createElement('div');hero.className='lx-detailhero';view.prepend(hero)}
   hero.innerHTML='<button class="lx-close" aria-label="Back" onclick="goBackToBrowse()">×</button><img src="'+esc(poster(anime))+'" alt="'+esc(anime.title)+'">';
   const cta=view.querySelector('.lx-detailcta')||document.createElement('div');cta.className='lx-detailcta';cta.innerHTML='<button id="lxStartWatching">Start Watching</button><button class="lx-save" id="lxSaveAnime" aria-label="Save anime">♡</button>';if(!cta.parentNode)view.appendChild(cta);
-  $('lxStartWatching').onclick=()=>openDirectChannel(anime.anime_id,anime.title);
+  $('lxStartWatching').onclick=()=>lxStartWatchingDirect(anime.anime_id,anime.title,$('lxStartWatching'));
   const saved=getSaved().includes(anime.anime_id);$('lxSaveAnime').textContent=saved?'♥':'♡';$('lxSaveAnime').onclick=()=>{let ids=getSaved();ids=ids.includes(anime.anime_id)?ids.filter(x=>x!==anime.anime_id):[...ids,anime.anime_id];setSaved(ids);$('lxSaveAnime').textContent=ids.includes(anime.anime_id)?'♥':'♡'};
   $('lxBottom').style.display='none';$('lxTopbar').style.display='none';
  };
