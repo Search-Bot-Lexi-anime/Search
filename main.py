@@ -18,7 +18,7 @@ from aiogram.client.default import DefaultBotProperties
 from aiogram.enums import ParseMode
 from aiogram.exceptions import TelegramForbiddenError, TelegramRetryAfter
 from aiogram.filters import Command, CommandStart
-from aiogram.types import BotCommand, BotCommandScopeChat, BotCommandScopeDefault, CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, Message, ReplyParameters
+from aiogram.types import BotCommand, BotCommandScopeChat, BotCommandScopeDefault, CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, Message, ReplyParameters, MenuButtonWebApp, WebAppInfo
 from flask import Flask, jsonify, request, send_from_directory
 from pymongo import MongoClient
 from rapidfuzz import fuzz
@@ -91,16 +91,13 @@ def telegram_api_call(method: str, payload: dict) -> dict:
 
 def revoke_web_invite(chat_id: int, invite_link: str):
     try:
-        if not web_active_links_collection.find_one({"invite_link": invite_link}):
+        record = web_active_links_collection.find_one({"invite_link": invite_link})
+        if not record:
             return
         telegram_api_call("revokeChatInviteLink", {"chat_id": chat_id, "invite_link": invite_link})
+        web_active_links_collection.delete_one({"invite_link": invite_link})
     except Exception:
-        log.exception("Could not revoke expired Lexi Anime invite link")
-    finally:
-        try:
-            web_active_links_collection.delete_one({"invite_link": invite_link})
-        except Exception:
-            log.exception("Could not clean expired Lexi Anime invite record")
+        log.exception("Could not revoke Lexi Anime invite link; it will be retried")
 
 @health_app.get("/api/animes")
 def web_get_animes():
@@ -148,12 +145,20 @@ def web_create_channel_link():
     chat_id = int(season["telegram_channel_id"])
     expires_at = int(time.time()) + 60
     try:
-        invite = telegram_api_call("createChatInviteLink", {
-            "chat_id": chat_id,
-            "name": f"Lexi_{anime_id[:15]}_S{season_no}"[:32],
-            "expire_date": expires_at,
-            "member_limit": 1,
-        })
+        chat_type = season.get("chat_type")
+        if not chat_type:
+            chat_info = telegram_api_call("getChat", {"chat_id": chat_id})
+            chat_type = "public" if chat_info.get("username") else "private"
+            web_catalog_collection.update_one(
+                {"anime_id": anime_id, "seasons.season_no": season_no},
+                {"$set": {"seasons.$.chat_type": chat_type}},
+            )
+        invite_payload = {"chat_id": chat_id, "name": f"Lexi_{anime_id[:15]}_S{season_no}"[:32], "expire_date": expires_at}
+        if chat_type == "private":
+            invite_payload["creates_join_request"] = True
+        else:
+            invite_payload["member_limit"] = 1
+        invite = telegram_api_call("createChatInviteLink", invite_payload)
         invite_link = invite["invite_link"]
         web_active_links_collection.insert_one({
             "invite_link": invite_link,
@@ -161,7 +166,7 @@ def web_create_channel_link():
             "anime_id": anime_id,
             "season_no": season_no,
             "created_at": datetime.now(timezone.utc),
-            "expires_at": datetime.fromtimestamp(expires_at + 10, timezone.utc),
+            "expires_at": datetime.fromtimestamp(expires_at + 3, timezone.utc),
         })
         # Safety net: Telegram expiry is authoritative; explicitly revoke after 65s too.
         timer = threading.Timer(65, revoke_web_invite, args=(chat_id, invite_link))
@@ -2084,6 +2089,42 @@ async def all_messages_handler(message: Message):
             except Exception:
                 log.exception("Could not deliver saved anime message")
 
+@dp.chat_join_request()
+async def revoke_web_invite_on_join_request(event):
+    """Revoke a private-channel invite as soon as its join request arrives."""
+    try:
+        invite = getattr(event, "invite_link", None)
+        invite_link = getattr(invite, "invite_link", None) if invite else None
+        if not invite_link:
+            return
+        record = await asyncio.to_thread(web_active_links_collection.find_one, {"invite_link": invite_link})
+        if not record:
+            return
+        await bot.revoke_chat_invite_link(chat_id=event.chat.id, invite_link=invite_link)
+        await asyncio.to_thread(web_active_links_collection.delete_one, {"invite_link": invite_link})
+        log.info("Revoked private Lexi Anime invite immediately after join request chat=%s", event.chat.id)
+    except Exception:
+        log.exception("Could not revoke Lexi Anime invite after join request")
+
+async def revoke_expired_web_invites_loop():
+    """Explicitly revoke expired links, including links surviving a Render restart."""
+    while True:
+        try:
+            now = datetime.now(timezone.utc)
+            records = await asyncio.to_thread(lambda: list(web_active_links_collection.find(
+                {"expires_at": {"$lte": now}}, {"_id": 0, "chat_id": 1, "invite_link": 1}
+            ).limit(100)))
+            for record in records:
+                try:
+                    await bot.revoke_chat_invite_link(chat_id=int(record["chat_id"]), invite_link=record["invite_link"])
+                    await asyncio.to_thread(web_active_links_collection.delete_one, {"invite_link": record["invite_link"]})
+                    log.info("Revoked expired Lexi Anime invite chat=%s", record["chat_id"])
+                except Exception:
+                    log.exception("Expired invite revoke failed; retrying in next sweep")
+        except Exception:
+            log.exception("Expired invite sweep failed")
+        await asyncio.sleep(5)
+
 @dp.chat_member()
 async def revoke_web_invite_on_join(event):
     try:
@@ -2133,6 +2174,8 @@ async def main():
         except NotImplementedError:
             pass
 
+    asyncio.create_task(revoke_expired_web_invites_loop(), name="web-invite-expiry")
+
     log.info("Search bot process started; waiting for MongoDB connection")
     while not shutdown_event.is_set():
         try:
@@ -2141,7 +2184,7 @@ async def main():
             await asyncio.to_thread(anime_collection.create_index, [("id", 1)], name="anime_id_idx")
             await asyncio.to_thread(anime_collection.create_index, [("key", 1)], name="anime_key_idx")
             await asyncio.to_thread(web_catalog_collection.create_index, [("anime_id", 1)], unique=True, name="web_anime_id_unique")
-            await asyncio.to_thread(web_active_links_collection.create_index, [("expires_at", 1)], expireAfterSeconds=0, name="web_active_links_ttl")
+            await asyncio.to_thread(web_active_links_collection.create_index, [("expires_at", 1)], name="web_active_links_expiry_idx")
             # Seed the independent web catalogue once on first deployment.
             # Existing bot collections (anime/users/settings) are never touched.
             if os.getenv("SEED_WEB_CATALOG", "true").strip().lower() in {"1", "true", "yes", "on"}:
@@ -2182,6 +2225,12 @@ async def main():
                 [BotCommand(command="start", description=small_caps("Start the adventure ✨"))],
                 scope=BotCommandScopeDefault(),
             )
+            web_app_url = (os.getenv("WEB_APP_URL") or os.getenv("RENDER_EXTERNAL_URL") or "").strip().rstrip("/")
+            if web_app_url.startswith("https://"):
+                await bot.set_chat_menu_button(menu_button=MenuButtonWebApp(text="Index", web_app=WebAppInfo(url=web_app_url + "/")))
+                log.info("Default bot profile menu button configured: Index -> %s", web_app_url)
+            else:
+                log.warning("WEB_APP_URL/RENDER_EXTERNAL_URL is not set; Index profile menu button was not configured")
             owner_commands = [
                 BotCommand(command="settings", description=small_caps("Open bot settings")),
                 BotCommand(command="add", description=small_caps("Add anime record")),
