@@ -261,14 +261,6 @@ def web_create_channel_link():
     if not anime_id:
         return jsonify({"error": "Anime ID is required"}), 400
 
-    client_ip = request.headers.get("X-Forwarded-For", request.remote_addr or "unknown").split(",")[0].strip()
-    now = time.time()
-    with web_invite_rate_lock:
-        last_hit = web_invite_rate_limit.get(client_ip, 0)
-        if now - last_hit < 3:
-            return jsonify({"error": "Please wait a few seconds before requesting another link."}), 429
-        web_invite_rate_limit[client_ip] = now
-
     anime = web_catalog_collection.find_one({"anime_id": anime_id})
     if not anime:
         return jsonify({"error": "Anime not found"}), 404
@@ -276,24 +268,33 @@ def web_create_channel_link():
     if not season or not season.get("telegram_channel_id"):
         return jsonify({"error": "Channel is not configured for this anime"}), 404
 
+    client_ip = request.headers.get("X-Forwarded-For", request.remote_addr or "unknown").split(",")[0].strip()
+    now = time.time()
+    with web_invite_rate_lock:
+        last_hit = web_invite_rate_limit.get(client_ip, 0)
+        if now - last_hit < 3:
+            return jsonify({"error": "Please wait a few seconds before requesting another link.", "detail": "Wait 3 seconds, then tap Generate Link again."}), 429
+        web_invite_rate_limit[client_ip] = now
+
     chat_id = int(season["telegram_channel_id"])
     expires_at = int(time.time()) + 60
     try:
-        chat_type = season.get("chat_type")
-        if not chat_type:
-            chat_info = telegram_api_call("getChat", {"chat_id": chat_id})
-            chat_type = "public" if chat_info.get("username") else "private"
-            web_catalog_collection.update_one(
-                {"anime_id": anime_id, "seasons.season_no": season_no},
-                {"$set": {"seasons.$.chat_type": chat_type}},
-            )
+        # Determine access type from Telegram live, not a stale imported chat_type field.
+        chat_info = telegram_api_call("getChat", {"chat_id": chat_id})
+        chat_type = "public" if chat_info.get("username") else "private"
+        web_catalog_collection.update_one(
+            {"anime_id": anime_id, "seasons.season_no": season_no},
+            {"$set": {"seasons.$.chat_type": chat_type}},
+        )
         invite_payload = {"chat_id": chat_id, "name": f"Lexi_{anime_id[:15]}_S{season_no}"[:32], "expire_date": expires_at}
         if chat_type == "private":
             invite_payload["creates_join_request"] = True
         else:
             invite_payload["member_limit"] = 1
         invite = telegram_api_call("createChatInviteLink", invite_payload)
-        invite_link = invite["invite_link"]
+        invite_link = str(invite.get("invite_link") or "").strip()
+        if not invite_link.startswith("https://t.me/"):
+            raise RuntimeError("Telegram did not return a valid invite URL")
         web_active_links_collection.insert_one({
             "invite_link": invite_link,
             "chat_id": chat_id,
