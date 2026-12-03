@@ -70,8 +70,8 @@ def main():
             "poster_url": "", "banner_url": "", "gallery": [],
             "rating": None, "year": None, "episodes": None, "studio": None,
             "audio": "Hindi #Official", "quality": "480p • 720p • 1080p",
-            "categories": ["hindi"] if not item["is_hub"] else ["hub"],
-            "genres": [], "is_trending": False, "synopsis": "",
+            "categories": list(dict.fromkeys(item.get("categories", []) + ["hindi"])) if not item["is_hub"] else ["hub"],
+            "genres": [], "is_trending": bool(item.get("is_trending", False)), "synopsis": item.get("synopsis", ""),
             "status": "AVAILABLE" if item["is_hub"] else "UNKNOWN",
             "format": None, "is_hub": item["is_hub"],
             "hub_type": item.get("hub_type"), "badge": item.get("badge", "HINDI DUB"),
@@ -102,9 +102,9 @@ def main():
                 doc["format"] = media.get("format")
                 doc["genres"] = media.get("genres") or []
                 doc["categories"] = list(dict.fromkeys(
-                    ["hindi"] + [g.lower() for g in doc["genres"]]
+                    item.get("categories", []) + ["hindi"] + [g.lower() for g in doc["genres"]]
                 ))
-                doc["is_trending"] = bool(score and score >= 80)
+                doc["is_trending"] = bool(item.get("is_trending", False) or (score and score >= 80))
                 edges = (media.get("characters") or {}).get("edges") or []
                 doc["gallery"] = list(dict.fromkeys(
                     e["node"]["image"]["large"] for e in edges
