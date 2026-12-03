@@ -4,6 +4,8 @@ import logging
 import os
 import re
 import signal
+import subprocess
+import sys
 import threading
 import time
 import urllib.error
@@ -2132,6 +2134,22 @@ async def main():
             await asyncio.to_thread(anime_collection.create_index, [("key", 1)], name="anime_key_idx")
             await asyncio.to_thread(web_catalog_collection.create_index, [("anime_id", 1)], unique=True, name="web_anime_id_unique")
             await asyncio.to_thread(web_active_links_collection.create_index, [("expires_at", 1)], expireAfterSeconds=0, name="web_active_links_ttl")
+            # Seed the independent web catalogue once on first deployment.
+            # Existing bot collections (anime/users/settings) are never touched.
+            if os.getenv("SEED_WEB_CATALOG", "true").strip().lower() in {"1", "true", "yes", "on"}:
+                catalog_count = await asyncio.to_thread(web_catalog_collection.count_documents, {})
+                if catalog_count == 0:
+                    seed_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "seed_catalog.py")
+                    log.info("Web catalogue is empty; starting one-time AniList metadata seed")
+                    try:
+                        await asyncio.to_thread(
+                            subprocess.run,
+                            [sys.executable, seed_path],
+                            check=True,
+                            timeout=600,
+                        )
+                    except Exception:
+                        log.exception("Web catalogue seed did not complete; bot will continue normally")
             runtime_state["database"] = "connected"
             log.info("MongoDB connection established; database=%s", DATABASE_NAME)
             break
