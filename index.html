@@ -316,6 +316,8 @@ header.glass-nav{display:none!important}
   $('lxTopbar').style.display='none';$('lxBottom').style.display='grid';bindPosterLoading($('carouselsContainer'));window.scrollTo(0,0);
  };
  openCategory=function(){
+  const catHeading=$('lxCategoriesPage').querySelector('h2');
+  if(catHeading)catHeading.outerHTML='<div class="lx-cat-head"><button type="button" id="lxCategoriesBack" class="lx-cat-back" aria-label="Back">‹</button><h2 class="lx-cat-title">Categories</h2></div>';
   $('lxTopbar').style.display='none';$('homeView').classList.add('hidden');$('lxProfilePage').style.display='none';$('lxSavedPage').style.display='none';$('lxSearchPage').style.display='none';$('lxCategoriesPage').style.display='block';$('animePageView').classList.add('hidden');$('lxBottom').style.display='grid';
   const groups=[['Trending',ANIME_CATALOG.filter(a=>a.is_trending)],['Ongoing',ANIME_CATALOG.filter(isOngoing)],['Action',ANIME_CATALOG.filter(a=>(a.categories||[]).includes('action'))],['Isekai',ANIME_CATALOG.filter(a=>(a.categories||[]).includes('isekai'))],['Romance',ANIME_CATALOG.filter(a=>(a.categories||[]).includes('romance'))],['Fantasy',ANIME_CATALOG.filter(a=>(a.categories||[]).includes('fantasy'))],['Sports',ANIME_CATALOG.filter(a=>(a.categories||[]).includes('sports'))],['All Anime',ANIME_CATALOG]];
   $('lxCategoryRows').innerHTML=groups.map(([name,items])=>items.length?'<section class="lx-category-row"><h3>'+esc(name)+' <span style="color:#888;font-size:12px;font-weight:500">('+items.length+')</span></h3><div class="lx-track">'+items.map(card).join('')+'</div></section>':'').join('')||'<p style="color:#999">No catalogue entries are available.</p>';
@@ -441,8 +443,11 @@ header.glass-nav{display:none!important}
  if(lxTopbar&&!$('lxFeaturedHero'))lxTopbar.insertAdjacentHTML('afterend','<section id="lxFeaturedHero" aria-label="Featured trending anime"><div class="lx-feature-bg" id="lxFeatureBg"></div><div class="lx-feature-shade"></div><div class="lx-feature-content"><div id="lxFeatureMeta" style="font-size:12px;color:#ffb17f;font-weight:800;letter-spacing:.08em">TOP TRENDING</div><h1 id="lxFeatureTitle" class="lx-feature-title"></h1><div id="lxFeatureGenres" style="font-size:12px;color:#eee"></div><p id="lxFeatureDesc" class="lx-feature-desc"></p><div class="lx-feature-actions"><button id="lxFeatureWatch" class="lx-feature-watch">▷　Start Watching</button><button id="lxFeatureSave" class="lx-feature-save" aria-label="Save anime">♧</button></div><div id="lxFeatureProgress" class="lx-feature-progress"></div></div></section>');
  if(!$('lxCategoryCatalogPage'))$('lxCategoriesPage').insertAdjacentHTML('afterend','<section id="lxCategoryCatalogPage"><div class="lx-cat-head"><button class="lx-cat-back" id="lxCategoryBack" aria-label="Back">‹</button><h2 class="lx-cat-title" id="lxCategoryCatalogTitle"></h2></div><div id="lxCategoryCatalogGrid" class="lx-category-grid"></div></section>');
  let lxFeatureItems=[],lxFeatureIndex=0,lxFeatureTimer=null;
+ function lxTrendingList(){
+  return ANIME_CATALOG.filter(a=>a&&a.is_trending).sort((a,b)=>(Number(b.rating)||0)-(Number(a.rating)||0));
+ }
  function lxSelectedFeatures(){
-  const marked=ANIME_CATALOG.filter(a=>a&&a.is_trending);
+  const marked=lxTrendingList();
   const source=marked.length?marked:[...ANIME_CATALOG].sort((a,b)=>(Number(b.rating)||0)-(Number(a.rating)||0));
   return source.slice(0,6);
  }
@@ -493,7 +498,7 @@ header.glass-nav{display:none!important}
   $('lxFeaturedHero')?.classList.remove('hidden');lxRenderFeature(lxFeatureIndex);lxStartFeatureTimer();bindPosterLoading(container);
  };
  function lxCategoryItems(key){
-  if(key==='trending')return lxSelectedFeatures();
+  if(key==='trending')return lxTrendingList();
   if(key==='ongoing')return ANIME_CATALOG.filter(isOngoing);
   if(key==='popular')return [...ANIME_CATALOG].sort((a,b)=>(Number(b.rating)||0)-(Number(a.rating)||0)).slice(0,24);
   if(key==='catalog')return [...ANIME_CATALOG].sort((a,b)=>(a.title||'').localeCompare(b.title||''));
@@ -524,6 +529,7 @@ header.glass-nav{display:none!important}
   const feature=e.target.closest('[data-feature-index]');if(feature){lxRenderFeature(Number(feature.dataset.featureIndex));lxStartFeatureTimer();return;}
  });
  $('lxCategoryBack').onclick=()=>{if(history.state&&history.state.lxView==='categoryCatalog')history.back();else{ $('lxCategoryCatalogPage').style.display='none';openCategory();}};
+ document.addEventListener('click',e=>{if(e.target.closest('#lxCategoriesBack')){e.preventDefault();showHome();}});
  $('lxCategoryCatalogPage').addEventListener('click',e=>{const back=e.target.closest('#lxCategoryBack');if(back)return;});
  window.addEventListener('popstate',e=>{
   if(e.state&&e.state.lxView==='categoryCatalog'){lxOpenCategoryCatalogue(e.state.categoryKey||'catalog');}
