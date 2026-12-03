@@ -64,6 +64,12 @@ input,textarea,select{width:100%;background:#0b0f17;border:1px solid #30394c;bor
 <script>
 (() => {
  const tg=window.Telegram?.WebApp;
+ tg?.ready(); tg?.expand();
+ // Telegram's native header Back arrow returns to the main Mini App from Catalogue Studio.
+ if(tg?.BackButton){
+  tg.BackButton.show();
+  tg.BackButton.onClick(()=>{window.location.replace('/');});
+ }
  const initData=tg?.initData||'';
  const statusEl=document.getElementById('status'), form=document.getElementById('animeForm');
  const list=document.getElementById('catalogue'), search=document.getElementById('search');
