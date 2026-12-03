@@ -1,0 +1,1145 @@
+[
+  {
+    "source_number": 1,
+    "anime_id": "ongoing-series-hub-1",
+    "title": "Ongoing Series Hub",
+    "chat_id": -1003993907826,
+    "is_hub": true,
+    "hub_type": "ongoing",
+    "search_title": "Ongoing Series Hub"
+  },
+  {
+    "source_number": 2,
+    "anime_id": "anime-paradise-2",
+    "title": "Anime Paradise",
+    "chat_id": -1003712133481,
+    "is_hub": true,
+    "hub_type": "community",
+    "search_title": "Anime Paradise"
+  },
+  {
+    "source_number": 3,
+    "anime_id": "anime-archive-3",
+    "title": "Anime Archive",
+    "chat_id": -1004396258060,
+    "is_hub": true,
+    "hub_type": "archive",
+    "search_title": "Anime Archive"
+  },
+  {
+    "source_number": 4,
+    "anime_id": "anime-collection-4",
+    "title": "Anime Collection",
+    "chat_id": -1003780190968,
+    "is_hub": true,
+    "hub_type": "collection",
+    "search_title": "Anime Collection"
+  },
+  {
+    "source_number": 5,
+    "anime_id": "anime-movies-hub-5",
+    "title": "Anime Movies Hub",
+    "chat_id": -1004383666591,
+    "is_hub": true,
+    "hub_type": "movies",
+    "search_title": "Anime Movies Hub"
+  },
+  {
+    "source_number": 6,
+    "anime_id": "re-zero-6",
+    "title": "Re Zero",
+    "chat_id": -1002485911518,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "Re Zero"
+  },
+  {
+    "source_number": 7,
+    "anime_id": "ranma-7",
+    "title": "Ranma",
+    "chat_id": -1003955580724,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "Ranma"
+  },
+  {
+    "source_number": 8,
+    "anime_id": "the-ramparts-of-ice-8",
+    "title": "The Ramparts Of Ice",
+    "chat_id": -1003957824317,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "The Ramparts Of Ice"
+  },
+  {
+    "source_number": 9,
+    "anime_id": "black-clover-9",
+    "title": "Black Clover",
+    "chat_id": -1003802426474,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "Black Clover"
+  },
+  {
+    "source_number": 10,
+    "anime_id": "psyren-10",
+    "title": "PSYREN",
+    "chat_id": -1004358102293,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "PSYREN"
+  },
+  {
+    "source_number": 11,
+    "anime_id": "the-frontier-lord-begins-with-zero-subjects-11",
+    "title": "The Frontier Lord Begins With Zero Subjects",
+    "chat_id": -1003237606957,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "The Frontier Lord Begins With Zero Subjects"
+  },
+  {
+    "source_number": 12,
+    "anime_id": "overgeared-12",
+    "title": "Overgeared",
+    "chat_id": -1003850346057,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "Overgeared"
+  },
+  {
+    "source_number": 13,
+    "anime_id": "that-time-i-got-reincarnated-as-a-slime-13",
+    "title": "That Time I Got Reincarnated as a Slime",
+    "chat_id": -1003983354824,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "That Time I Got Reincarnated as a Slime"
+  },
+  {
+    "source_number": 14,
+    "anime_id": "firefly-wedding-14",
+    "title": "Firefly Wedding",
+    "chat_id": -1004388130328,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "Firefly Wedding"
+  },
+  {
+    "source_number": 15,
+    "anime_id": "frieren-beyond-journey-s-end-15",
+    "title": "Frieren Beyond Journey's End",
+    "chat_id": -1003244150103,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "Frieren Beyond Journey's End"
+  },
+  {
+    "source_number": 16,
+    "anime_id": "rurouni-kenshin-16",
+    "title": "Rurouni Kenshin",
+    "chat_id": -1003962041003,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "Rurouni Kenshin"
+  },
+  {
+    "source_number": 17,
+    "anime_id": "dr-stone-17",
+    "title": "Dr Stone",
+    "chat_id": -1003913299187,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "Dr Stone"
+  },
+  {
+    "source_number": 18,
+    "anime_id": "the-seven-knights-of-the-morronnier-kingdom-18",
+    "title": "The Seven Knights of the Morronnier Kingdom",
+    "chat_id": -1003951051387,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "The Seven Knights of the Morronnier Kingdom"
+  },
+  {
+    "source_number": 19,
+    "anime_id": "mushoku-tensei-19",
+    "title": "Mushoku Tensei",
+    "chat_id": -1003704991880,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "Mushoku Tensei"
+  },
+  {
+    "source_number": 20,
+    "anime_id": "blue-box-20",
+    "title": "Blue Box",
+    "chat_id": -1003972436900,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "Blue Box"
+  },
+  {
+    "source_number": 21,
+    "anime_id": "the-apothecary-diaries-21",
+    "title": "The Apothecary Diaries",
+    "chat_id": -1004449128998,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "The Apothecary Diaries"
+  },
+  {
+    "source_number": 22,
+    "anime_id": "naruto-shippuden-22",
+    "title": "Naruto Shippuden",
+    "chat_id": -1003394407639,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "Naruto Shippuden"
+  },
+  {
+    "source_number": 23,
+    "anime_id": "jujutsu-kaisen-23",
+    "title": "Jujutsu Kaisen",
+    "chat_id": -1004458831212,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "Jujutsu Kaisen"
+  },
+  {
+    "source_number": 24,
+    "anime_id": "even-though-i-m-a-super-timid-noble-girl-i-accepted-the-bet-from-my-cunning-fianc-24",
+    "title": "Even Though I'm a Super Timid Noble Girl, I Accepted the Bet From My Cunning Fiancé",
+    "chat_id": -1003644272126,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "Even Though I'm a Super Timid Noble Girl, I Accepted the Bet From My Cunning Fiancé"
+  },
+  {
+    "source_number": 25,
+    "anime_id": "the-laid-off-cheat-granting-mage-enjoys-a-second-lease-on-life-25",
+    "title": "The Laid-Off Cheat-Granting Mage Enjoys a Second Lease on Life",
+    "chat_id": -1003790100906,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "The Laid-Off Cheat-Granting Mage Enjoys a Second Lease on Life"
+  },
+  {
+    "source_number": 26,
+    "anime_id": "solo-leveling-26",
+    "title": "Solo Leveling",
+    "chat_id": -1004473724627,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "Solo Leveling"
+  },
+  {
+    "source_number": 27,
+    "anime_id": "vinland-saga-27",
+    "title": "Vinland Saga",
+    "chat_id": -1003888896642,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "Vinland Saga"
+  },
+  {
+    "source_number": 28,
+    "anime_id": "blue-lock-28",
+    "title": "Blue Lock",
+    "chat_id": -1003231660700,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "Blue Lock"
+  },
+  {
+    "source_number": 29,
+    "anime_id": "wind-breaker-29",
+    "title": "Wind Breaker",
+    "chat_id": -1003999356036,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "Wind Breaker"
+  },
+  {
+    "source_number": 30,
+    "anime_id": "classroom-of-the-elite-30",
+    "title": "Classroom Of The Elite",
+    "chat_id": -1003891196592,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "Classroom Of The Elite"
+  },
+  {
+    "source_number": 31,
+    "anime_id": "dandadan-31",
+    "title": "Dandadan",
+    "chat_id": -1003750743697,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "Dandadan"
+  },
+  {
+    "source_number": 32,
+    "anime_id": "tying-the-knot-with-an-amagami-sister-32",
+    "title": "Tying the Knot with an Amagami Sister",
+    "chat_id": -1004381837317,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "Tying the Knot with an Amagami Sister"
+  },
+  {
+    "source_number": 33,
+    "anime_id": "the-shiunji-family-children-33",
+    "title": "The Shiunji Family Children",
+    "chat_id": -1004455586048,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "The Shiunji Family Children"
+  },
+  {
+    "source_number": 34,
+    "anime_id": "my-dress-up-darling-34",
+    "title": "My Dress-Up Darling",
+    "chat_id": -1003911264139,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "My Dress-Up Darling"
+  },
+  {
+    "source_number": 35,
+    "anime_id": "shangri-la-frontier-35",
+    "title": "Shangri La Frontier",
+    "chat_id": -1004329123754,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "Shangri La Frontier"
+  },
+  {
+    "source_number": 36,
+    "anime_id": "sword-art-online-36",
+    "title": "Sword Art Online",
+    "chat_id": -1004462765050,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "Sword Art Online"
+  },
+  {
+    "source_number": 37,
+    "anime_id": "lookism-37",
+    "title": "Lookism",
+    "chat_id": -1003805123552,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "Lookism"
+  },
+  {
+    "source_number": 38,
+    "anime_id": "chainsmoker-cat-38",
+    "title": "Chainsmoker Cat",
+    "chat_id": -1004382347022,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "Chainsmoker Cat"
+  },
+  {
+    "source_number": 39,
+    "anime_id": "tamon-s-b-side-39",
+    "title": "Tamon's B Side",
+    "chat_id": -1004288657842,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "Tamon's B Side"
+  },
+  {
+    "source_number": 40,
+    "anime_id": "my-happy-marriage-40",
+    "title": "My Happy Marriage",
+    "chat_id": -1003933772306,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "My Happy Marriage"
+  },
+  {
+    "source_number": 41,
+    "anime_id": "the-iceblade-sorcerer-shall-rule-the-world-41",
+    "title": "The Iceblade Sorcerer Shall Rule the World",
+    "chat_id": -1003738901719,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "The Iceblade Sorcerer Shall Rule the World"
+  },
+  {
+    "source_number": 42,
+    "anime_id": "fullmetal-alchemist-brotherhood-42",
+    "title": "Fullmetal Alchemist Brotherhood",
+    "chat_id": -1003702258031,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "Fullmetal Alchemist Brotherhood"
+  },
+  {
+    "source_number": 43,
+    "anime_id": "attack-on-titan-43",
+    "title": "Attack On Titan",
+    "chat_id": -1004305853225,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "Attack On Titan"
+  },
+  {
+    "source_number": 44,
+    "anime_id": "true-beauty-44",
+    "title": "True Beauty",
+    "chat_id": -1003993226965,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "True Beauty"
+  },
+  {
+    "source_number": 45,
+    "anime_id": "tokyo-revengers-45",
+    "title": "Tokyo Revengers",
+    "chat_id": -1003921237378,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "Tokyo Revengers"
+  },
+  {
+    "source_number": 46,
+    "anime_id": "the-rising-of-the-shield-hero-46",
+    "title": "The Rising of the Shield Hero",
+    "chat_id": -1004411061317,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "The Rising of the Shield Hero"
+  },
+  {
+    "source_number": 47,
+    "anime_id": "devil-s-crest-47",
+    "title": "Devil's Crest",
+    "chat_id": -1004421960827,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "Devil's Crest"
+  },
+  {
+    "source_number": 48,
+    "anime_id": "spy-x-family-48",
+    "title": "Spy X Family",
+    "chat_id": -1004332839752,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "Spy X Family"
+  },
+  {
+    "source_number": 49,
+    "anime_id": "horimiya-49",
+    "title": "Horimiya",
+    "chat_id": -1003681219510,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "Horimiya"
+  },
+  {
+    "source_number": 50,
+    "anime_id": "the-strongest-magician-in-the-demon-lord-s-army-was-a-human-50",
+    "title": "The Strongest Magician in the Demon Lord's Army Was a Human",
+    "chat_id": -1003945775301,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "The Strongest Magician in the Demon Lord's Army Was a Human"
+  },
+  {
+    "source_number": 51,
+    "anime_id": "demon-slayer-51",
+    "title": "Demon Slayer",
+    "chat_id": -1004442848975,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "Demon Slayer"
+  },
+  {
+    "source_number": 52,
+    "anime_id": "grand-blue-dreaming-52",
+    "title": "Grand Blue Dreaming",
+    "chat_id": -1004325659515,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "Grand Blue Dreaming"
+  },
+  {
+    "source_number": 53,
+    "anime_id": "i-became-a-legend-after-my-10-year-long-last-stand-53",
+    "title": "I Became a Legend After My 10 Year-Long Last Stand",
+    "chat_id": -1004308239996,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "I Became a Legend After My 10 Year-Long Last Stand"
+  },
+  {
+    "source_number": 54,
+    "anime_id": "fool-night-54",
+    "title": "Fool Night",
+    "chat_id": -1002209654964,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "Fool Night"
+  },
+  {
+    "source_number": 55,
+    "anime_id": "even-given-the-worthless-appraiser-class-i-m-actually-the-strongest-55",
+    "title": "Even Given the Worthless Appraiser Class, I'm Actually the Strongest",
+    "chat_id": -1003992483924,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "Even Given the Worthless Appraiser Class, I'm Actually the Strongest"
+  },
+  {
+    "source_number": 56,
+    "anime_id": "one-punch-man-56",
+    "title": "One Punch Man",
+    "chat_id": -1004458870173,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "One Punch Man"
+  },
+  {
+    "source_number": 57,
+    "anime_id": "the-detective-is-already-dead-57",
+    "title": "The Detective is Already Dead",
+    "chat_id": -1003114883568,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "The Detective is Already Dead"
+  },
+  {
+    "source_number": 58,
+    "anime_id": "couple-of-cuckoos-58",
+    "title": "Couple of Cuckoos",
+    "chat_id": -1004365219046,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "Couple of Cuckoos"
+  },
+  {
+    "source_number": 59,
+    "anime_id": "darling-in-the-franxx-59",
+    "title": "Darling in the Franxx",
+    "chat_id": -1003762335764,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "Darling in the Franxx"
+  },
+  {
+    "source_number": 60,
+    "anime_id": "kuroko-s-basketball-60",
+    "title": "Kuroko's Basketball",
+    "chat_id": -1004302358150,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "Kuroko's Basketball"
+  },
+  {
+    "source_number": 61,
+    "anime_id": "haikyu-61",
+    "title": "Haikyu",
+    "chat_id": -1004467707319,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "Haikyu"
+  },
+  {
+    "source_number": 62,
+    "anime_id": "alya-sometimes-hides-her-feelings-in-russian-62",
+    "title": "Alya Sometimes Hides Her Feelings in Russian",
+    "chat_id": -1004374004713,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "Alya Sometimes Hides Her Feelings in Russian"
+  },
+  {
+    "source_number": 63,
+    "anime_id": "the-daily-life-of-the-immortal-king-63",
+    "title": "The Daily Life of the Immortal King",
+    "chat_id": -1003923139123,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "The Daily Life of the Immortal King"
+  },
+  {
+    "source_number": 64,
+    "anime_id": "kaiju-no-8-64",
+    "title": "Kaiju No. 8",
+    "chat_id": -1003913280042,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "Kaiju No. 8"
+  },
+  {
+    "source_number": 65,
+    "anime_id": "watari-kun-s-is-about-to-collapse-65",
+    "title": "Watari kun's ***** Is About to Collapse",
+    "chat_id": -1003977891584,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "Watari kun's ***** Is About to Collapse"
+  },
+  {
+    "source_number": 66,
+    "anime_id": "buddy-daddies-66",
+    "title": "Buddy Daddies",
+    "chat_id": -1003905919204,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "Buddy Daddies"
+  },
+  {
+    "source_number": 67,
+    "anime_id": "kaguya-sama-love-is-war-67",
+    "title": "Kaguya sama Love is War",
+    "chat_id": -1003969849478,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "Kaguya sama Love is War"
+  },
+  {
+    "source_number": 68,
+    "anime_id": "trapped-in-a-dating-sim-the-world-of-otome-games-is-tough-for-mobs-68",
+    "title": "Trapped in a Dating Sim: The World of Otome Games is Tough for Mobs",
+    "chat_id": -1004415223033,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "Trapped in a Dating Sim: The World of Otome Games is Tough for Mobs"
+  },
+  {
+    "source_number": 69,
+    "anime_id": "tsukimichi-moonlit-fantasy-69",
+    "title": "Tsukimichi Moonlit Fantasy",
+    "chat_id": -1004335674411,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "Tsukimichi Moonlit Fantasy"
+  },
+  {
+    "source_number": 70,
+    "anime_id": "the-reincarnation-of-the-strongest-exorcist-in-another-world-70",
+    "title": "The Reincarnation of the Strongest Exorcist in Another World",
+    "chat_id": -1004373100662,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "The Reincarnation of the Strongest Exorcist in Another World"
+  },
+  {
+    "source_number": 71,
+    "anime_id": "my-hero-academia-71",
+    "title": "My Hero Academia",
+    "chat_id": -1004384180385,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "My Hero Academia"
+  },
+  {
+    "source_number": 72,
+    "anime_id": "let-this-grieving-soul-retire-72",
+    "title": "Let This Grieving Soul Retire",
+    "chat_id": -1004451821344,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "Let This Grieving Soul Retire"
+  },
+  {
+    "source_number": 73,
+    "anime_id": "rent-a-girlfriend-73",
+    "title": "Rent A Girlfriend",
+    "chat_id": -1004397246984,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "Rent A Girlfriend"
+  },
+  {
+    "source_number": 74,
+    "anime_id": "fairy-tail-74",
+    "title": "Fairy Tail",
+    "chat_id": -1004479396639,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "Fairy Tail"
+  },
+  {
+    "source_number": 75,
+    "anime_id": "takopi-s-original-sin-75",
+    "title": "Takopi's Original Sin",
+    "chat_id": -1004423335164,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "Takopi's Original Sin"
+  },
+  {
+    "source_number": 76,
+    "anime_id": "dandelion-76",
+    "title": "Dandelion",
+    "chat_id": -1004469715889,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "Dandelion"
+  },
+  {
+    "source_number": 77,
+    "anime_id": "devil-may-cry-77",
+    "title": "Devil May Cry",
+    "chat_id": -1004363567747,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "Devil May Cry"
+  },
+  {
+    "source_number": 78,
+    "anime_id": "cyberpunk-edgerunners-78",
+    "title": "Cyberpunk Edgerunners",
+    "chat_id": -1004294550838,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "Cyberpunk Edgerunners"
+  },
+  {
+    "source_number": 79,
+    "anime_id": "the-maid-i-hired-recently-is-mysterious-79",
+    "title": "The Maid I Hired Recently Is Mysterious",
+    "chat_id": -1004398546667,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "The Maid I Hired Recently Is Mysterious"
+  },
+  {
+    "source_number": 80,
+    "anime_id": "chainsaw-man-80",
+    "title": "Chainsaw Man",
+    "chat_id": -1004306822712,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "Chainsaw Man"
+  },
+  {
+    "source_number": 81,
+    "anime_id": "zom-100-bucket-list-of-the-dead-81",
+    "title": "Zom 100 Bucket List of the Dead",
+    "chat_id": -1003910074986,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "Zom 100 Bucket List of the Dead"
+  },
+  {
+    "source_number": 82,
+    "anime_id": "akudama-drive-82",
+    "title": "Akudama Drive",
+    "chat_id": -1003915796377,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "Akudama Drive"
+  },
+  {
+    "source_number": 83,
+    "anime_id": "the-angel-next-door-spoils-me-rotten-83",
+    "title": "The Angel Next Door Spoils Me Rotten",
+    "chat_id": -1004345692676,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "The Angel Next Door Spoils Me Rotten"
+  },
+  {
+    "source_number": 84,
+    "anime_id": "more-than-a-married-couple-but-not-lovers-84",
+    "title": "More than a Married Couple, but Not Lovers",
+    "chat_id": -1003756009274,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "More than a Married Couple, but Not Lovers"
+  },
+  {
+    "source_number": 85,
+    "anime_id": "365-days-to-the-wedding-85",
+    "title": "365 Days to the Wedding",
+    "chat_id": -1004432303135,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "365 Days to the Wedding"
+  },
+  {
+    "source_number": 86,
+    "anime_id": "you-are-ms-servant-86",
+    "title": "You Are Ms. Servant",
+    "chat_id": -1003722985576,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "You Are Ms. Servant"
+  },
+  {
+    "source_number": 87,
+    "anime_id": "too-many-losing-heroines-87",
+    "title": "Too Many Losing Heroines!",
+    "chat_id": -1003913713335,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "Too Many Losing Heroines!"
+  },
+  {
+    "source_number": 88,
+    "anime_id": "a-condition-called-love-88",
+    "title": "A Condition Called Love",
+    "chat_id": -1004497711612,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "A Condition Called Love"
+  },
+  {
+    "source_number": 89,
+    "anime_id": "bartender-glass-of-god-89",
+    "title": "Bartender Glass of God",
+    "chat_id": -1004428334924,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "Bartender Glass of God"
+  },
+  {
+    "source_number": 90,
+    "anime_id": "my-tiny-senpai-90",
+    "title": "My Tiny Senpai",
+    "chat_id": -1004468438538,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "My Tiny Senpai"
+  },
+  {
+    "source_number": 91,
+    "anime_id": "heaven-official-s-blessing-91",
+    "title": "Heaven Official's Blessing",
+    "chat_id": -1004367231018,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "Heaven Official's Blessing"
+  },
+  {
+    "source_number": 92,
+    "anime_id": "catch-me-at-the-ballpark-92",
+    "title": "Catch Me at the Ballpark",
+    "chat_id": -1003719668558,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "Catch Me at the Ballpark"
+  },
+  {
+    "source_number": 93,
+    "anime_id": "vtuber-legend-how-i-went-viral-after-forgetting-to-turn-off-my-stream-93",
+    "title": "VTuber Legend: How I Went Viral after Forgetting to Turn Off My Stream",
+    "chat_id": -1004496394492,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "VTuber Legend: How I Went Viral after Forgetting to Turn Off My Stream"
+  },
+  {
+    "source_number": 94,
+    "anime_id": "yowayowa-sensei-94",
+    "title": "Yowayowa Sensei",
+    "chat_id": -1004374135136,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "Yowayowa Sensei"
+  },
+  {
+    "source_number": 95,
+    "anime_id": "smoking-behind-the-supermarket-with-you-95",
+    "title": "Smoking Behind the Supermarket with You",
+    "chat_id": -1004389161342,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "Smoking Behind the Supermarket with You"
+  },
+  {
+    "source_number": 96,
+    "anime_id": "love-unseen-beneath-the-clear-night-sky-96",
+    "title": "Love Unseen Beneath the Clear Night Sky",
+    "chat_id": -1003997752091,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "Love Unseen Beneath the Clear Night Sky"
+  },
+  {
+    "source_number": 97,
+    "anime_id": "a-salad-bowl-of-eccentrics-97",
+    "title": "A Salad Bowl of Eccentrics",
+    "chat_id": -1003941024578,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "A Salad Bowl of Eccentrics"
+  },
+  {
+    "source_number": 98,
+    "anime_id": "the-many-sides-of-voice-actor-radio-98",
+    "title": "The Many Sides of Voice Actor Radio",
+    "chat_id": -1004423969281,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "The Many Sides of Voice Actor Radio"
+  },
+  {
+    "source_number": 99,
+    "anime_id": "the-magical-girl-and-the-evil-lieutenant-used-to-be-archenemies-99",
+    "title": "The Magical Girl and the Evil Lieutenant Used to Be Archenemies",
+    "chat_id": -1004461109431,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "The Magical Girl and the Evil Lieutenant Used to Be Archenemies"
+  },
+  {
+    "source_number": 100,
+    "anime_id": "lexi-anime-main-hub-100",
+    "title": "Lexi Anime Main Hub",
+    "chat_id": -1002341070185,
+    "is_hub": true,
+    "hub_type": "main",
+    "search_title": "Lexi Anime Main Hub"
+  },
+  {
+    "source_number": 101,
+    "anime_id": "the-world-s-finest-assassin-gets-reincarnated-in-another-world-as-an-aristocrat-101",
+    "title": "The World's Finest Assassin Gets Reincarnated in Another World as an Aristocrat",
+    "chat_id": -1003614560555,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "The World's Finest Assassin Gets Reincarnated in Another World as an Aristocrat"
+  },
+  {
+    "source_number": 102,
+    "anime_id": "skeleton-knight-in-another-world-102",
+    "title": "Skeleton Knight in Another World",
+    "chat_id": -1004383538770,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "Skeleton Knight in Another World"
+  },
+  {
+    "source_number": 103,
+    "anime_id": "villainess-level-99-i-may-be-the-hidden-boss-but-i-m-not-the-demon-lord-103",
+    "title": "Villainess Level 99: I May Be the Hidden Boss But I'm Not the Demon Lord",
+    "chat_id": -1004364903529,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "Villainess Level 99: I May Be the Hidden Boss But I'm Not the Demon Lord"
+  },
+  {
+    "source_number": 104,
+    "anime_id": "no-longer-allowed-in-another-world-104",
+    "title": "No Longer Allowed in Another World",
+    "chat_id": -1003966117999,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "No Longer Allowed in Another World"
+  },
+  {
+    "source_number": 105,
+    "anime_id": "an-archdemon-s-dilemma-how-to-love-your-elf-bride-105",
+    "title": "An Archdemon's Dilemma: How to Love Your Elf Bride",
+    "chat_id": -1003902046386,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "An Archdemon's Dilemma: How to Love Your Elf Bride"
+  },
+  {
+    "source_number": 106,
+    "anime_id": "the-strongest-tank-s-labyrinth-raids-106",
+    "title": "The Strongest Tank's Labyrinth Raids",
+    "chat_id": -1004370233117,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "The Strongest Tank's Labyrinth Raids"
+  },
+  {
+    "source_number": 107,
+    "anime_id": "reborn-to-master-the-blade-from-hero-king-to-extraordinary-squire-107",
+    "title": "Reborn to Master the Blade: From Hero-King to Extraordinary Squire",
+    "chat_id": -1004334317635,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "Reborn to Master the Blade: From Hero-King to Extraordinary Squire"
+  },
+  {
+    "source_number": 108,
+    "anime_id": "my-one-hit-kill-sister-108",
+    "title": "My One Hit Kill Sister",
+    "chat_id": -1004293595297,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "My One Hit Kill Sister"
+  },
+  {
+    "source_number": 109,
+    "anime_id": "kamikatsu-working-for-god-in-a-godless-world-109",
+    "title": "KamiKatsu: Working for God in a Godless World",
+    "chat_id": -1003737388580,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "KamiKatsu: Working for God in a Godless World"
+  },
+  {
+    "source_number": 110,
+    "anime_id": "the-great-cleric-110",
+    "title": "The Great Cleric",
+    "chat_id": -1003987068571,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "The Great Cleric"
+  },
+  {
+    "source_number": 111,
+    "anime_id": "my-unique-skill-makes-me-op-even-at-level-1-111",
+    "title": "My Unique Skill Makes Me OP even at Level 1",
+    "chat_id": -1004428237746,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "My Unique Skill Makes Me OP even at Level 1"
+  },
+  {
+    "source_number": 112,
+    "anime_id": "berserk-of-gluttony-112",
+    "title": "Berserk of Gluttony",
+    "chat_id": -1003902688397,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "Berserk of Gluttony"
+  },
+  {
+    "source_number": 113,
+    "anime_id": "quality-assurance-in-another-world-113",
+    "title": "Quality Assurance in Another World",
+    "chat_id": -1003704671851,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "Quality Assurance in Another World"
+  },
+  {
+    "source_number": 114,
+    "anime_id": "i-parry-everything-114",
+    "title": "I Parry Everything",
+    "chat_id": -1004406904640,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "I Parry Everything"
+  },
+  {
+    "source_number": 115,
+    "anime_id": "possibly-the-greatest-alchemist-of-all-time-115",
+    "title": "Possibly the Greatest Alchemist of All Time",
+    "chat_id": -1004340980786,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "Possibly the Greatest Alchemist of All Time"
+  },
+  {
+    "source_number": 116,
+    "anime_id": "magic-maker-how-to-make-magic-in-another-world-116",
+    "title": "Magic Maker: How to Make Magic in Another World",
+    "chat_id": -1003989767772,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "Magic Maker: How to Make Magic in Another World"
+  },
+  {
+    "source_number": 117,
+    "anime_id": "the-weakest-tamer-began-a-journey-to-pick-up-trash-117",
+    "title": "The Weakest Tamer Began a Journey to Pick Up Trash",
+    "chat_id": -1004299807938,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "The Weakest Tamer Began a Journey to Pick Up Trash"
+  },
+  {
+    "source_number": 118,
+    "anime_id": "a-gatherer-s-adventure-in-isekai-118",
+    "title": "A Gatherer's Adventure in Isekai",
+    "chat_id": -1004452266126,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "A Gatherer's Adventure in Isekai"
+  },
+  {
+    "source_number": 119,
+    "anime_id": "black-torch-119",
+    "title": "Black Torch",
+    "chat_id": -1004315659792,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "Black Torch"
+  },
+  {
+    "source_number": 120,
+    "anime_id": "tomb-raider-king-120",
+    "title": "Tomb Raider King",
+    "chat_id": -1004316110296,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "Tomb Raider King"
+  },
+  {
+    "source_number": 121,
+    "anime_id": "junji-ito-collection-121",
+    "title": "Junji Ito Collection",
+    "chat_id": -1004411917518,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "Junji Ito Collection"
+  },
+  {
+    "source_number": 122,
+    "anime_id": "witch-hat-atelier-122",
+    "title": "Witch Hat Atelier",
+    "chat_id": -1004321727025,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "Witch Hat Atelier"
+  },
+  {
+    "source_number": 123,
+    "anime_id": "sparks-of-tomorrow-123",
+    "title": "Sparks of Tomorrow",
+    "chat_id": -1004474971457,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "Sparks of Tomorrow"
+  },
+  {
+    "source_number": 124,
+    "anime_id": "thunder-3-124",
+    "title": "Thunder 3",
+    "chat_id": -1004429188740,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "Thunder 3"
+  },
+  {
+    "source_number": 125,
+    "anime_id": "dekin-no-mogura-the-earthbound-mole-125",
+    "title": "Dekin no Mogura: The Earthbound Mole",
+    "chat_id": -1004428861153,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "Dekin no Mogura: The Earthbound Mole"
+  },
+  {
+    "source_number": 126,
+    "anime_id": "the-god-of-high-school-126",
+    "title": "The God of High School",
+    "chat_id": -1003981439101,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "The God of High School"
+  },
+  {
+    "source_number": 127,
+    "anime_id": "tomo-chan-is-a-girl-127",
+    "title": "Tomo Chan Is a Girl",
+    "chat_id": -1004299612072,
+    "is_hub": false,
+    "hub_type": null,
+    "search_title": "Tomo Chan Is a Girl"
+  }
+]
