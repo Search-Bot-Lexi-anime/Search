@@ -872,64 +872,7 @@ header.glass-nav{display:none!important}
 </script>
 
 
-<script id="lexi-final-high-priority-fixes">
-(function(){
- 'use strict';
- const $=id=>document.getElementById(id);
- const screens=['homeView','animePageView','lxCategoriesPage','lxCategoryCatalogPage','lxSavedPage','lxProfilePage','lxSearchPage'];
- function hideAll(){screens.forEach(id=>{const el=$(id);if(!el)return;if(id==='homeView'||id==='animePageView')el.classList.add('hidden');else el.style.display='none';});}
- function restoreHome(){
-  hideAll();
-  const home=$('homeView');if(home)home.classList.remove('hidden');
-  const bottom=$('lxBottom');if(bottom)bottom.style.display='grid';
-  const top=$('lxTopbar');if(top)top.style.display='flex';
-  const carousels=$('carouselsContainer');if(carousels)carousels.classList.remove('hidden');
-  document.querySelectorAll('#lxBottom [data-lx-tab]').forEach(b=>{b.classList.toggle('active',b.dataset.lxTab==='home');b.setAttribute('aria-current',b.dataset.lxTab==='home'?'page':'false');});
-  try{history.replaceState({lxView:'home'},'',location.pathname+location.search);}catch(_){}
-  try{window.Telegram?.WebApp?.BackButton?.hide();}catch(_){}
-  window.scrollTo({top:0,behavior:'instant'});
-  if(typeof window.renderHomeCarousels==='function')window.renderHomeCarousels();
- }
- window.goBackToBrowse=restoreHome;
- window.showLexiHome=restoreHome;
- const oldPopulate=window.populateAnimePage;
- if(typeof oldPopulate==='function'){
-  window.populateAnimePage=function(anime){
-   oldPopulate(anime);
-   const hero=$('animePageView')?.querySelector('.lx-detailhero');
-   if(hero){
-    const img=hero.querySelector('img');
-    const src=anime.banner_url||anime.poster_url;
-    if(img&&src){img.src=src;img.style.objectFit='cover';img.style.objectPosition='center';}
-    hero.style.height='auto';hero.style.aspectRatio='16 / 9';hero.style.minHeight='0';hero.style.maxHeight='54vh';
-   }
-   const cta=$('animePageView')?.querySelector('.lx-detailcta');
-   if(cta){cta.style.position='fixed';cta.style.left='0';cta.style.right='0';cta.style.bottom='0';cta.style.zIndex='65';}
-  };
- }
- // Ensure a detail page is a complete, isolated screen and that its back action
- // restores the home catalogue instead of leaving every screen hidden.
- const priorNavigate=window.navigateToAnime;
- window.navigateToAnime=function(id){
-  const list=typeof ANIME_CATALOG!=='undefined'&&Array.isArray(ANIME_CATALOG)?ANIME_CATALOG:[];
-  const anime=list.find(a=>String(a.anime_id)===String(id));
-  if(!anime){console.error('[Lexi] Unknown anime id:',id);return false;}
-  hideAll();
-  const ok=typeof window.openAnimePage==='function'?window.openAnimePage(String(id)):false;
-  if(!ok && $('animePageView')?.classList.contains('hidden')){console.error('[Lexi] Detail renderer did not open:',id);return false;}
-  const detail=$('animePageView');if(detail)detail.classList.remove('hidden');
-  if($('lxBottom'))$('lxBottom').style.display='none';
-  if($('lxTopbar'))$('lxTopbar').style.display='none';
-  try{history.replaceState({lxView:'anime',animeId:String(id)},'',location.pathname+location.search+'#/anime/'+encodeURIComponent(String(id)));}catch(_){}
-  try{window.Telegram?.WebApp?.BackButton?.show();}catch(_){}
-  window.scrollTo({top:0,behavior:'instant'});
-  return true;
- };
- window.addEventListener('popstate',function(){
-  if(!location.hash.startsWith('#/anime/'))restoreHome();
- });
-})();
-</script>
+
 </body> </html>
 
 <!-- LEXI NAVIGATION AND CARD ROUTING HOTFIX -->
@@ -1166,3 +1109,61 @@ header.glass-nav{display:none!important}
 })();
 </script>
 
+<script id="lexi-final-high-priority-fixes">
+(function(){
+ 'use strict';
+ const $=id=>document.getElementById(id);
+ const screens=['homeView','animePageView','lxCategoriesPage','lxCategoryCatalogPage','lxSavedPage','lxProfilePage','lxSearchPage'];
+ function hideAll(){screens.forEach(id=>{const el=$(id);if(!el)return;if(id==='homeView'||id==='animePageView')el.classList.add('hidden');else el.style.display='none';});}
+ function restoreHome(){
+  hideAll();
+  const home=$('homeView');if(home)home.classList.remove('hidden');
+  const bottom=$('lxBottom');if(bottom)bottom.style.display='grid';
+  const top=$('lxTopbar');if(top)top.style.display='flex';
+  const carousels=$('carouselsContainer');if(carousels)carousels.classList.remove('hidden');
+  document.querySelectorAll('#lxBottom [data-lx-tab]').forEach(b=>{b.classList.toggle('active',b.dataset.lxTab==='home');b.setAttribute('aria-current',b.dataset.lxTab==='home'?'page':'false');});
+  try{history.replaceState({lxView:'home'},'',location.pathname+location.search);}catch(_){}
+  try{window.Telegram?.WebApp?.BackButton?.hide();}catch(_){}
+  window.scrollTo({top:0,behavior:'instant'});
+  if(typeof window.renderHomeCarousels==='function')window.renderHomeCarousels();
+ }
+ window.goBackToBrowse=restoreHome;
+ window.showLexiHome=restoreHome;
+ const oldPopulate=window.populateAnimePage;
+ if(typeof oldPopulate==='function'){
+  window.populateAnimePage=function(anime){
+   oldPopulate(anime);
+   const hero=$('animePageView')?.querySelector('.lx-detailhero');
+   if(hero){
+    const img=hero.querySelector('img');
+    const src=anime.banner_url||anime.poster_url;
+    if(img&&src){img.src=src;img.style.objectFit='cover';img.style.objectPosition='center';}
+    hero.style.height='auto';hero.style.aspectRatio='16 / 9';hero.style.minHeight='0';hero.style.maxHeight='54vh';
+   }
+   const cta=$('animePageView')?.querySelector('.lx-detailcta');
+   if(cta){cta.style.position='fixed';cta.style.left='0';cta.style.right='0';cta.style.bottom='0';cta.style.zIndex='65';}
+  };
+ }
+ // Ensure a detail page is a complete, isolated screen and that its back action
+ // restores the home catalogue instead of leaving every screen hidden.
+ const priorNavigate=window.navigateToAnime;
+ window.navigateToAnime=function(id){
+  const list=typeof ANIME_CATALOG!=='undefined'&&Array.isArray(ANIME_CATALOG)?ANIME_CATALOG:[];
+  const anime=list.find(a=>String(a.anime_id)===String(id));
+  if(!anime){console.error('[Lexi] Unknown anime id:',id);return false;}
+  hideAll();
+  const ok=typeof window.openAnimePage==='function'?window.openAnimePage(String(id)):false;
+  if(!ok && $('animePageView')?.classList.contains('hidden')){console.error('[Lexi] Detail renderer did not open:',id);return false;}
+  const detail=$('animePageView');if(detail)detail.classList.remove('hidden');
+  if($('lxBottom'))$('lxBottom').style.display='none';
+  if($('lxTopbar'))$('lxTopbar').style.display='none';
+  try{history.replaceState({lxView:'anime',animeId:String(id)},'',location.pathname+location.search+'#/anime/'+encodeURIComponent(String(id)));}catch(_){}
+  try{window.Telegram?.WebApp?.BackButton?.show();}catch(_){}
+  window.scrollTo({top:0,behavior:'instant'});
+  return true;
+ };
+ window.addEventListener('popstate',function(){
+  if(!location.hash.startsWith('#/anime/'))restoreHome();
+ });
+})();
+</script>
