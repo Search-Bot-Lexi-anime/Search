@@ -93,6 +93,17 @@ def main():
                          "telegram_channel_id": chat_id}],
             "metadata_seeded": is_hub, "updated_at": datetime.now(timezone.utc),
         }
+        if row.get("anime_id") == "devil-may-cry":
+            # Netflix adaptation (2025), not the separate Madhouse TV anime (2007).
+            doc.update({
+                "poster_url": "https://occ-0-7976-58.1.nflxso.net/dnm/api/v6/6AYY37jfdO6hpXcMjf9Yu5cnmO/AAAABblz49NLvZFgHm1yODbbxuiUYdrx1Cx-bc3EydUXRPN3b9tfec117f-Nmo7S8s13aPLT-ZKAmjdAUhznnR2MLhV1GOxhDOQnvmw1.jpg?r=cf7",
+                "banner_url": "https://occ-0-7976-58.1.nflxso.net/dnm/api/v6/6AYY37jfdO6hpXcMjf9Yu5cnmO/AAAABblz49NLvZFgHm1yODbbxuiUYdrx1Cx-bc3EydUXRPN3b9tfec117f-Nmo7S8s13aPLT-ZKAmjdAUhznnR2MLhV1GOxhDOQnvmw1.jpg?r=cf7",
+                "year": 2025, "episodes": "2 Seasons · 16 Episodes",
+                "studio": "Studio Mir", "status": "RELEASING",
+                "genres": ["Action", "Adventure", "Fantasy", "Animation"],
+                "synopsis": "A demon hunter named Dante is caught between sinister forces seeking to open a portal between the human and demon realms. Created by Adi Shankar and animated by Studio Mir for Netflix.",
+                "metadata_seeded": True,
+            })
         if row.get("anilist_query"):
             doc["anilist_query"] = row["anilist_query"]
             doc["alt_titles"] = [row["anilist_query"]]
