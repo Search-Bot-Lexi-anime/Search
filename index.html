@@ -46,7 +46,7 @@ header.glass-nav{display:none!important}
 .lx-detail{padding-bottom:112px!important}
 #animePageView{padding-top:0!important}
 #animePageView .lx-detailhero{height:54vh;min-height:390px;max-height:600px;position:relative;overflow:hidden;background:#111}
-#animePageView .lx-detailhero img{width:100%;height:100%;object-fit:cover;object-position:center 24%}
+#animePageView .lx-detailhero img{width:100%;height:100%;object-fit:cover;object-position:center 24%}\n#animePageView>.relative.w-full.min-h-\\[420px\\]>.absolute{display:none!important}\n#animePageView #pageBackdrop{display:none!important}\n#animePageView>.relative.w-full.min-h-\\[420px\\]{min-height:0!important;overflow:visible!important}
 #animePageView .lx-detailhero:after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#000 0%,rgba(0,0,0,.04) 75%)}
 #animePageView .lx-close{position:absolute;z-index:3;top:16px;left:16px;width:42px;height:42px;border-radius:50%;border:0;background:#0009;color:#fff;font-size:30px}
 #animePageView .relative.z-10.max-w-7xl{padding:0!important}
@@ -123,10 +123,10 @@ header.glass-nav{display:none!important}
  document.querySelectorAll('[data-lx-filter]').forEach(b=>b.onclick=()=>{$('lxDrawer').classList.remove('open');setFilter(b.dataset.lxFilter)});
  document.querySelectorAll('[data-lx-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-lx-tab]').forEach(x=>x.classList.toggle('active',x===b));if(b.dataset.lxTab==='home')showHome();if(b.dataset.lxTab==='categories')openCategory();if(b.dataset.lxTab==='saved'||b.dataset.lxTab==='profile')showProfile()});
  document.addEventListener('click',e=>{const a=e.target.closest('[data-anime]');if(a){const id=a.dataset.anime;if(id)navigateToAnime(id)}const w=e.target.closest('[data-watch]');if(w){e.stopPropagation();const a=ANIME_CATALOG.find(x=>x.anime_id===w.dataset.watch);if(a)openDirectChannel(a.anime_id,a.title)}});
- const originalOpen=window.openAnimePage;
+ window.__lxOriginalPopulate=window.populateAnimePage;
  window.populateAnimePage=function(anime){
-  const old=populateAnimePage; // retain metadata/gallery behavior
-  old(anime);
+  const originalPopulate=window.__lxOriginalPopulate || window.populateAnimePage; // retain metadata/gallery behavior
+  originalPopulate(anime);
   const view=$('animePageView');let hero=view.querySelector('.lx-detailhero');if(!hero){hero=document.createElement('div');hero.className='lx-detailhero';view.prepend(hero)}
   hero.innerHTML='<button class="lx-close" aria-label="Back" onclick="goBackToBrowse()">×</button><img src="'+esc(poster(anime))+'" alt="'+esc(anime.title)+'">';
   const cta=view.querySelector('.lx-detailcta')||document.createElement('div');cta.className='lx-detailcta';cta.innerHTML='<button id="lxStartWatching">Start Watching</button><button class="lx-save" id="lxSaveAnime" aria-label="Save anime">♡</button>';if(!cta.parentNode)view.appendChild(cta);
