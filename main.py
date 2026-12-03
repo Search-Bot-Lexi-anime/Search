@@ -92,7 +92,7 @@ def verify_catalog_admin() -> bool:
         auth_date = int(values.get("auth_date", "0"))
         if not supplied_hash or abs(time.time() - auth_date) > 86400:
             return False
-        check_string = "\\n".join(f"{key}={value}" for key, value in sorted(values.items()))
+        check_string = "\n".join(f"{key}={value}" for key, value in sorted(values.items()))
         secret_key = hmac.new(b"WebAppData", BOT_TOKEN.encode(), hashlib.sha256).digest()
         calculated = hmac.new(secret_key, check_string.encode(), hashlib.sha256).hexdigest()
         if not hmac.compare_digest(calculated, supplied_hash):
