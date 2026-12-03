@@ -617,7 +617,11 @@ header.glass-nav{display:none!important}
   if(button){button.disabled=true;button.textContent='Generating Link...';button.setAttribute('aria-busy','true');}
   try{
    await openDirectChannel(animeId,title);
-   if(button)button.textContent='Opening Channel...';
+   const failed=$('timerExpired')&&!$('timerExpired').classList.contains('hidden');
+   if(button){
+    if(failed){button.disabled=false;button.textContent='Try Again';button.removeAttribute('aria-busy');}
+    else button.textContent='Opening Channel...';
+   }
   }catch(error){
    console.error('Start Watching failed:',error);
    if(button){button.disabled=false;button.textContent='Try Again';button.removeAttribute('aria-busy');}
