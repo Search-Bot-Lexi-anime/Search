@@ -6,7 +6,7 @@
 <style>
 /* Lexi mobile-first catalogue refresh */
 :root{--lx-orange:#ff650d}
-body{background:#000!important;padding-bottom:82px}
+body{background:#000!important;padding-bottom:82px}\nfooter{display:none!important}
 header.glass-nav{display:none!important}
 #heroSection,#hubsSection,#mobileFilterStrip{display:none!important}
 #homeView{padding-top:0}
@@ -122,7 +122,7 @@ header.glass-nav{display:none!important}
  function openCategory(){ $('homeView').classList.remove('hidden');$('lxProfilePage').style.display='none';$('lxSearchPage').style.display='none';$('lxBottom').style.display='grid';$('lxTopbar').style.display='flex';$('lxDrawer').classList.add('open')}
  function searchRender(q){const results=q?ANIME_CATALOG.filter(a=>(a.title||'').toLowerCase().includes(q.toLowerCase())||(a.alt_titles||[]).some(t=>String(t).toLowerCase().includes(q.toLowerCase()))||(a.anilist_query||'').toLowerCase().includes(q.toLowerCase())):[];$('lxSearchResults').innerHTML=results.slice(0,60).map(a=>'<div class="lx-result" data-anime="'+esc(a.anime_id)+'"><img src="'+esc(poster(a))+'" alt=""><div><strong>'+esc(a.title)+'</strong><span>'+(a.seasons||[]).length+' Seasons, '+esc(a.episodes||'Episodes')+'</span><span>Series · Hindi Dub</span></div></div>').join('')||(q?'<p style="color:#999;padding:20px 0">No matching anime found.</p>':'')}
  $('lxMenuOpen').onclick=()=>$('lxDrawer').classList.add('open');$('lxMenuClose').onclick=()=>$('lxDrawer').classList.remove('open');$('lxDrawer').onclick=e=>{if(e.target===$('lxDrawer'))$('lxDrawer').classList.remove('open')};
- $('lxSearchOpen').onclick=openSearch;$('lxSearchBack').onclick=showHome;$('lxSearchClear').onclick=()=>{$('lxSearchInput').value='';searchRender('');$('lxSearchInput').focus()};$('lxSearchInput').addEventListener('input',e=>searchRender(e.target.value));
+ $('lxSearchOpen').onclick=openSearch;$('lxSearchBack').onclick=showHome;$('lxSearchClear').onclick=()=>{$('lxSearchInput').value='';searchRender('');$('lxSearchInput').focus()};$('lxSearchInput').addEventListener('input',e=>searchRender(e.target.value));$('lxSearchInput').addEventListener('keydown',e=>{if(e.key==='Enter'){const q=e.target.value.trim().toLowerCase();const exact=ANIME_CATALOG.find(a=>(a.title||'').trim().toLowerCase()===q||(a.alt_titles||[]).some(t=>String(t).trim().toLowerCase()===q));if(exact)navigateToAnime(exact.anime_id)}});
  document.querySelectorAll('[data-lx-filter]').forEach(b=>b.onclick=()=>{$('lxDrawer').classList.remove('open');setFilter(b.dataset.lxFilter)});
  document.querySelectorAll('[data-lx-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-lx-tab]').forEach(x=>x.classList.toggle('active',x===b));if(b.dataset.lxTab==='home')showHome();if(b.dataset.lxTab==='categories')openCategory();if(b.dataset.lxTab==='saved'||b.dataset.lxTab==='profile')showProfile()});
  document.addEventListener('click',e=>{const a=e.target.closest('[data-anime]');if(a){const id=a.dataset.anime;if(id)navigateToAnime(id)}const w=e.target.closest('[data-watch]');if(w){e.stopPropagation();const a=ANIME_CATALOG.find(x=>x.anime_id===w.dataset.watch);if(a)openDirectChannel(a.anime_id,a.title)}});
@@ -131,7 +131,7 @@ header.glass-nav{display:none!important}
  window.populateAnimePage=function(anime){
   const originalPopulate=window.__lxOriginalPopulate || window.populateAnimePage; // retain metadata/gallery behavior
   originalPopulate(anime);
-  const view=$('animePageView');let hero=view.querySelector('.lx-detailhero');if(!hero){hero=document.createElement('div');hero.className='lx-detailhero';view.prepend(hero)}
+  const view=$('animePageView');view.querySelectorAll('p').forEach(p=>{if(/minute|expiry|invite link|auto-revoke/i.test(p.textContent))p.style.display='none'});view.querySelectorAll('.glass-panel').forEach(panel=>{if(/Link Security|60s Expiry|Instant Telegram Channel/i.test(panel.textContent))panel.style.display='none'});let hero=view.querySelector('.lx-detailhero');if(!hero){hero=document.createElement('div');hero.className='lx-detailhero';view.prepend(hero)}
   hero.innerHTML='<button class="lx-close" aria-label="Back" onclick="goBackToBrowse()">×</button><img src="'+esc(poster(anime))+'" alt="'+esc(anime.title)+'">';
   const cta=view.querySelector('.lx-detailcta')||document.createElement('div');cta.className='lx-detailcta';cta.innerHTML='<button id="lxStartWatching">Start Watching</button><button class="lx-save" id="lxSaveAnime" aria-label="Save anime">♡</button>';if(!cta.parentNode)view.appendChild(cta);
   $('lxStartWatching').onclick=()=>openDirectChannel(anime.anime_id,anime.title);
