@@ -237,6 +237,137 @@ header.glass-nav{display:none!important}
   }catch(error){console.error('Lexi catalogue API failed; using bundled records:',error);renderHomeCarousels();}
  }
  document.addEventListener('DOMContentLoaded',()=>{setTimeout(()=>{const manage=$('ownerManageLink');if(manage&&!manage.classList.contains('hidden'))$('lxManage').style.display='block';renderHomeCarousels();},250)});
+
+ // Unified catalogue renderer: keep every view on the same in-memory catalogue.
+ const fallbackPoster='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 640"><rect width="360" height="640" fill="#17181f"/><text x="180" y="300" fill="#ff650d" font-family="Arial" font-size="30" font-weight="bold" text-anchor="middle">LEXI ANIME</text></svg>');
+ const imageUrl=a=>a&&(a.poster_url||a.banner_url)||fallbackPoster;
+ const posterWatch=new WeakSet();
+ function bindPosterLoading(root=document){
+  if(!('IntersectionObserver' in window)) {
+   root.querySelectorAll('img[data-lx-poster]').forEach(img=>loadPoster(img));
+   return;
+  }
+  if(!window.__lxPosterObserver) window.__lxPosterObserver=new IntersectionObserver(entries=>{
+   entries.forEach(entry=>{if(entry.isIntersecting){window.__lxPosterObserver.unobserve(entry.target);loadPoster(entry.target);}});
+  },{rootMargin:'300px'});
+  root.querySelectorAll('img[data-lx-poster]').forEach(img=>{if(!posterWatch.has(img)){posterWatch.add(img);window.__lxPosterObserver.observe(img);}});
+ }
+ async function loadPoster(img){
+  const id=img.dataset.lxPoster;
+  const anime=ANIME_CATALOG.find(a=>String(a.anime_id)===String(id));
+  if(!anime)return;
+  if(!anime.poster_url && typeof enrichAnimeFromAniList==='function'){
+   try{await enrichAnimeFromAniList(anime);}catch(e){console.warn('Poster lookup failed:',anime.title,e);}
+  }
+  img.src=imageUrl(anime);
+  img.onerror=()=>{img.onerror=null;img.src=fallbackPoster;};
+  document.querySelectorAll('img[data-lx-poster="'+CSS.escape(String(id))+'"]').forEach(other=>{
+   if(other!==img){other.src=imageUrl(anime);other.onerror=()=>{other.onerror=null;other.src=fallbackPoster;};}
+  });
+ }
+ card=function(a){
+  return '<article class="lx-card" data-anime="'+esc(a.anime_id)+'"><img data-lx-poster="'+esc(a.anime_id)+'" loading="lazy" src="'+esc(imageUrl(a))+'" alt="'+esc(a.title)+'"><div class="lx-cardname">'+esc(a.title)+'</div><div class="lx-cardmeta">'+esc(a.year||'Anime')+' · Hindi Dub</div></article>';
+ };
+ row=function(title,items,id,ongoing){
+  if(!items.length)return '';
+  return '<section class="lx-row"><h2 class="lx-rowhead">'+esc(title)+' <span style="color:#888;font-size:12px;font-weight:500">('+items.length+')</span></h2><div class="lx-track" id="'+id+'">'+items.map(a=>ongoing
+   ?'<article class="lx-ongoing" data-anime="'+esc(a.anime_id)+'"><img data-lx-poster="'+esc(a.anime_id)+'" loading="lazy" src="'+esc(imageUrl(a))+'" alt="'+esc(a.title)+'"><div class="lx-ongoing-info"><strong>'+esc(a.title)+'</strong><span>'+esc(a.episodes||'Hindi Dub')+'</span><button class="lx-watchmini" data-watch="'+esc(a.anime_id)+'">Start Watching</button></div></article>'
+   :card(a)).join('')+'</div></section>';
+ };
+ renderHomeCarousels=function(){
+  const container=$('carouselsContainer');
+  if(!container)return;
+  if(!Array.isArray(ANIME_CATALOG)||!ANIME_CATALOG.length){
+   container.innerHTML='<section class="lx-row"><h2 class="lx-rowhead">Anime Catalogue</h2><p style="color:#aaa">Catalogue is loading. Please try again in a moment.</p></section>';
+   container.classList.remove('hidden');bindPosterLoading(container);return;
+  }
+  const trending=ANIME_CATALOG.filter(a=>a.is_trending);
+  const ongoing=ANIME_CATALOG.filter(isOngoing);
+  const popular=[...ANIME_CATALOG].sort((a,b)=>(Number(b.rating)||0)-(Number(a.rating)||0)).slice(0,24);
+  const sections=[
+   row('Trending Anime',trending.slice(0,24),'lx-trending',false),
+   row('Ongoing Anime',ongoing,'lx-ongoing',true),
+   row('Most Popular',popular,'lx-popular',false),
+   row('Action',ANIME_CATALOG.filter(a=>(a.categories||[]).includes('action')),'lx-action',false),
+   row('Isekai',ANIME_CATALOG.filter(a=>(a.categories||[]).includes('isekai')),'lx-isekai',false),
+   row('Romance',ANIME_CATALOG.filter(a=>(a.categories||[]).includes('romance')),'lx-romance',false),
+   row('Fantasy',ANIME_CATALOG.filter(a=>(a.categories||[]).includes('fantasy')),'lx-fantasy',false),
+   row('Sports',ANIME_CATALOG.filter(a=>(a.categories||[]).includes('sports')),'lx-sports',false),
+   row('All Anime',ANIME_CATALOG,'lx-all',false)
+  ].filter(Boolean);
+  container.innerHTML=sections.join('');
+  container.classList.remove('hidden');
+  $('homeView').classList.remove('hidden');
+  $('heroSection')?.classList.add('hidden');$('hubsSection')?.classList.add('hidden');
+  $('filteredSection')?.classList.add('hidden');
+  bindPosterLoading(container);
+ };
+ window.setFilter=function(f){
+  activeFilter=f;searchQuery='';if($('searchInput'))$('searchInput').value='';
+  $('lxSearchPage').style.display='none';$('lxProfilePage').style.display='none';$('lxSavedPage').style.display='none';$('lxCategoriesPage').style.display='none';
+  $('animePageView').classList.add('hidden');$('homeView').classList.remove('hidden');
+  const items=f==='all'||f==='catalog'?ANIME_CATALOG:f==='ongoing'?ANIME_CATALOG.filter(isOngoing):ANIME_CATALOG.filter(a=>(a.categories||[]).includes(f));
+  const label=f==='catalog'?'All Anime':f==='ongoing'?'Ongoing Anime':f[0].toUpperCase()+f.slice(1);
+  $('carouselsContainer').innerHTML='<section class="lx-row"><h2 class="lx-rowhead">'+esc(label)+' <span style="color:#888;font-size:12px;font-weight:500">('+items.length+')</span></h2><div class="lx-category-grid">'+items.map(card).join('')+'</div></section>';
+  $('carouselsContainer').classList.remove('hidden');$('heroSection').classList.add('hidden');$('hubsSection').classList.add('hidden');
+  $('lxTopbar').style.display='none';$('lxBottom').style.display='grid';bindPosterLoading($('carouselsContainer'));window.scrollTo(0,0);
+ };
+ openCategory=function(){
+  $('lxTopbar').style.display='none';$('homeView').classList.add('hidden');$('lxProfilePage').style.display='none';$('lxSavedPage').style.display='none';$('lxSearchPage').style.display='none';$('lxCategoriesPage').style.display='block';$('animePageView').classList.add('hidden');$('lxBottom').style.display='grid';
+  const groups=[['Trending',ANIME_CATALOG.filter(a=>a.is_trending)],['Ongoing',ANIME_CATALOG.filter(isOngoing)],['Action',ANIME_CATALOG.filter(a=>(a.categories||[]).includes('action'))],['Isekai',ANIME_CATALOG.filter(a=>(a.categories||[]).includes('isekai'))],['Romance',ANIME_CATALOG.filter(a=>(a.categories||[]).includes('romance'))],['Fantasy',ANIME_CATALOG.filter(a=>(a.categories||[]).includes('fantasy'))],['Sports',ANIME_CATALOG.filter(a=>(a.categories||[]).includes('sports'))],['All Anime',ANIME_CATALOG]];
+  $('lxCategoryRows').innerHTML=groups.map(([name,items])=>items.length?'<section class="lx-category-row"><h3>'+esc(name)+' <span style="color:#888;font-size:12px;font-weight:500">('+items.length+')</span></h3><div class="lx-track">'+items.map(card).join('')+'</div></section>':'').join('')||'<p style="color:#999">No catalogue entries are available.</p>';
+  bindPosterLoading($('lxCategoryRows'));window.scrollTo(0,0);
+ };
+ searchRender=function(q){
+  const query=String(q||'').trim().toLowerCase();
+  const results=query?ANIME_CATALOG.filter(a=>(a.title||'').toLowerCase().includes(query)||(a.alt_titles||[]).some(t=>String(t).toLowerCase().includes(query))||(a.anilist_query||'').toLowerCase().includes(query)||(a.genres||[]).some(g=>String(g).toLowerCase().includes(query))):[];
+  $('lxSearchResults').innerHTML=results.slice(0,80).map(a=>'<div class="lx-result" data-anime="'+esc(a.anime_id)+'"><img data-lx-poster="'+esc(a.anime_id)+'" src="'+esc(imageUrl(a))+'" alt=""><div><strong>'+esc(a.title)+'</strong><span>'+esc(a.year||'Anime')+' · '+esc(a.episodes||'Hindi Dub')+'</span><span>'+esc((a.genres||[]).slice(0,3).join(' · '))+'</span></div></div>').join('')||(query?'<p style="color:#999;padding:20px 0">No matching anime found.</p>':'');
+  bindPosterLoading($('lxSearchResults'));
+ };
+ // Browser/Telegram Back now restores the previous in-app screen, not only the anime hash.
+ function rememberView(view){try{history.pushState({lxView:view},'',location.pathname+location.search+location.hash);}catch(e){}}
+ const tgBack=tg&&tg.BackButton;
+ function syncNativeBack(show){try{if(tgBack){if(show)tgBack.show();else tgBack.hide();}}catch(e){}}
+ const originalShowHome=showHome;
+ showHome=function(){closeDrawer();$('lxSearchPage').style.display='none';$('lxProfilePage').style.display='none';$('lxSavedPage').style.display='none';$('lxCategoriesPage').style.display='none';$('animePageView').classList.add('hidden');$('homeView').classList.remove('hidden');$('lxBottom').style.display='grid';$('lxTopbar').style.display='flex';$('lxTopbar').style.visibility='visible';activeFilter='all';window.location.hash='';renderHomeCarousels();syncNativeBack(false);window.scrollTo(0,0);};
+ const originalShowProfile=showProfile;
+ showProfile=function(){originalShowProfile();syncNativeBack(true);};
+ const originalShowSaved=showSaved;
+ showSaved=function(){originalShowSaved();syncNativeBack(true);};
+ const originalOpenCategory=openCategory;
+ openCategory=function(){originalOpenCategory();syncNativeBack(true);};
+ const originalOpenSearch=openSearch;
+ openSearch=function(){originalOpenSearch();syncNativeBack(true);};
+ $('lxSearchOpen').onclick=()=>{rememberView('search');openSearch();};
+ $('lxSearchBack').onclick=()=>{if(history.state&&history.state.lxView)history.back();else showHome();};
+ document.querySelectorAll('[data-lx-tab]').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('[data-lx-tab]').forEach(x=>x.classList.toggle('active',x===b));
+  rememberView(b.dataset.lxTab);
+  if(b.dataset.lxTab==='home')showHome();
+  if(b.dataset.lxTab==='categories')openCategory();
+  if(b.dataset.lxTab==='saved')showSaved();
+  if(b.dataset.lxTab==='profile')showProfile();
+ });
+ $('lxMenuOpen').onclick=()=>{const name=tgUser?([tgUser.first_name,tgUser.last_name].filter(Boolean).join(' ')):'Guest User';const username=tgUser&&tgUser.username?'@'+tgUser.username:'Web profile';const avatar=tgUser&&tgUser.photo_url?tgUser.photo_url:'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#282832"/><circle cx="50" cy="37" r="19" fill="#999"/><path d="M15 100c3-25 17-37 35-37s32 12 35 37" fill="#999"/></svg>');$('lxDrawerName').textContent=name;$('lxDrawerUsername').textContent=username;$('lxDrawerPhoto').src=avatar;$('lxDrawer').classList.add('open');};
+ tgBack?.onClick(()=>{if(history.state&&history.state.lxView)history.back();else if(location.hash.startsWith('#/anime/'))history.back();else showHome();});
+ window.addEventListener('popstate',()=>{
+  closeDrawer();
+  if(location.hash.startsWith('#/anime/')){try{originalRoute();}catch(e){showHome();}syncNativeBack(true);return;}
+  const view=history.state&&history.state.lxView;
+  if(view==='categories')openCategory();
+  else if(view==='saved')showSaved();
+  else if(view==='profile')showProfile();
+  else if(view==='search')openSearch();
+  else showHome();
+ });
+ // Trigger the existing API loader explicitly; if the database is still seeding,
+ // the bundled 134-title catalogue remains visible and artwork fills in lazily.
+ document.addEventListener('DOMContentLoaded',async()=>{
+  const manage=$('ownerManageLink');if(manage&&!manage.classList.contains('hidden'))$('lxManage').style.display='block';
+  renderHomeCarousels();
+  try{await loadLexiCatalog();}catch(e){console.error('Unified catalogue load failed:',e);}
+  applyCachedMeta();renderHomeCarousels();bindPosterLoading(document);
+ });
  // Profile info only uses Telegram's signed WebApp user payload; never asks for private details.
 })();
 </script>
