@@ -1,9 +1,14 @@
 import asyncio
+import json
 import logging
 import os
 import re
 import signal
 import threading
+import time
+import urllib.error
+import urllib.request
+from datetime import datetime, timezone
 from html import escape, unescape
 
 from aiogram import Bot, Dispatcher, F
@@ -12,7 +17,7 @@ from aiogram.enums import ParseMode
 from aiogram.exceptions import TelegramForbiddenError, TelegramRetryAfter
 from aiogram.filters import Command, CommandStart
 from aiogram.types import BotCommand, BotCommandScopeChat, BotCommandScopeDefault, CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, Message, ReplyParameters
-from flask import Flask
+from flask import Flask, jsonify, request, send_from_directory
 from pymongo import MongoClient
 from rapidfuzz import fuzz
 from about import about_text
@@ -52,6 +57,10 @@ anime_collection = db["anime"]
 users_collection = db["users"]
 bot_settings_collection = db["bot_settings"]
 owner_ui_collection = db["owner_ui"]
+web_catalog_collection = db["web_anime_catalog"]
+web_active_links_collection = db["web_active_links"]
+web_invite_rate_limit = {}
+web_invite_rate_lock = threading.Lock()
 
 bot = Bot(BOT_TOKEN, default=DefaultBotProperties(parse_mode=ParseMode.HTML))
 dp = Dispatcher()
@@ -60,10 +69,104 @@ runtime_state = {"database": "connecting", "telegram": "starting"}
 bot_profile = None
 
 @health_app.get("/")
+def web_home():
+    return send_from_directory(os.path.dirname(os.path.abspath(__file__)), "index.html")
+
 @health_app.get("/health")
 def health():
     ready = runtime_state["database"] == "connected" and runtime_state["telegram"] == "connected"
-    return {"status": "ok" if ready else "starting", "bot": "Search", "framework": "aiogram", **runtime_state}, (200 if ready else 503)
+    return {"status": "ok" if ready else "starting", "bot": "Search", "framework": "aiogram", "website": "Lexi Anime", **runtime_state}, (200 if ready else 503)
+
+def telegram_api_call(method: str, payload: dict) -> dict:
+    url = f"https://api.telegram.org/bot{BOT_TOKEN}/{method}"
+    body = json.dumps(payload).encode("utf-8")
+    req = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json"}, method="POST")
+    with urllib.request.urlopen(req, timeout=15) as response:
+        result = json.loads(response.read().decode("utf-8"))
+    if not result.get("ok"):
+        raise RuntimeError(result.get("description", f"Telegram {method} failed"))
+    return result.get("result") or {}
+
+def revoke_web_invite(chat_id: int, invite_link: str):
+    try:
+        telegram_api_call("revokeChatInviteLink", {"chat_id": chat_id, "invite_link": invite_link})
+    except Exception:
+        log.exception("Could not revoke expired Lexi Anime invite link")
+    finally:
+        try:
+            web_active_links_collection.delete_one({"invite_link": invite_link})
+        except Exception:
+            log.exception("Could not clean expired Lexi Anime invite record")
+
+@health_app.get("/api/animes")
+def web_get_animes():
+    query = (request.args.get("q") or "").strip()
+    category = (request.args.get("category") or "").strip().lower()
+    mongo_filter = {}
+    if query:
+        safe_query = re.escape(query[:80])
+        mongo_filter["$or"] = [
+            {"title": {"$regex": safe_query, "$options": "i"}},
+            {"alt_titles": {"$regex": safe_query, "$options": "i"}},
+        ]
+    if category and category != "all":
+        mongo_filter["categories"] = category
+    projection = {"_id": 0, "seasons.telegram_channel_id": 0, "seasons.chat_id": 0, "chat_id": 0}
+    records = list(web_catalog_collection.find(mongo_filter, projection).sort("title", 1).limit(500))
+    return jsonify(records)
+
+@health_app.post("/api/get-channel-link")
+def web_create_channel_link():
+    payload = request.get_json(silent=True) or {}
+    anime_id = str(payload.get("anime_id") or "").strip()
+    try:
+        season_no = int(payload.get("season_no", 1))
+    except (TypeError, ValueError):
+        return jsonify({"error": "Invalid season number"}), 400
+    if not anime_id:
+        return jsonify({"error": "Anime ID is required"}), 400
+
+    client_ip = request.headers.get("X-Forwarded-For", request.remote_addr or "unknown").split(",")[0].strip()
+    now = time.time()
+    with web_invite_rate_lock:
+        last_hit = web_invite_rate_limit.get(client_ip, 0)
+        if now - last_hit < 3:
+            return jsonify({"error": "Please wait a few seconds before requesting another link."}), 429
+        web_invite_rate_limit[client_ip] = now
+
+    anime = web_catalog_collection.find_one({"anime_id": anime_id, "is_hub": {"$ne": True}})
+    if not anime:
+        return jsonify({"error": "Anime not found"}), 404
+    season = next((item for item in anime.get("seasons", []) if int(item.get("season_no", 0)) == season_no), None)
+    if not season or not season.get("telegram_channel_id"):
+        return jsonify({"error": "Channel is not configured for this anime"}), 404
+
+    chat_id = int(season["telegram_channel_id"])
+    expires_at = int(time.time()) + 60
+    try:
+        invite = telegram_api_call("createChatInviteLink", {
+            "chat_id": chat_id,
+            "name": f"Lexi_{anime_id[:15]}_S{season_no}"[:32],
+            "expire_date": expires_at,
+            "member_limit": 1,
+        })
+        invite_link = invite["invite_link"]
+        web_active_links_collection.insert_one({
+            "invite_link": invite_link,
+            "chat_id": chat_id,
+            "anime_id": anime_id,
+            "season_no": season_no,
+            "created_at": datetime.now(timezone.utc),
+            "expires_at": datetime.fromtimestamp(expires_at + 10, timezone.utc),
+        })
+        # Safety net: Telegram expiry is authoritative; explicitly revoke after 65s too.
+        timer = threading.Timer(65, revoke_web_invite, args=(chat_id, invite_link))
+        timer.daemon = True
+        timer.start()
+        return jsonify({"invite_link": invite_link, "expires_in": 60})
+    except Exception as exc:
+        log.exception("Could not create Lexi Anime invite link for %s", anime_id)
+        return jsonify({"error": "Invite link could not be generated. Check that the bot is an admin with invite-link permission in this channel."}), 502
 
 def run_health_server():
     health_app.run(host="0.0.0.0", port=int(os.getenv("PORT", "10000")), use_reloader=False)
@@ -1971,6 +2074,34 @@ async def all_messages_handler(message: Message):
             except Exception:
                 log.exception("Could not deliver saved anime message")
 
+@dp.chat_member()
+async def revoke_web_invite_on_join(event):
+    try:
+        new_status = getattr(event.new_chat_member, "status", "")
+        if new_status not in {"member", "administrator", "creator"}:
+            return
+        invite = getattr(event, "invite_link", None)
+        invite_link = getattr(invite, "invite_link", None) if invite else None
+        if not invite_link:
+            return
+        record = await asyncio.to_thread(
+            web_active_links_collection.find_one,
+            {"invite_link": invite_link},
+        )
+        if not record:
+            return
+        await bot.revoke_chat_invite_link(
+            chat_id=event.chat.id,
+            invite_link=invite_link,
+        )
+        await asyncio.to_thread(
+            web_active_links_collection.delete_one,
+            {"invite_link": invite_link},
+        )
+        log.info("Revoked one-time Lexi Anime invite after a member joined chat=%s", event.chat.id)
+    except Exception:
+        log.exception("Could not revoke Lexi Anime invite after join")
+
 async def main():
     loop = asyncio.get_running_loop()
     shutdown_event = asyncio.Event()
@@ -1999,6 +2130,8 @@ async def main():
             await asyncio.to_thread(migrate_legacy_users)
             await asyncio.to_thread(anime_collection.create_index, [("id", 1)], name="anime_id_idx")
             await asyncio.to_thread(anime_collection.create_index, [("key", 1)], name="anime_key_idx")
+            await asyncio.to_thread(web_catalog_collection.create_index, [("anime_id", 1)], unique=True, name="web_anime_id_unique")
+            await asyncio.to_thread(web_active_links_collection.create_index, [("expires_at", 1)], expireAfterSeconds=0, name="web_active_links_ttl")
             runtime_state["database"] = "connected"
             log.info("MongoDB connection established; database=%s", DATABASE_NAME)
             break
