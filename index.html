@@ -243,11 +243,14 @@ header.glass-nav{display:none!important}
  const imageUrl=a=>a&&(a.poster_url||a.banner_url)||fallbackPoster;
  const posterWatch=new WeakSet();
  function bindPosterLoading(root=document){
-  if(!('IntersectionObserver' in window)) {
-   root.querySelectorAll('img[data-lx-poster]').forEach(img=>loadPoster(img));
+  const Observer=window.IntersectionObserver;
+  if(typeof Observer!=='function') {
+   // Rendering must never depend on IntersectionObserver support in Telegram WebViews.
+   // Cards already have a safe fallback image; enrich a bounded first batch only.
+   Array.from(root.querySelectorAll('img[data-lx-poster]')).slice(0,24).forEach(img=>loadPoster(img));
    return;
   }
-  if(!window.__lxPosterObserver) window.__lxPosterObserver=new IntersectionObserver(entries=>{
+  if(!window.__lxPosterObserver) window.__lxPosterObserver=new Observer(entries=>{
    entries.forEach(entry=>{if(entry.isIntersecting){window.__lxPosterObserver.unobserve(entry.target);loadPoster(entry.target);}});
   },{rootMargin:'300px'});
   root.querySelectorAll('img[data-lx-poster]').forEach(img=>{if(!posterWatch.has(img)){posterWatch.add(img);window.__lxPosterObserver.observe(img);}});
@@ -366,8 +369,14 @@ header.glass-nav{display:none!important}
  const bootLexiCatalog=async()=>{
   const manage=$('ownerManageLink');
   if(manage&&!manage.classList.contains('hidden')&&$('lxManage'))$('lxManage').style.display='block';
-  applyCachedMeta();
-  renderHomeCarousels();
+  // Isolate the first paint from the network bootstrap: a card/poster renderer
+  // exception must not prevent the catalogue API request from ever starting.
+  try{
+   applyCachedMeta();
+   renderHomeCarousels();
+  }catch(error){
+   console.error('Initial catalogue render failed; continuing API bootstrap:',error);
+  }
   try{
    await loadLexiCatalog();
    applyCachedMeta();
@@ -375,8 +384,17 @@ header.glass-nav{display:none!important}
    bindPosterLoading(document);
   }catch(error){
    console.error('Unified catalogue bootstrap failed:',error);
-   renderHomeCarousels();
-   bindPosterLoading(document);
+   try{
+    renderHomeCarousels();
+    bindPosterLoading(document);
+   }catch(renderError){
+    console.error('Catalogue fallback renderer failed:',renderError);
+    const container=$('carouselsContainer');
+    if(container){
+     container.innerHTML='<section class="lx-row"><h2 class="lx-rowhead">Anime Catalogue</h2><p style="color:#aaa;padding:12px 0">Catalogue is temporarily unavailable. Please refresh.</p></section>';
+     container.classList.remove('hidden');
+    }
+   }
   }
  };
  if(document.readyState==='loading'){
