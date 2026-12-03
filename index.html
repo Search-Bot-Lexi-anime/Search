@@ -84,11 +84,16 @@
   currentInviteUrl = inviteUrl;
   closeTimerModal();
   const tg = window.Telegram && window.Telegram.WebApp;
+  let opened = false;
   if (tg && typeof tg.openTelegramLink === 'function') {
-   tg.openTelegramLink(inviteUrl);
-  } else {
-   window.location.assign(inviteUrl);
+   try { tg.openTelegramLink(inviteUrl); opened = true; }
+   catch (openError) { console.warn('Telegram invite deep-link failed; trying openLink.', openError); }
   }
+  if (!opened && tg && typeof tg.openLink === 'function') {
+   try { tg.openLink(inviteUrl); opened = true; }
+   catch (openError) { console.warn('Telegram openLink failed; using browser navigation.', openError); }
+  }
+  if (!opened) window.location.href = inviteUrl;
  } catch (err) {
   console.error('Fresh Telegram invite failed:', err);
   document.getElementById('timerLoading').classList.add('hidden');
@@ -963,46 +968,4 @@ header.glass-nav{display:none!important}
 })();
 </script>
 
-<!-- LEXI TELEGRAM INVITE OPEN FALLBACK -->
-<script id="lexi-invite-open-hotfix">
-(function(){
- const original=window.openDirectChannel;
- if(typeof original!=='function')return;
- window.openDirectChannel=async function(animeId,title){
-  try{
-   const response=await fetch('/api/get-channel-link',{
-    method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},
-    credentials:'same-origin',cache:'no-store',
-    body:JSON.stringify({anime_id:String(animeId),season_no:1})
-   });
-   const data=await response.json().catch(()=>({}));
-   if(!response.ok)throw new Error(data.detail||data.error||('Invite API returned HTTP '+response.status));
-   const url=String(data.invite_link||'').trim();
-   if(!/^https:\/\/t\.me\/(?:\+|joinchat\/)/i.test(url))throw new Error('Telegram API returned an invalid invite link.');
-   window.currentInviteUrl=url;
-   if(typeof window.closeTimerModal==='function')window.closeTimerModal();
-   const tg=window.Telegram?.WebApp;
-   let opened=false;
-   if(tg&&typeof tg.openTelegramLink==='function'){
-    try{tg.openTelegramLink(url);opened=true;}catch(error){console.warn('[Lexi] openTelegramLink failed; trying openLink',error);}
-   }
-   if(!opened&&tg&&typeof tg.openLink==='function'){
-    try{tg.openLink(url);opened=true;}catch(error){console.warn('[Lexi] openLink failed; using browser navigation',error);}
-   }
-   if(!opened)window.location.href=url;
-   return url;
-  }catch(error){
-   console.error('[Lexi] Start Watching failed:',error);
-   const text=document.getElementById('timerErrorText');
-   const loading=document.getElementById('timerLoading');
-   const active=document.getElementById('timerActive');
-   const expired=document.getElementById('timerExpired');
-   if(loading)loading.classList.add('hidden');
-   if(active)active.classList.add('hidden');
-   if(expired)expired.classList.remove('hidden');
-   if(text)text.textContent=error?.message||'Invite link could not be generated. Please try again.';
-   throw error;
-  }
- };
-})();
-</script>
+
