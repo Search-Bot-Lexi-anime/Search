@@ -71,6 +71,14 @@ bot = Bot(BOT_TOKEN, default=DefaultBotProperties(parse_mode=ParseMode.HTML))
 dp = Dispatcher()
 health_app = Flask(__name__)
 runtime_state = {"database": "connecting", "telegram": "starting"}
+
+@health_app.after_request
+def disable_web_cache(response):
+    # Telegram Mini App clients can retain stale HTML/JS across deployments.
+    response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+    response.headers["Pragma"] = "no-cache"
+    response.headers["Expires"] = "0"
+    return response
 bot_profile = None
 
 @health_app.get("/")
@@ -228,7 +236,9 @@ def web_get_animes():
         mongo_filter["categories"] = category
     projection = {"_id": 0, "seasons.telegram_channel_id": 0, "seasons.chat_id": 0, "chat_id": 0}
     records = list(web_catalog_collection.find(mongo_filter, projection).sort("title", 1).limit(500))
-    return jsonify(records)
+    response = jsonify(records)
+    response.headers["Cache-Control"] = "no-store"
+    return response
 
 @health_app.post("/api/get-channel-link")
 def web_create_channel_link():
@@ -2307,7 +2317,10 @@ async def main():
                 catalog_count = await asyncio.to_thread(web_catalog_collection.count_documents, {})
                 pending_metadata = await asyncio.to_thread(
                     web_catalog_collection.count_documents,
-                    {"is_hub": False, "metadata_seeded": {"$ne": True}},
+                    {"is_hub": False, "$or": [
+                        {"metadata_seeded": {"$ne": True}},
+                        {"poster_url": {"$in": ["", None]}},
+                    ]},
                 )
                 if catalog_count < 140 or pending_metadata > 0:
                     seed_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "seed_catalog.py")
