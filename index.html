@@ -70,7 +70,7 @@
   const data = await resp.json().catch(() => ({}));
   if (!resp.ok) throw new Error(data.detail || data.error || `Invite generation failed (HTTP ${resp.status}).`);
   inviteUrl = String(data.invite_link || '').trim();
-  if (!/^https:\/\/t\.me\/(?:\\+|joinchat\/)/i.test(inviteUrl)) {
+  if (!(inviteUrl.startsWith('https://t.me/+') || inviteUrl.startsWith('https://t.me/joinchat/'))) {
    throw new Error('Server ne valid Telegram invite link return nahi kiya.');
   }
   currentInviteUrl = inviteUrl;
