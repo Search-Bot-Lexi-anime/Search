@@ -91,6 +91,8 @@ def telegram_api_call(method: str, payload: dict) -> dict:
 
 def revoke_web_invite(chat_id: int, invite_link: str):
     try:
+        if not web_active_links_collection.find_one({"invite_link": invite_link}):
+            return
         telegram_api_call("revokeChatInviteLink", {"chat_id": chat_id, "invite_link": invite_link})
     except Exception:
         log.exception("Could not revoke expired Lexi Anime invite link")
@@ -136,7 +138,7 @@ def web_create_channel_link():
             return jsonify({"error": "Please wait a few seconds before requesting another link."}), 429
         web_invite_rate_limit[client_ip] = now
 
-    anime = web_catalog_collection.find_one({"anime_id": anime_id, "is_hub": {"$ne": True}})
+    anime = web_catalog_collection.find_one({"anime_id": anime_id})
     if not anime:
         return jsonify({"error": "Anime not found"}), 404
     season = next((item for item in anime.get("seasons", []) if int(item.get("season_no", 0)) == season_no), None)
@@ -2138,7 +2140,7 @@ async def main():
             # Existing bot collections (anime/users/settings) are never touched.
             if os.getenv("SEED_WEB_CATALOG", "true").strip().lower() in {"1", "true", "yes", "on"}:
                 catalog_count = await asyncio.to_thread(web_catalog_collection.count_documents, {})
-                if catalog_count == 0:
+                if catalog_count < 140:
                     seed_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "seed_catalog.py")
                     log.info("Web catalogue is empty; starting one-time AniList metadata seed")
                     try:
