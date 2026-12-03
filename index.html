@@ -857,7 +857,7 @@ body.lx-drawer-open{overflow:hidden!important;overscroll-behavior:none!important
 #animePageView .relative.z-10.max-w-7xl>.inline-flex{display:inline-flex!important}
 #animePageView #pagePosterBox{display:block!important;width:132px!important;min-width:132px!important;aspect-ratio:2/3!important;margin:0!important}
 #animePageView #pagePosterBox img{width:100%!important;height:100%!important;object-fit:cover!important}
-#animePageView .relative.z-10.max-w-7xl .flex.flex-col{display:flex!important;flex-direction:column!important;align-items:flex-start!important;gap:18px!important;margin:0!important;padding:0!important}
+#animePageView .relative.z-10.max-w-7xl .flex.flex-col[class~="md:flex-row"]{display:flex!important;flex-direction:column!important;align-items:flex-start!important;gap:18px!important;margin:0!important;margin-top:0!important;padding:0!important}
 #animePageView .relative.z-10.max-w-7xl .flex-1{width:100%!important;text-align:left!important}
 #animePageView .relative.z-10.max-w-7xl .flex-1>div{justify-content:flex-start!important}
 #animePageView #pageTitle{font-size:clamp(25px,6vw,40px)!important;line-height:1.15!important}
@@ -989,6 +989,7 @@ body.lx-drawer-open{overflow:hidden!important;overscroll-behavior:none!important
  $('lxMenuOpen')?.addEventListener('click',event=>{event.preventDefault();openDrawer();});
  drawer?.addEventListener('click',event=>{if(event.target===drawer)closeDrawer();});
  drawer?.addEventListener('touchmove',event=>{if(!event.target.closest('.lx-drawer')){closeDrawer();event.preventDefault();}},{passive:false});
+ drawer?.addEventListener('wheel',event=>{if(!event.target.closest('.lx-drawer')){closeDrawer();event.preventDefault();}},{passive:false});
  drawer?.querySelector('.lx-drawer-profile')?.addEventListener('click',event=>{event.preventDefault();closeDrawer();profile();});
  // Preserve the existing drawer filters and make the overlay dismissible by outside tap.
  drawer?.querySelectorAll('[data-lx-filter]').forEach(button=>button.addEventListener('click',()=>{closeDrawer();if(typeof window.setFilter==='function')window.setFilter(button.dataset.lxFilter);}));
@@ -1002,8 +1003,8 @@ body.lx-drawer-open{overflow:hidden!important;overscroll-behavior:none!important
  // Hero Save control uses the same bookmark symbol as the bottom Saved tab.
  const featureSave=$('lxFeatureSave');
  if(featureSave){
-  const sync=()=>{const isSaved=featureSave.textContent.trim()==='♥';featureSave.setAttribute('aria-pressed',String(isSaved));featureSave.innerHTML='<svg viewBox="0 0 24 24" width="23" height="23" fill="'+(isSaved?'currentColor':'none')+'" stroke="currentColor" stroke-width="2"><path d="M6 3h12v18l-6-4-6 4z"/></svg>';};
-  new MutationObserver(sync).observe(featureSave,{childList:true,characterData:true,subtree:true});sync();
+  const sync=()=>{const title=$("lxFeatureTitle")?.textContent?.trim();const anime=all().find(a=>a.title===title);const isSaved=!!(anime&&getSaved().includes(anime.anime_id));const state=String(isSaved);if(featureSave.dataset.bookmarkState===state&&featureSave.querySelector('svg'))return;featureSave.dataset.bookmarkState=state;featureSave.setAttribute('aria-pressed',state);featureSave.innerHTML='<svg viewBox="0 0 24 24" width="23" height="23" fill="'+(isSaved?'currentColor':'none')+'" stroke="currentColor" stroke-width="2"><path d="M6 3h12v18l-6-4-6 4z"/></svg>';};
+  const observer=new MutationObserver(sync);observer.observe(featureSave,{childList:true,characterData:true,subtree:true});if($("lxFeatureTitle"))observer.observe($("lxFeatureTitle"),{childList:true,characterData:true,subtree:true});sync();
  }
  // Load the correct AniList cover for Devil May Cry (AniList entry 1726) and refresh every visible card.
  const dmc=all().find(a=>String(a.title).toLowerCase()==='devil may cry');
