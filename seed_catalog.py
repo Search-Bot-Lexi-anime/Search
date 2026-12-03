@@ -97,7 +97,7 @@ def main():
             # Netflix adaptation (2025), not the separate Madhouse TV anime (2007).
             doc.update({
                 "poster_url": "https://static.animecorner.me/2025/02/1739289822-04b2be45a69c66f4903c3c0556587912.jpg",
-                "banner_url": "https://static.animecorner.me/2025/02/1739289822-04b2be45a69c66f4903c3c0556587912.jpg",
+                "banner_url": "https://images.squarespace-cdn.com/content/v1/51b3dc8ee4b051b96ceb10de/1741629372248-SGPCRP32H7S79KOPWYBT/Screenshot%2B2025-03-10%2Bat%2B10.51.37%E2%80%AFAM.jpg",
                 "year": 2025, "episodes": "2 Seasons · 16 Episodes",
                 "studio": "Studio Mir", "status": "RELEASING",
                 "genres": ["Action", "Adventure", "Fantasy", "Animation"],
