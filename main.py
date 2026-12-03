@@ -172,6 +172,12 @@ def web_create_channel_link():
         log.exception("Could not create Lexi Anime invite link for %s", anime_id)
         return jsonify({"error": "Invite link could not be generated. Check that the bot is an admin with invite-link permission in this channel."}), 502
 
+def run_catalog_seed(seed_path: str):
+    try:
+        subprocess.run([sys.executable, seed_path], check=True, timeout=600)
+    except Exception:
+        log.exception("Web catalogue metadata enrichment did not complete")
+
 def run_health_server():
     health_app.run(host="0.0.0.0", port=int(os.getenv("PORT", "10000")), use_reloader=False)
 
@@ -2146,16 +2152,13 @@ async def main():
                 )
                 if catalog_count < 140 or pending_metadata > 0:
                     seed_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "seed_catalog.py")
-                    log.info("Web catalogue is empty; starting one-time AniList metadata seed")
-                    try:
-                        await asyncio.to_thread(
-                            subprocess.run,
-                            [sys.executable, seed_path],
-                            check=True,
-                            timeout=600,
-                        )
-                    except Exception:
-                        log.exception("Web catalogue seed did not complete; bot will continue normally")
+                    log.info("Web catalogue needs metadata; starting background AniList enrichment")
+                    threading.Thread(
+                        target=run_catalog_seed,
+                        args=(seed_path,),
+                        daemon=True,
+                        name="lexi-catalog-seed",
+                    ).start()
             runtime_state["database"] = "connected"
             log.info("MongoDB connection established; database=%s", DATABASE_NAME)
             break
