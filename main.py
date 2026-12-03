@@ -2140,7 +2140,11 @@ async def main():
             # Existing bot collections (anime/users/settings) are never touched.
             if os.getenv("SEED_WEB_CATALOG", "true").strip().lower() in {"1", "true", "yes", "on"}:
                 catalog_count = await asyncio.to_thread(web_catalog_collection.count_documents, {})
-                if catalog_count < 140:
+                pending_metadata = await asyncio.to_thread(
+                    web_catalog_collection.count_documents,
+                    {"is_hub": False, "metadata_seeded": {"$ne": True}},
+                )
+                if catalog_count < 140 or pending_metadata > 0:
                     seed_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "seed_catalog.py")
                     log.info("Web catalogue is empty; starting one-time AniList metadata seed")
                     try:
