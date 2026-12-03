@@ -1,17 +1,54 @@
 [
   {
-    "source_number": 1,
+    "source_number": 0,
+    "anime_id": "hub-lexi-anime-official",
+    "title": "Lexi Anime • Main Hub",
+    "chat_id": -1002341070185,
+    "is_hub": true,
+    "hub_type": "main",
+    "badge": "MAIN HUB",
+    "theme_color": "#FF5E1A",
+    "synopsis": "Lexi Anime ka official main index channel — naye updates, announcements aur direct links yahan milenge.",
+    "search_title": "",
+    "categories": [
+      "hub"
+    ],
+    "is_trending": false
+  },
+  {
+    "source_number": 0,
     "anime_id": "hub-ongoing-hindi",
-    "title": "Ongoing Series",
+    "title": "Ongoing Series Hub",
     "chat_id": -1003993907826,
     "is_hub": true,
     "hub_type": "ongoing",
     "badge": "ONGOING",
     "theme_color": "#E50914",
-    "search_title": ""
+    "synopsis": "Har hafte release hone wale latest ongoing anime episodes sabse pehle Hindi official dub mein.",
+    "search_title": "",
+    "categories": [
+      "hub"
+    ],
+    "is_trending": false
   },
   {
-    "source_number": 2,
+    "source_number": 0,
+    "anime_id": "hub-anime-movies",
+    "title": "Anime Movies Collection",
+    "chat_id": -1004383666591,
+    "is_hub": true,
+    "hub_type": "movies",
+    "badge": "MOVIES",
+    "theme_color": "#7C3AED",
+    "synopsis": "Top rated anime movies multi-quality aur official Hindi audio mein ek hi jagah.",
+    "search_title": "",
+    "categories": [
+      "hub"
+    ],
+    "is_trending": false
+  },
+  {
+    "source_number": 0,
     "anime_id": "hub-anime-paradise",
     "title": "Aɴɪᴍᴇ Pᴀʀᴀᴅɪsᴇ",
     "chat_id": -1003712133481,
@@ -19,10 +56,15 @@
     "hub_type": "community",
     "badge": "PARADISE",
     "theme_color": "#0EA5E9",
-    "search_title": ""
+    "synopsis": "Curated anime collection aur special Hindi dubbed releases.",
+    "search_title": "",
+    "categories": [
+      "hub"
+    ],
+    "is_trending": false
   },
   {
-    "source_number": 3,
+    "source_number": 0,
     "anime_id": "hub-anime-arch",
     "title": "Anime Arch",
     "chat_id": -1004396258060,
@@ -30,1513 +72,2353 @@
     "hub_type": "archive",
     "badge": "ARCHIVE",
     "theme_color": "#10B981",
-    "search_title": ""
+    "synopsis": "Complete anime archive aur backup library.",
+    "search_title": "",
+    "categories": [
+      "hub"
+    ],
+    "is_trending": false
   },
   {
-    "source_number": 4,
+    "source_number": 0,
     "anime_id": "hub-anime-general",
     "title": "Anime Central",
     "chat_id": -1003780190968,
     "is_hub": true,
     "hub_type": "index",
-    "badge": "INDEX",
+    "badge": "CHANNEL",
     "theme_color": "#F59E0B",
-    "search_title": ""
+    "synopsis": "All-in-one anime discussion aur quick index channel.",
+    "search_title": "",
+    "categories": [
+      "hub"
+    ],
+    "is_trending": false
   },
   {
-    "source_number": 5,
-    "anime_id": "hub-anime-movies",
-    "title": "Anime Movies",
-    "chat_id": -1004383666591,
-    "is_hub": true,
-    "hub_type": "movies",
-    "badge": "MOVIES",
-    "theme_color": "#7C3AED",
-    "search_title": ""
-  },
-  {
-    "source_number": 6,
-    "anime_id": "re-zero-6",
-    "title": "Re Zero",
+    "source_number": 0,
+    "anime_id": "re-zero-starting-life-in-another-world",
+    "title": "Re:ZERO -Starting Life in Another World-",
     "chat_id": -1002485911518,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "Re Zero"
+    "synopsis": "",
+    "search_title": "Re:Zero kara Hajimeru Isekai Seikatsu",
+    "categories": [
+      "isekai",
+      "action",
+      "fantasy"
+    ],
+    "is_trending": true
   },
   {
-    "source_number": 7,
-    "anime_id": "ranma-7",
-    "title": "Ranma",
+    "source_number": 0,
+    "anime_id": "ranma",
+    "title": "Ranma ½",
     "chat_id": -1003955580724,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "Ranma"
+    "synopsis": "",
+    "search_title": "Ranma 1/2 (2024)",
+    "categories": [
+      "comedy",
+      "romance",
+      "action"
+    ],
+    "is_trending": false
   },
   {
-    "source_number": 8,
-    "anime_id": "the-ramparts-of-ice-8",
-    "title": "The Ramparts Of Ice",
+    "source_number": 0,
+    "anime_id": "the-ramparts-of-ice",
+    "title": "The Ramparts of Ice",
     "chat_id": -1003957824317,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "The Ramparts Of Ice"
+    "synopsis": "",
+    "search_title": "Koori no Jouheki",
+    "categories": [
+      "romance",
+      "drama",
+      "slice-of-life"
+    ],
+    "is_trending": false
   },
   {
-    "source_number": 9,
-    "anime_id": "black-clover-9",
+    "source_number": 0,
+    "anime_id": "black-clover",
     "title": "Black Clover",
     "chat_id": -1003802426474,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "Black Clover"
+    "synopsis": "",
+    "search_title": "Black Clover",
+    "categories": [
+      "action",
+      "fantasy"
+    ],
+    "is_trending": true
   },
   {
-    "source_number": 10,
-    "anime_id": "psyren-10",
-    "title": "PSYREN",
+    "source_number": 0,
+    "anime_id": "psyren",
+    "title": "Psyren",
     "chat_id": -1004358102293,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "PSYREN"
+    "synopsis": "",
+    "search_title": "Psyren",
+    "categories": [
+      "action",
+      "sci-fi",
+      "mystery"
+    ],
+    "is_trending": false
   },
   {
-    "source_number": 11,
-    "anime_id": "the-frontier-lord-begins-with-zero-subjects-11",
-    "title": "The Frontier Lord Begins With Zero Subjects",
+    "source_number": 0,
+    "anime_id": "the-frontier-lord-begins-with-zero-subjects",
+    "title": "The Frontier Lord Begins with Zero Subjects",
     "chat_id": -1003237606957,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "The Frontier Lord Begins With Zero Subjects"
+    "synopsis": "",
+    "search_title": "Ryomin 0-nin Start no Henkyou Ryoushu-sama",
+    "categories": [
+      "fantasy",
+      "isekai"
+    ],
+    "is_trending": false
   },
   {
-    "source_number": 12,
-    "anime_id": "overgeared-12",
+    "source_number": 0,
+    "anime_id": "overgeared",
     "title": "Overgeared",
     "chat_id": -1003850346057,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "Overgeared"
+    "synopsis": "",
+    "search_title": "Overgeared",
+    "categories": [
+      "action",
+      "fantasy",
+      "isekai"
+    ],
+    "is_trending": false
   },
   {
-    "source_number": 13,
-    "anime_id": "that-time-i-got-reincarnated-as-a-slime-13",
+    "source_number": 0,
+    "anime_id": "that-time-i-got-reincarnated-as-a-slime",
     "title": "That Time I Got Reincarnated as a Slime",
     "chat_id": -1003983354824,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "That Time I Got Reincarnated as a Slime"
+    "synopsis": "",
+    "search_title": "Tensei shitara Slime Datta Ken",
+    "categories": [
+      "isekai",
+      "action",
+      "fantasy"
+    ],
+    "is_trending": true
   },
   {
-    "source_number": 14,
-    "anime_id": "firefly-wedding-14",
+    "source_number": 0,
+    "anime_id": "firefly-wedding",
     "title": "Firefly Wedding",
     "chat_id": -1004388130328,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "Firefly Wedding"
+    "synopsis": "",
+    "search_title": "Hotaru no Yomeiri",
+    "categories": [
+      "romance",
+      "drama"
+    ],
+    "is_trending": false
   },
   {
-    "source_number": 15,
-    "anime_id": "frieren-beyond-journey-s-end-15",
-    "title": "Frieren Beyond Journey's End",
+    "source_number": 0,
+    "anime_id": "frieren-beyond-journey-s-end",
+    "title": "Frieren: Beyond Journey's End",
     "chat_id": -1003244150103,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "Frieren Beyond Journey's End"
+    "synopsis": "",
+    "search_title": "Sousou no Frieren",
+    "categories": [
+      "fantasy",
+      "drama"
+    ],
+    "is_trending": true
   },
   {
-    "source_number": 16,
-    "anime_id": "rurouni-kenshin-16",
+    "source_number": 0,
+    "anime_id": "rurouni-kenshin",
     "title": "Rurouni Kenshin",
     "chat_id": -1003962041003,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "Rurouni Kenshin"
+    "synopsis": "",
+    "search_title": "Rurouni Kenshin: Meiji Kenkaku Romantan (2023)",
+    "categories": [
+      "action",
+      "drama"
+    ],
+    "is_trending": false
   },
   {
-    "source_number": 17,
-    "anime_id": "dr-stone-17",
-    "title": "Dr Stone",
+    "source_number": 0,
+    "anime_id": "dr-stone",
+    "title": "Dr. Stone",
     "chat_id": -1003913299187,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "Dr Stone"
+    "synopsis": "",
+    "search_title": "Dr. STONE",
+    "categories": [
+      "sci-fi",
+      "action",
+      "comedy"
+    ],
+    "is_trending": true
   },
   {
-    "source_number": 18,
-    "anime_id": "the-seven-knights-of-the-morronnier-kingdom-18",
+    "source_number": 0,
+    "anime_id": "the-seven-knights-of-the-morronnier-kingdom",
     "title": "The Seven Knights of the Morronnier Kingdom",
     "chat_id": -1003951051387,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "The Seven Knights of the Morronnier Kingdom"
+    "synopsis": "",
+    "search_title": "Marronnier Oukoku no Shichinin no Kishi",
+    "categories": [
+      "fantasy",
+      "romance"
+    ],
+    "is_trending": false
   },
   {
-    "source_number": 19,
-    "anime_id": "mushoku-tensei-19",
-    "title": "Mushoku Tensei",
+    "source_number": 0,
+    "anime_id": "mushoku-tensei-jobless-reincarnation",
+    "title": "Mushoku Tensei: Jobless Reincarnation",
     "chat_id": -1003704991880,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "Mushoku Tensei"
+    "synopsis": "",
+    "search_title": "Mushoku Tensei: Isekai Ittara Honki Dasu",
+    "categories": [
+      "isekai",
+      "fantasy",
+      "drama"
+    ],
+    "is_trending": true
   },
   {
-    "source_number": 20,
-    "anime_id": "blue-box-20",
+    "source_number": 0,
+    "anime_id": "blue-box",
     "title": "Blue Box",
     "chat_id": -1003972436900,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "Blue Box"
+    "synopsis": "",
+    "search_title": "Ao no Hako",
+    "categories": [
+      "romance",
+      "sports"
+    ],
+    "is_trending": true
   },
   {
-    "source_number": 21,
-    "anime_id": "the-apothecary-diaries-21",
+    "source_number": 0,
+    "anime_id": "the-apothecary-diaries",
     "title": "The Apothecary Diaries",
     "chat_id": -1004449128998,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "The Apothecary Diaries"
+    "synopsis": "",
+    "search_title": "Kusuriya no Hitorigoto",
+    "categories": [
+      "mystery",
+      "drama"
+    ],
+    "is_trending": true
   },
   {
-    "source_number": 22,
-    "anime_id": "naruto-shippuden-22",
+    "source_number": 0,
+    "anime_id": "naruto-shippuden",
     "title": "Naruto Shippuden",
     "chat_id": -1003394407639,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "Naruto Shippuden"
+    "synopsis": "",
+    "search_title": "Naruto: Shippuuden",
+    "categories": [
+      "action",
+      "fantasy"
+    ],
+    "is_trending": true
   },
   {
-    "source_number": 23,
-    "anime_id": "jujutsu-kaisen-23",
+    "source_number": 0,
+    "anime_id": "jujutsu-kaisen",
     "title": "Jujutsu Kaisen",
     "chat_id": -1004458831212,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "Jujutsu Kaisen"
+    "synopsis": "",
+    "search_title": "Jujutsu Kaisen",
+    "categories": [
+      "action",
+      "fantasy"
+    ],
+    "is_trending": true
   },
   {
-    "source_number": 24,
-    "anime_id": "even-though-i-m-a-super-timid-noble-girl-i-accepted-the-bet-from-my-cunning-fianc-24",
+    "source_number": 0,
+    "anime_id": "even-though-i-m-a-super-timid-noble-girl-i-accepted-the-bet-from-my-cunning-fianc",
     "title": "Even Though I'm a Super Timid Noble Girl, I Accepted the Bet From My Cunning Fiancé",
     "chat_id": -1003644272126,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "Even Though I'm a Super Timid Noble Girl, I Accepted the Bet From My Cunning Fiancé"
+    "synopsis": "",
+    "search_title": "Chou Bibiri na Reijou",
+    "categories": [
+      "romance",
+      "fantasy"
+    ],
+    "is_trending": false
   },
   {
-    "source_number": 25,
-    "anime_id": "the-laid-off-cheat-granting-mage-enjoys-a-second-lease-on-life-25",
+    "source_number": 0,
+    "anime_id": "the-laid-off-cheat-granting-mage-enjoys-a-second-lease-on-life",
     "title": "The Laid-Off Cheat-Granting Mage Enjoys a Second Lease on Life",
     "chat_id": -1003790100906,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "The Laid-Off Cheat-Granting Mage Enjoys a Second Lease on Life"
+    "synopsis": "",
+    "search_title": "Tsuihou Sareta Cheat Fuyo Majutsushi",
+    "categories": [
+      "fantasy",
+      "action"
+    ],
+    "is_trending": false
   },
   {
-    "source_number": 26,
-    "anime_id": "solo-leveling-26",
+    "source_number": 0,
+    "anime_id": "solo-leveling",
     "title": "Solo Leveling",
     "chat_id": -1004473724627,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "Solo Leveling"
+    "synopsis": "",
+    "search_title": "Solo Leveling",
+    "categories": [
+      "action",
+      "fantasy"
+    ],
+    "is_trending": true
   },
   {
-    "source_number": 27,
-    "anime_id": "vinland-saga-27",
+    "source_number": 0,
+    "anime_id": "vinland-saga",
     "title": "Vinland Saga",
     "chat_id": -1003888896642,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "Vinland Saga"
+    "synopsis": "",
+    "search_title": "Vinland Saga",
+    "categories": [
+      "action",
+      "drama"
+    ],
+    "is_trending": true
   },
   {
-    "source_number": 28,
-    "anime_id": "blue-lock-28",
+    "source_number": 0,
+    "anime_id": "blue-lock",
     "title": "Blue Lock",
     "chat_id": -1003231660700,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "Blue Lock"
+    "synopsis": "",
+    "search_title": "Blue Lock",
+    "categories": [
+      "sports",
+      "action"
+    ],
+    "is_trending": true
   },
   {
-    "source_number": 29,
-    "anime_id": "wind-breaker-29",
+    "source_number": 0,
+    "anime_id": "wind-breaker",
     "title": "Wind Breaker",
     "chat_id": -1003999356036,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "Wind Breaker"
+    "synopsis": "",
+    "search_title": "WIND BREAKER",
+    "categories": [
+      "action",
+      "drama"
+    ],
+    "is_trending": false
   },
   {
-    "source_number": 30,
-    "anime_id": "classroom-of-the-elite-30",
-    "title": "Classroom Of The Elite",
+    "source_number": 0,
+    "anime_id": "classroom-of-the-elite",
+    "title": "Classroom of the Elite",
     "chat_id": -1003891196592,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "Classroom Of The Elite"
+    "synopsis": "",
+    "search_title": "Youkoso Jitsuryoku Shijou Shugi no Kyoushitsu e",
+    "categories": [
+      "mystery",
+      "drama"
+    ],
+    "is_trending": true
   },
   {
-    "source_number": 31,
-    "anime_id": "dandadan-31",
-    "title": "Dandadan",
+    "source_number": 0,
+    "anime_id": "dan-da-dan",
+    "title": "DAN DA DAN",
     "chat_id": -1003750743697,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "Dandadan"
+    "synopsis": "",
+    "search_title": "Dandadan",
+    "categories": [
+      "action",
+      "comedy",
+      "sci-fi"
+    ],
+    "is_trending": true
   },
   {
-    "source_number": 32,
-    "anime_id": "tying-the-knot-with-an-amagami-sister-32",
+    "source_number": 0,
+    "anime_id": "tying-the-knot-with-an-amagami-sister",
     "title": "Tying the Knot with an Amagami Sister",
     "chat_id": -1004381837317,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "Tying the Knot with an Amagami Sister"
+    "synopsis": "",
+    "search_title": "Amagami-san Chi no Enmusubi",
+    "categories": [
+      "romance",
+      "comedy"
+    ],
+    "is_trending": false
   },
   {
-    "source_number": 33,
-    "anime_id": "the-shiunji-family-children-33",
+    "source_number": 0,
+    "anime_id": "the-shiunji-family-children",
     "title": "The Shiunji Family Children",
     "chat_id": -1004455586048,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "The Shiunji Family Children"
+    "synopsis": "",
+    "search_title": "Shiunji-ke no Kodomotachi",
+    "categories": [
+      "romance",
+      "comedy"
+    ],
+    "is_trending": false
   },
   {
-    "source_number": 34,
-    "anime_id": "my-dress-up-darling-34",
+    "source_number": 0,
+    "anime_id": "my-dress-up-darling",
     "title": "My Dress-Up Darling",
     "chat_id": -1003911264139,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "My Dress-Up Darling"
+    "synopsis": "",
+    "search_title": "Sono Bisque Doll wa Koi wo Suru",
+    "categories": [
+      "romance",
+      "slice-of-life"
+    ],
+    "is_trending": true
   },
   {
-    "source_number": 35,
-    "anime_id": "shangri-la-frontier-35",
-    "title": "Shangri La Frontier",
+    "source_number": 0,
+    "anime_id": "shangri-la-frontier",
+    "title": "Shangri-La Frontier",
     "chat_id": -1004329123754,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "Shangri La Frontier"
+    "synopsis": "",
+    "search_title": "Shangri-La Frontier",
+    "categories": [
+      "action",
+      "fantasy",
+      "sci-fi"
+    ],
+    "is_trending": false
   },
   {
-    "source_number": 36,
-    "anime_id": "sword-art-online-36",
+    "source_number": 0,
+    "anime_id": "sword-art-online",
     "title": "Sword Art Online",
     "chat_id": -1004462765050,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "Sword Art Online"
+    "synopsis": "",
+    "search_title": "Sword Art Online",
+    "categories": [
+      "action",
+      "isekai",
+      "sci-fi"
+    ],
+    "is_trending": true
   },
   {
-    "source_number": 37,
-    "anime_id": "lookism-37",
+    "source_number": 0,
+    "anime_id": "lookism",
     "title": "Lookism",
     "chat_id": -1003805123552,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "Lookism"
+    "synopsis": "",
+    "search_title": "Lookism",
+    "categories": [
+      "action",
+      "drama"
+    ],
+    "is_trending": false
   },
   {
-    "source_number": 38,
-    "anime_id": "chainsmoker-cat-38",
+    "source_number": 0,
+    "anime_id": "chainsmoker-cat",
     "title": "Chainsmoker Cat",
     "chat_id": -1004382347022,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "Chainsmoker Cat"
+    "synopsis": "",
+    "search_title": "Yani Neko",
+    "categories": [
+      "comedy",
+      "slice-of-life"
+    ],
+    "is_trending": false
   },
   {
-    "source_number": 39,
-    "anime_id": "tamon-s-b-side-39",
-    "title": "Tamon's B Side",
+    "source_number": 0,
+    "anime_id": "tamon-s-b-side",
+    "title": "Tamon's B-Side",
     "chat_id": -1004288657842,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "Tamon's B Side"
+    "synopsis": "",
+    "search_title": "Tamon-kun Ima Docchi!?",
+    "categories": [
+      "romance",
+      "comedy"
+    ],
+    "is_trending": false
   },
   {
-    "source_number": 40,
-    "anime_id": "my-happy-marriage-40",
+    "source_number": 0,
+    "anime_id": "my-happy-marriage",
     "title": "My Happy Marriage",
     "chat_id": -1003933772306,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "My Happy Marriage"
+    "synopsis": "",
+    "search_title": "Watashi no Shiawase na Kekkon",
+    "categories": [
+      "romance",
+      "fantasy",
+      "drama"
+    ],
+    "is_trending": false
   },
   {
-    "source_number": 41,
-    "anime_id": "the-iceblade-sorcerer-shall-rule-the-world-41",
+    "source_number": 0,
+    "anime_id": "the-iceblade-sorcerer-shall-rule-the-world",
     "title": "The Iceblade Sorcerer Shall Rule the World",
     "chat_id": -1003738901719,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "The Iceblade Sorcerer Shall Rule the World"
+    "synopsis": "",
+    "search_title": "Hyouken no Majutsushi ga Sekai wo Suberu",
+    "categories": [
+      "action",
+      "fantasy"
+    ],
+    "is_trending": false
   },
   {
-    "source_number": 42,
-    "anime_id": "fullmetal-alchemist-brotherhood-42",
-    "title": "Fullmetal Alchemist Brotherhood",
+    "source_number": 0,
+    "anime_id": "fullmetal-alchemist-brotherhood",
+    "title": "Fullmetal Alchemist: Brotherhood",
     "chat_id": -1003702258031,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "Fullmetal Alchemist Brotherhood"
+    "synopsis": "",
+    "search_title": "Fullmetal Alchemist: Brotherhood",
+    "categories": [
+      "action",
+      "fantasy",
+      "drama"
+    ],
+    "is_trending": true
   },
   {
-    "source_number": 43,
-    "anime_id": "attack-on-titan-43",
-    "title": "Attack On Titan",
+    "source_number": 0,
+    "anime_id": "attack-on-titan",
+    "title": "Attack on Titan",
     "chat_id": -1004305853225,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "Attack On Titan"
+    "synopsis": "",
+    "search_title": "Shingeki no Kyojin",
+    "categories": [
+      "action",
+      "drama",
+      "mystery"
+    ],
+    "is_trending": true
   },
   {
-    "source_number": 44,
-    "anime_id": "true-beauty-44",
+    "source_number": 0,
+    "anime_id": "true-beauty",
     "title": "True Beauty",
     "chat_id": -1003993226965,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "True Beauty"
+    "synopsis": "",
+    "search_title": "True Beauty",
+    "categories": [
+      "romance",
+      "drama"
+    ],
+    "is_trending": false
   },
   {
-    "source_number": 45,
-    "anime_id": "tokyo-revengers-45",
+    "source_number": 0,
+    "anime_id": "tokyo-revengers",
     "title": "Tokyo Revengers",
     "chat_id": -1003921237378,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "Tokyo Revengers"
+    "synopsis": "",
+    "search_title": "Tokyo Revengers",
+    "categories": [
+      "action",
+      "drama"
+    ],
+    "is_trending": true
   },
   {
-    "source_number": 46,
-    "anime_id": "the-rising-of-the-shield-hero-46",
+    "source_number": 0,
+    "anime_id": "the-rising-of-the-shield-hero",
     "title": "The Rising of the Shield Hero",
     "chat_id": -1004411061317,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "The Rising of the Shield Hero"
+    "synopsis": "",
+    "search_title": "Tate no Yuusha no Nariagari",
+    "categories": [
+      "isekai",
+      "action",
+      "fantasy"
+    ],
+    "is_trending": false
   },
   {
-    "source_number": 47,
-    "anime_id": "devil-s-crest-47",
+    "source_number": 0,
+    "anime_id": "devil-s-crest",
     "title": "Devil's Crest",
     "chat_id": -1004421960827,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "Devil's Crest"
+    "synopsis": "",
+    "search_title": "Devil's Crest",
+    "categories": [
+      "action",
+      "fantasy"
+    ],
+    "is_trending": false
   },
   {
-    "source_number": 48,
-    "anime_id": "spy-x-family-48",
-    "title": "Spy X Family",
+    "source_number": 0,
+    "anime_id": "spy-x-family",
+    "title": "SPY x FAMILY",
     "chat_id": -1004332839752,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "Spy X Family"
+    "synopsis": "",
+    "search_title": "SPY x FAMILY",
+    "categories": [
+      "action",
+      "comedy",
+      "slice-of-life"
+    ],
+    "is_trending": true
   },
   {
-    "source_number": 49,
-    "anime_id": "horimiya-49",
+    "source_number": 0,
+    "anime_id": "horimiya",
     "title": "Horimiya",
     "chat_id": -1003681219510,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "Horimiya"
+    "synopsis": "",
+    "search_title": "Horimiya",
+    "categories": [
+      "romance",
+      "slice-of-life"
+    ],
+    "is_trending": true
   },
   {
-    "source_number": 50,
-    "anime_id": "the-strongest-magician-in-the-demon-lord-s-army-was-a-human-50",
+    "source_number": 0,
+    "anime_id": "the-strongest-magician-in-the-demon-lord-s-army-was-a-human",
     "title": "The Strongest Magician in the Demon Lord's Army Was a Human",
     "chat_id": -1003945775301,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "The Strongest Magician in the Demon Lord's Army Was a Human"
+    "synopsis": "",
+    "search_title": "Maougun Saikyou no Majutsushi wa Ningen datta",
+    "categories": [
+      "fantasy",
+      "action"
+    ],
+    "is_trending": false
   },
   {
-    "source_number": 51,
-    "anime_id": "demon-slayer-51",
-    "title": "Demon Slayer",
+    "source_number": 0,
+    "anime_id": "demon-slayer-kimetsu-no-yaiba",
+    "title": "Demon Slayer: Kimetsu no Yaiba",
     "chat_id": -1004442848975,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "Demon Slayer"
+    "synopsis": "",
+    "search_title": "Kimetsu no Yaiba",
+    "categories": [
+      "action",
+      "fantasy"
+    ],
+    "is_trending": true
   },
   {
-    "source_number": 52,
-    "anime_id": "grand-blue-dreaming-52",
+    "source_number": 0,
+    "anime_id": "grand-blue-dreaming",
     "title": "Grand Blue Dreaming",
     "chat_id": -1004325659515,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "Grand Blue Dreaming"
+    "synopsis": "",
+    "search_title": "Grand Blue",
+    "categories": [
+      "comedy",
+      "slice-of-life"
+    ],
+    "is_trending": false
   },
   {
-    "source_number": 53,
-    "anime_id": "i-became-a-legend-after-my-10-year-long-last-stand-53",
+    "source_number": 0,
+    "anime_id": "i-became-a-legend-after-my-10-year-long-last-stand",
     "title": "I Became a Legend After My 10 Year-Long Last Stand",
     "chat_id": -1004308239996,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "I Became a Legend After My 10 Year-Long Last Stand"
+    "synopsis": "",
+    "search_title": "Koko wa Ore ni Makasete Saki ni Ike",
+    "categories": [
+      "action",
+      "fantasy"
+    ],
+    "is_trending": false
   },
   {
-    "source_number": 54,
-    "anime_id": "fool-night-54",
+    "source_number": 0,
+    "anime_id": "fool-night",
     "title": "Fool Night",
     "chat_id": -1002209654964,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "Fool Night"
+    "synopsis": "",
+    "search_title": "Fool Night",
+    "categories": [
+      "sci-fi",
+      "mystery",
+      "drama"
+    ],
+    "is_trending": false
   },
   {
-    "source_number": 55,
-    "anime_id": "even-given-the-worthless-appraiser-class-i-m-actually-the-strongest-55",
+    "source_number": 0,
+    "anime_id": "even-given-the-worthless-appraiser-class-i-m-actually-the-strongest",
     "title": "Even Given the Worthless Appraiser Class, I'm Actually the Strongest",
     "chat_id": -1003992483924,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "Even Given the Worthless Appraiser Class, I'm Actually the Strongest"
+    "synopsis": "",
+    "search_title": "Fuguushoku Kanteishi ga Jitsu wa Saikyou datta",
+    "categories": [
+      "fantasy",
+      "action"
+    ],
+    "is_trending": false
   },
   {
-    "source_number": 56,
-    "anime_id": "one-punch-man-56",
-    "title": "One Punch Man",
+    "source_number": 0,
+    "anime_id": "one-punch-man",
+    "title": "One-Punch Man",
     "chat_id": -1004458870173,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "One Punch Man"
+    "synopsis": "",
+    "search_title": "One Punch Man",
+    "categories": [
+      "action",
+      "comedy",
+      "sci-fi"
+    ],
+    "is_trending": true
   },
   {
-    "source_number": 57,
-    "anime_id": "the-detective-is-already-dead-57",
-    "title": "The Detective is Already Dead",
+    "source_number": 0,
+    "anime_id": "the-detective-is-already-dead",
+    "title": "The Detective Is Already Dead",
     "chat_id": -1003114883568,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "The Detective is Already Dead"
+    "synopsis": "",
+    "search_title": "Tantei wa Mou, Shindeiru.",
+    "categories": [
+      "mystery",
+      "romance",
+      "comedy"
+    ],
+    "is_trending": false
   },
   {
-    "source_number": 58,
-    "anime_id": "couple-of-cuckoos-58",
-    "title": "Couple of Cuckoos",
+    "source_number": 0,
+    "anime_id": "a-couple-of-cuckoos",
+    "title": "A Couple of Cuckoos",
     "chat_id": -1004365219046,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "Couple of Cuckoos"
+    "synopsis": "",
+    "search_title": "Kakkou no Iinazuke",
+    "categories": [
+      "romance",
+      "comedy"
+    ],
+    "is_trending": false
   },
   {
-    "source_number": 59,
-    "anime_id": "darling-in-the-franxx-59",
-    "title": "Darling in the Franxx",
+    "source_number": 0,
+    "anime_id": "darling-in-the-franxx",
+    "title": "DARLING in the FRANXX",
     "chat_id": -1003762335764,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "Darling in the Franxx"
+    "synopsis": "",
+    "search_title": "Darling in the Franxx",
+    "categories": [
+      "sci-fi",
+      "romance",
+      "action"
+    ],
+    "is_trending": false
   },
   {
-    "source_number": 60,
-    "anime_id": "kuroko-s-basketball-60",
+    "source_number": 0,
+    "anime_id": "kuroko-s-basketball",
     "title": "Kuroko's Basketball",
     "chat_id": -1004302358150,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "Kuroko's Basketball"
+    "synopsis": "",
+    "search_title": "Kuroko no Basket",
+    "categories": [
+      "sports",
+      "drama"
+    ],
+    "is_trending": false
   },
   {
-    "source_number": 61,
-    "anime_id": "haikyu-61",
-    "title": "Haikyu",
+    "source_number": 0,
+    "anime_id": "haikyu",
+    "title": "Haikyu!!",
     "chat_id": -1004467707319,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "Haikyu"
+    "synopsis": "",
+    "search_title": "Haikyuu!!",
+    "categories": [
+      "sports",
+      "comedy",
+      "drama"
+    ],
+    "is_trending": true
   },
   {
-    "source_number": 62,
-    "anime_id": "alya-sometimes-hides-her-feelings-in-russian-62",
+    "source_number": 0,
+    "anime_id": "alya-sometimes-hides-her-feelings-in-russian",
     "title": "Alya Sometimes Hides Her Feelings in Russian",
     "chat_id": -1004374004713,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "Alya Sometimes Hides Her Feelings in Russian"
+    "synopsis": "",
+    "search_title": "Tokidoki Bosotto Russia-go de Dereru Tonari no Alya-san",
+    "categories": [
+      "romance",
+      "comedy"
+    ],
+    "is_trending": true
   },
   {
-    "source_number": 63,
-    "anime_id": "the-daily-life-of-the-immortal-king-63",
+    "source_number": 0,
+    "anime_id": "the-daily-life-of-the-immortal-king",
     "title": "The Daily Life of the Immortal King",
     "chat_id": -1003923139123,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "The Daily Life of the Immortal King"
+    "synopsis": "",
+    "search_title": "Xian Wang de Richang Shenghuo",
+    "categories": [
+      "action",
+      "comedy",
+      "fantasy"
+    ],
+    "is_trending": false
   },
   {
-    "source_number": 64,
-    "anime_id": "kaiju-no-8-64",
+    "source_number": 0,
+    "anime_id": "kaiju-no-8",
     "title": "Kaiju No. 8",
     "chat_id": -1003913280042,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "Kaiju No. 8"
+    "synopsis": "",
+    "search_title": "Kaijuu 8-gou",
+    "categories": [
+      "action",
+      "sci-fi"
+    ],
+    "is_trending": true
   },
   {
-    "source_number": 65,
-    "anime_id": "watari-kun-s-is-about-to-collapse-65",
-    "title": "Watari kun's ***** Is About to Collapse",
+    "source_number": 0,
+    "anime_id": "watari-kun-s-is-about-to-collapse",
+    "title": "Watari-kun's ****** Is About to Collapse",
     "chat_id": -1003977891584,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "Watari kun's ***** Is About to Collapse"
+    "synopsis": "",
+    "search_title": "Watari-kun no xx ga Houkai Sunzen",
+    "categories": [
+      "romance",
+      "drama"
+    ],
+    "is_trending": false
   },
   {
-    "source_number": 66,
-    "anime_id": "buddy-daddies-66",
+    "source_number": 0,
+    "anime_id": "buddy-daddies",
     "title": "Buddy Daddies",
     "chat_id": -1003905919204,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "Buddy Daddies"
+    "synopsis": "",
+    "search_title": "Buddy Daddies",
+    "categories": [
+      "action",
+      "comedy",
+      "slice-of-life"
+    ],
+    "is_trending": false
   },
   {
-    "source_number": 67,
-    "anime_id": "kaguya-sama-love-is-war-67",
-    "title": "Kaguya sama Love is War",
+    "source_number": 0,
+    "anime_id": "kaguya-sama-love-is-war",
+    "title": "Kaguya-sama: Love Is War",
     "chat_id": -1003969849478,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "Kaguya sama Love is War"
+    "synopsis": "",
+    "search_title": "Kaguya-sama wa Kokurasetai",
+    "categories": [
+      "romance",
+      "comedy"
+    ],
+    "is_trending": true
   },
   {
-    "source_number": 68,
-    "anime_id": "trapped-in-a-dating-sim-the-world-of-otome-games-is-tough-for-mobs-68",
-    "title": "Trapped in a Dating Sim: The World of Otome Games is Tough for Mobs",
+    "source_number": 0,
+    "anime_id": "trapped-in-a-dating-sim-the-world-of-otome-games-is-tough-for-mobs",
+    "title": "Trapped in a Dating Sim: The World of Otome Games Is Tough for Mobs",
     "chat_id": -1004415223033,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "Trapped in a Dating Sim: The World of Otome Games is Tough for Mobs"
+    "synopsis": "",
+    "search_title": "Otomege Sekai wa Mob ni Kibishii Sekai desu",
+    "categories": [
+      "isekai",
+      "comedy",
+      "fantasy"
+    ],
+    "is_trending": false
   },
   {
-    "source_number": 69,
-    "anime_id": "tsukimichi-moonlit-fantasy-69",
-    "title": "Tsukimichi Moonlit Fantasy",
+    "source_number": 0,
+    "anime_id": "tsukimichi-moonlit-fantasy",
+    "title": "TSUKIMICHI -Moonlit Fantasy-",
     "chat_id": -1004335674411,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "Tsukimichi Moonlit Fantasy"
+    "synopsis": "",
+    "search_title": "Tsuki ga Michibiku Isekai Douchuu",
+    "categories": [
+      "isekai",
+      "action",
+      "fantasy"
+    ],
+    "is_trending": false
   },
   {
-    "source_number": 70,
-    "anime_id": "the-reincarnation-of-the-strongest-exorcist-in-another-world-70",
+    "source_number": 0,
+    "anime_id": "the-reincarnation-of-the-strongest-exorcist-in-another-world",
     "title": "The Reincarnation of the Strongest Exorcist in Another World",
     "chat_id": -1004373100662,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "The Reincarnation of the Strongest Exorcist in Another World"
+    "synopsis": "",
+    "search_title": "Saikyou Onmyouji no Isekai Tenseiki",
+    "categories": [
+      "isekai",
+      "action",
+      "fantasy"
+    ],
+    "is_trending": false
   },
   {
-    "source_number": 71,
-    "anime_id": "my-hero-academia-71",
+    "source_number": 0,
+    "anime_id": "my-hero-academia",
     "title": "My Hero Academia",
     "chat_id": -1004384180385,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "My Hero Academia"
+    "synopsis": "",
+    "search_title": "Boku no Hero Academia",
+    "categories": [
+      "action",
+      "fantasy"
+    ],
+    "is_trending": true
   },
   {
-    "source_number": 72,
-    "anime_id": "let-this-grieving-soul-retire-72",
+    "source_number": 0,
+    "anime_id": "let-this-grieving-soul-retire",
     "title": "Let This Grieving Soul Retire",
     "chat_id": -1004451821344,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "Let This Grieving Soul Retire"
+    "synopsis": "",
+    "search_title": "Nageki no Bourei wa Intai shitai",
+    "categories": [
+      "fantasy",
+      "comedy",
+      "action"
+    ],
+    "is_trending": false
   },
   {
-    "source_number": 73,
-    "anime_id": "rent-a-girlfriend-73",
-    "title": "Rent A Girlfriend",
+    "source_number": 0,
+    "anime_id": "rent-a-girlfriend",
+    "title": "Rent-a-Girlfriend",
     "chat_id": -1004397246984,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "Rent A Girlfriend"
+    "synopsis": "",
+    "search_title": "Kanojo, Okarishimasu",
+    "categories": [
+      "romance",
+      "comedy"
+    ],
+    "is_trending": false
   },
   {
-    "source_number": 74,
-    "anime_id": "fairy-tail-74",
+    "source_number": 0,
+    "anime_id": "fairy-tail",
     "title": "Fairy Tail",
     "chat_id": -1004479396639,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "Fairy Tail"
+    "synopsis": "",
+    "search_title": "Fairy Tail",
+    "categories": [
+      "action",
+      "fantasy"
+    ],
+    "is_trending": false
   },
   {
-    "source_number": 75,
-    "anime_id": "takopi-s-original-sin-75",
+    "source_number": 0,
+    "anime_id": "takopi-s-original-sin",
     "title": "Takopi's Original Sin",
     "chat_id": -1004423335164,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "Takopi's Original Sin"
+    "synopsis": "",
+    "search_title": "Takopii no Genzai",
+    "categories": [
+      "drama",
+      "sci-fi",
+      "mystery"
+    ],
+    "is_trending": false
   },
   {
-    "source_number": 76,
-    "anime_id": "dandelion-76",
+    "source_number": 0,
+    "anime_id": "dandelion",
     "title": "Dandelion",
     "chat_id": -1004469715889,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "Dandelion"
+    "synopsis": "",
+    "search_title": "Dandelion",
+    "categories": [
+      "drama",
+      "fantasy"
+    ],
+    "is_trending": false
   },
   {
-    "source_number": 77,
-    "anime_id": "devil-may-cry-77",
+    "source_number": 0,
+    "anime_id": "devil-may-cry",
     "title": "Devil May Cry",
     "chat_id": -1004363567747,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "Devil May Cry"
+    "synopsis": "",
+    "search_title": "Devil May Cry",
+    "categories": [
+      "action",
+      "fantasy"
+    ],
+    "is_trending": false
   },
   {
-    "source_number": 78,
-    "anime_id": "cyberpunk-edgerunners-78",
-    "title": "Cyberpunk Edgerunners",
+    "source_number": 0,
+    "anime_id": "cyberpunk-edgerunners",
+    "title": "Cyberpunk: Edgerunners",
     "chat_id": -1004294550838,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "Cyberpunk Edgerunners"
+    "synopsis": "",
+    "search_title": "Cyberpunk: Edgerunners",
+    "categories": [
+      "action",
+      "sci-fi",
+      "drama"
+    ],
+    "is_trending": true
   },
   {
-    "source_number": 79,
-    "anime_id": "the-maid-i-hired-recently-is-mysterious-79",
+    "source_number": 0,
+    "anime_id": "the-maid-i-hired-recently-is-mysterious",
     "title": "The Maid I Hired Recently Is Mysterious",
     "chat_id": -1004398546667,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "The Maid I Hired Recently Is Mysterious"
+    "synopsis": "",
+    "search_title": "Saikin Yatotta Maid ga Ayashii",
+    "categories": [
+      "comedy",
+      "slice-of-life",
+      "romance"
+    ],
+    "is_trending": false
   },
   {
-    "source_number": 80,
-    "anime_id": "chainsaw-man-80",
+    "source_number": 0,
+    "anime_id": "chainsaw-man",
     "title": "Chainsaw Man",
     "chat_id": -1004306822712,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "Chainsaw Man"
+    "synopsis": "",
+    "search_title": "Chainsaw Man",
+    "categories": [
+      "action",
+      "fantasy"
+    ],
+    "is_trending": true
   },
   {
-    "source_number": 81,
-    "anime_id": "zom-100-bucket-list-of-the-dead-81",
-    "title": "Zom 100 Bucket List of the Dead",
+    "source_number": 0,
+    "anime_id": "zom-100-bucket-list-of-the-dead",
+    "title": "Zom 100: Bucket List of the Dead",
     "chat_id": -1003910074986,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "Zom 100 Bucket List of the Dead"
+    "synopsis": "",
+    "search_title": "Zom 100: Zombie ni Naru made ni Shitai 100 no Koto",
+    "categories": [
+      "action",
+      "comedy"
+    ],
+    "is_trending": false
   },
   {
-    "source_number": 82,
-    "anime_id": "akudama-drive-82",
+    "source_number": 0,
+    "anime_id": "akudama-drive",
     "title": "Akudama Drive",
     "chat_id": -1003915796377,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "Akudama Drive"
+    "synopsis": "",
+    "search_title": "Akudama Drive",
+    "categories": [
+      "action",
+      "sci-fi"
+    ],
+    "is_trending": false
   },
   {
-    "source_number": 83,
-    "anime_id": "the-angel-next-door-spoils-me-rotten-83",
+    "source_number": 0,
+    "anime_id": "the-angel-next-door-spoils-me-rotten",
     "title": "The Angel Next Door Spoils Me Rotten",
     "chat_id": -1004345692676,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "The Angel Next Door Spoils Me Rotten"
+    "synopsis": "",
+    "search_title": "Otonari no Tenshi-sama ni Itsunomanika Dame Ningen ni Sareteita Ken",
+    "categories": [
+      "romance",
+      "slice-of-life"
+    ],
+    "is_trending": false
   },
   {
-    "source_number": 84,
-    "anime_id": "more-than-a-married-couple-but-not-lovers-84",
-    "title": "More than a Married Couple, but Not Lovers",
+    "source_number": 0,
+    "anime_id": "more-than-a-married-couple-but-not-lovers",
+    "title": "More than a Married Couple, but Not Lovers.",
     "chat_id": -1003756009274,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "More than a Married Couple, but Not Lovers"
+    "synopsis": "",
+    "search_title": "Fuufu Ijou, Koibito Miman.",
+    "categories": [
+      "romance",
+      "comedy"
+    ],
+    "is_trending": false
   },
   {
-    "source_number": 85,
-    "anime_id": "365-days-to-the-wedding-85",
+    "source_number": 0,
+    "anime_id": "365-days-to-the-wedding",
     "title": "365 Days to the Wedding",
     "chat_id": -1004432303135,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "365 Days to the Wedding"
+    "synopsis": "",
+    "search_title": "Kekkon Suru tte, Hontou desu ka",
+    "categories": [
+      "romance",
+      "slice-of-life"
+    ],
+    "is_trending": false
   },
   {
-    "source_number": 86,
-    "anime_id": "you-are-ms-servant-86",
+    "source_number": 0,
+    "anime_id": "you-are-ms-servant",
     "title": "You Are Ms. Servant",
     "chat_id": -1003722985576,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "You Are Ms. Servant"
+    "synopsis": "",
+    "search_title": "Kimi wa Meido-sama.",
+    "categories": [
+      "romance",
+      "comedy",
+      "action"
+    ],
+    "is_trending": false
   },
   {
-    "source_number": 87,
-    "anime_id": "too-many-losing-heroines-87",
+    "source_number": 0,
+    "anime_id": "too-many-losing-heroines",
     "title": "Too Many Losing Heroines!",
     "chat_id": -1003913713335,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "Too Many Losing Heroines!"
+    "synopsis": "",
+    "search_title": "Make Heroine ga Oosugiru!",
+    "categories": [
+      "romance",
+      "comedy"
+    ],
+    "is_trending": false
   },
   {
-    "source_number": 88,
-    "anime_id": "a-condition-called-love-88",
+    "source_number": 0,
+    "anime_id": "a-condition-called-love",
     "title": "A Condition Called Love",
     "chat_id": -1004497711612,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "A Condition Called Love"
+    "synopsis": "",
+    "search_title": "Hananoi-kun to Koi no Yamai",
+    "categories": [
+      "romance",
+      "drama"
+    ],
+    "is_trending": false
   },
   {
-    "source_number": 89,
-    "anime_id": "bartender-glass-of-god-89",
-    "title": "Bartender Glass of God",
+    "source_number": 0,
+    "anime_id": "bartender-glass-of-god",
+    "title": "Bartender: Glass of God",
     "chat_id": -1004428334924,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "Bartender Glass of God"
+    "synopsis": "",
+    "search_title": "Bartender: Kami no Glass",
+    "categories": [
+      "slice-of-life",
+      "drama"
+    ],
+    "is_trending": false
   },
   {
-    "source_number": 90,
-    "anime_id": "my-tiny-senpai-90",
+    "source_number": 0,
+    "anime_id": "my-tiny-senpai",
     "title": "My Tiny Senpai",
     "chat_id": -1004468438538,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "My Tiny Senpai"
+    "synopsis": "",
+    "search_title": "Uchi no Kaisha no Chiisai Senpai no Hanashi",
+    "categories": [
+      "romance",
+      "comedy",
+      "slice-of-life"
+    ],
+    "is_trending": false
   },
   {
-    "source_number": 91,
-    "anime_id": "heaven-official-s-blessing-91",
+    "source_number": 0,
+    "anime_id": "heaven-official-s-blessing",
     "title": "Heaven Official's Blessing",
     "chat_id": -1004367231018,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "Heaven Official's Blessing"
+    "synopsis": "",
+    "search_title": "Tian Guan Cifu",
+    "categories": [
+      "fantasy",
+      "drama",
+      "romance"
+    ],
+    "is_trending": false
   },
   {
-    "source_number": 92,
-    "anime_id": "catch-me-at-the-ballpark-92",
-    "title": "Catch Me at the Ballpark",
+    "source_number": 0,
+    "anime_id": "catch-me-at-the-ballpark",
+    "title": "Catch Me at the Ballpark!",
     "chat_id": -1003719668558,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "Catch Me at the Ballpark"
+    "synopsis": "",
+    "search_title": "Ballpark de Tsukamaete!",
+    "categories": [
+      "comedy",
+      "sports",
+      "slice-of-life"
+    ],
+    "is_trending": false
   },
   {
-    "source_number": 93,
-    "anime_id": "vtuber-legend-how-i-went-viral-after-forgetting-to-turn-off-my-stream-93",
+    "source_number": 0,
+    "anime_id": "vtuber-legend-how-i-went-viral-after-forgetting-to-turn-off-my-stream",
     "title": "VTuber Legend: How I Went Viral after Forgetting to Turn Off My Stream",
     "chat_id": -1004496394492,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "VTuber Legend: How I Went Viral after Forgetting to Turn Off My Stream"
+    "synopsis": "",
+    "search_title": "VTuber Nandaga Haishin Kiri Wasuretara Densetsu ni Natteta",
+    "categories": [
+      "comedy",
+      "slice-of-life"
+    ],
+    "is_trending": false
   },
   {
-    "source_number": 94,
-    "anime_id": "yowayowa-sensei-94",
+    "source_number": 0,
+    "anime_id": "yowayowa-sensei",
     "title": "Yowayowa Sensei",
     "chat_id": -1004374135136,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "Yowayowa Sensei"
+    "synopsis": "",
+    "search_title": "Yowayowa Sensei",
+    "categories": [
+      "comedy",
+      "romance"
+    ],
+    "is_trending": false
   },
   {
-    "source_number": 95,
-    "anime_id": "smoking-behind-the-supermarket-with-you-95",
+    "source_number": 0,
+    "anime_id": "smoking-behind-the-supermarket-with-you",
     "title": "Smoking Behind the Supermarket with You",
     "chat_id": -1004389161342,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "Smoking Behind the Supermarket with You"
+    "synopsis": "",
+    "search_title": "Super no Ura de Yani Suu Futari",
+    "categories": [
+      "romance",
+      "slice-of-life"
+    ],
+    "is_trending": false
   },
   {
-    "source_number": 96,
-    "anime_id": "love-unseen-beneath-the-clear-night-sky-96",
+    "source_number": 0,
+    "anime_id": "love-unseen-beneath-the-clear-night-sky",
     "title": "Love Unseen Beneath the Clear Night Sky",
     "chat_id": -1003997752091,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "Love Unseen Beneath the Clear Night Sky"
+    "synopsis": "",
+    "search_title": "Toumei na Yoru ni Kakeru Kimi to",
+    "categories": [
+      "romance",
+      "drama"
+    ],
+    "is_trending": false
   },
   {
-    "source_number": 97,
-    "anime_id": "a-salad-bowl-of-eccentrics-97",
+    "source_number": 0,
+    "anime_id": "a-salad-bowl-of-eccentrics",
     "title": "A Salad Bowl of Eccentrics",
     "chat_id": -1003941024578,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "A Salad Bowl of Eccentrics"
+    "synopsis": "",
+    "search_title": "Henjin no Salad Bowl",
+    "categories": [
+      "comedy",
+      "fantasy",
+      "slice-of-life"
+    ],
+    "is_trending": false
   },
   {
-    "source_number": 98,
-    "anime_id": "the-many-sides-of-voice-actor-radio-98",
+    "source_number": 0,
+    "anime_id": "the-many-sides-of-voice-actor-radio",
     "title": "The Many Sides of Voice Actor Radio",
     "chat_id": -1004423969281,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "The Many Sides of Voice Actor Radio"
+    "synopsis": "",
+    "search_title": "Seiyuu Radio no Uraomote",
+    "categories": [
+      "slice-of-life",
+      "drama"
+    ],
+    "is_trending": false
   },
   {
-    "source_number": 99,
-    "anime_id": "the-magical-girl-and-the-evil-lieutenant-used-to-be-archenemies-99",
+    "source_number": 0,
+    "anime_id": "the-magical-girl-and-the-evil-lieutenant-used-to-be-archenemies",
     "title": "The Magical Girl and the Evil Lieutenant Used to Be Archenemies",
     "chat_id": -1004461109431,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "The Magical Girl and the Evil Lieutenant Used to Be Archenemies"
+    "synopsis": "",
+    "search_title": "Katsute Mahou Shoujo to Aku wa Tekitai shite Ita.",
+    "categories": [
+      "romance",
+      "comedy",
+      "fantasy"
+    ],
+    "is_trending": false
   },
   {
-    "source_number": 100,
-    "anime_id": "hub-lexi-anime-official",
-    "title": "Lexi Anime • Main",
-    "chat_id": -1002341070185,
-    "is_hub": true,
-    "hub_type": "main",
-    "badge": "MAIN HUB",
-    "theme_color": "#FF5E1A",
-    "search_title": ""
-  },
-  {
-    "source_number": 101,
-    "anime_id": "the-world-s-finest-assassin-gets-reincarnated-in-another-world-as-an-aristocrat-101",
+    "source_number": 0,
+    "anime_id": "the-world-s-finest-assassin-gets-reincarnated-in-another-world-as-an-aristocrat",
     "title": "The World's Finest Assassin Gets Reincarnated in Another World as an Aristocrat",
     "chat_id": -1003614560555,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "The World's Finest Assassin Gets Reincarnated in Another World as an Aristocrat"
+    "synopsis": "",
+    "search_title": "Sekai Saikou no Ansatsusha, Isekai Kizoku ni Tensei suru",
+    "categories": [
+      "isekai",
+      "action",
+      "fantasy"
+    ],
+    "is_trending": false
   },
   {
-    "source_number": 102,
-    "anime_id": "skeleton-knight-in-another-world-102",
+    "source_number": 0,
+    "anime_id": "skeleton-knight-in-another-world",
     "title": "Skeleton Knight in Another World",
     "chat_id": -1004383538770,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "Skeleton Knight in Another World"
+    "synopsis": "",
+    "search_title": "Gaikotsu Kishi-sama, Tadaima Isekai e Odekakechuu",
+    "categories": [
+      "isekai",
+      "action",
+      "fantasy"
+    ],
+    "is_trending": false
   },
   {
-    "source_number": 103,
-    "anime_id": "villainess-level-99-i-may-be-the-hidden-boss-but-i-m-not-the-demon-lord-103",
-    "title": "Villainess Level 99: I May Be the Hidden Boss But I'm Not the Demon Lord",
+    "source_number": 0,
+    "anime_id": "villainess-level-99-i-may-be-the-hidden-boss-but-i-m-not-the-demon-lord",
+    "title": "Villainess Level 99: I May Be the Hidden Boss but I'm Not the Demon Lord",
     "chat_id": -1004364903529,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "Villainess Level 99: I May Be the Hidden Boss But I'm Not the Demon Lord"
+    "synopsis": "",
+    "search_title": "Akuyaku Reijou Level 99",
+    "categories": [
+      "isekai",
+      "comedy",
+      "fantasy"
+    ],
+    "is_trending": false
   },
   {
-    "source_number": 104,
-    "anime_id": "no-longer-allowed-in-another-world-104",
+    "source_number": 0,
+    "anime_id": "no-longer-allowed-in-another-world",
     "title": "No Longer Allowed in Another World",
     "chat_id": -1003966117999,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "No Longer Allowed in Another World"
+    "synopsis": "",
+    "search_title": "Isekai Shikkaku",
+    "categories": [
+      "isekai",
+      "comedy",
+      "fantasy"
+    ],
+    "is_trending": false
   },
   {
-    "source_number": 105,
-    "anime_id": "an-archdemon-s-dilemma-how-to-love-your-elf-bride-105",
+    "source_number": 0,
+    "anime_id": "an-archdemon-s-dilemma-how-to-love-your-elf-bride",
     "title": "An Archdemon's Dilemma: How to Love Your Elf Bride",
     "chat_id": -1003902046386,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "An Archdemon's Dilemma: How to Love Your Elf Bride"
+    "synopsis": "",
+    "search_title": "Maou no Ore ga Dorei Elf wo Yome ni Shitanda ga",
+    "categories": [
+      "fantasy",
+      "romance"
+    ],
+    "is_trending": false
   },
   {
-    "source_number": 106,
-    "anime_id": "the-strongest-tank-s-labyrinth-raids-106",
+    "source_number": 0,
+    "anime_id": "the-strongest-tank-s-labyrinth-raids",
     "title": "The Strongest Tank's Labyrinth Raids",
     "chat_id": -1004370233117,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "The Strongest Tank's Labyrinth Raids"
+    "synopsis": "",
+    "search_title": "Saikyou Tank no Meikyuu Kouryaku",
+    "categories": [
+      "fantasy",
+      "action"
+    ],
+    "is_trending": false
   },
   {
-    "source_number": 107,
-    "anime_id": "reborn-to-master-the-blade-from-hero-king-to-extraordinary-squire-107",
+    "source_number": 0,
+    "anime_id": "reborn-to-master-the-blade-from-hero-king-to-extraordinary-squire",
     "title": "Reborn to Master the Blade: From Hero-King to Extraordinary Squire",
     "chat_id": -1004334317635,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "Reborn to Master the Blade: From Hero-King to Extraordinary Squire"
+    "synopsis": "",
+    "search_title": "Eiyuu-Ou, Bu wo Kiwameru Tame Tenseisu",
+    "categories": [
+      "fantasy",
+      "action"
+    ],
+    "is_trending": false
   },
   {
-    "source_number": 108,
-    "anime_id": "my-one-hit-kill-sister-108",
-    "title": "My One Hit Kill Sister",
+    "source_number": 0,
+    "anime_id": "my-one-hit-kill-sister",
+    "title": "My One-Hit Kill Sister",
     "chat_id": -1004293595297,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "My One Hit Kill Sister"
+    "synopsis": "",
+    "search_title": "Isekai One Turn Kill Neesan",
+    "categories": [
+      "isekai",
+      "comedy",
+      "fantasy"
+    ],
+    "is_trending": false
   },
   {
-    "source_number": 109,
-    "anime_id": "kamikatsu-working-for-god-in-a-godless-world-109",
+    "source_number": 0,
+    "anime_id": "kamikatsu-working-for-god-in-a-godless-world",
     "title": "KamiKatsu: Working for God in a Godless World",
     "chat_id": -1003737388580,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "KamiKatsu: Working for God in a Godless World"
+    "synopsis": "",
+    "search_title": "Kaminaki Sekai no Kamisama Katsudou",
+    "categories": [
+      "isekai",
+      "comedy",
+      "fantasy"
+    ],
+    "is_trending": false
   },
   {
-    "source_number": 110,
-    "anime_id": "the-great-cleric-110",
+    "source_number": 0,
+    "anime_id": "the-great-cleric",
     "title": "The Great Cleric",
     "chat_id": -1003987068571,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "The Great Cleric"
+    "synopsis": "",
+    "search_title": "Seija Musou",
+    "categories": [
+      "isekai",
+      "fantasy"
+    ],
+    "is_trending": false
   },
   {
-    "source_number": 111,
-    "anime_id": "my-unique-skill-makes-me-op-even-at-level-1-111",
+    "source_number": 0,
+    "anime_id": "my-unique-skill-makes-me-op-even-at-level-1",
     "title": "My Unique Skill Makes Me OP even at Level 1",
     "chat_id": -1004428237746,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "My Unique Skill Makes Me OP even at Level 1"
+    "synopsis": "",
+    "search_title": "Level 1 dakedo Unique Skill de Saikyou desu",
+    "categories": [
+      "isekai",
+      "fantasy"
+    ],
+    "is_trending": false
   },
   {
-    "source_number": 112,
-    "anime_id": "berserk-of-gluttony-112",
+    "source_number": 0,
+    "anime_id": "berserk-of-gluttony",
     "title": "Berserk of Gluttony",
     "chat_id": -1003902688397,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "Berserk of Gluttony"
+    "synopsis": "",
+    "search_title": "Boushoku no Berserk",
+    "categories": [
+      "action",
+      "fantasy"
+    ],
+    "is_trending": false
   },
   {
-    "source_number": 113,
-    "anime_id": "quality-assurance-in-another-world-113",
+    "source_number": 0,
+    "anime_id": "quality-assurance-in-another-world",
     "title": "Quality Assurance in Another World",
     "chat_id": -1003704671851,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "Quality Assurance in Another World"
+    "synopsis": "",
+    "search_title": "Kono Sekai wa Fukanzen Sugiru",
+    "categories": [
+      "isekai",
+      "fantasy",
+      "sci-fi"
+    ],
+    "is_trending": false
   },
   {
-    "source_number": 114,
-    "anime_id": "i-parry-everything-114",
+    "source_number": 0,
+    "anime_id": "i-parry-everything",
     "title": "I Parry Everything",
     "chat_id": -1004406904640,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "I Parry Everything"
+    "synopsis": "",
+    "search_title": "Ore wa Subete wo Parry suru",
+    "categories": [
+      "action",
+      "fantasy"
+    ],
+    "is_trending": false
   },
   {
-    "source_number": 115,
-    "anime_id": "possibly-the-greatest-alchemist-of-all-time-115",
+    "source_number": 0,
+    "anime_id": "possibly-the-greatest-alchemist-of-all-time",
     "title": "Possibly the Greatest Alchemist of All Time",
     "chat_id": -1004340980786,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "Possibly the Greatest Alchemist of All Time"
+    "synopsis": "",
+    "search_title": "Izure Saikyou no Renkinjutsushi?",
+    "categories": [
+      "isekai",
+      "fantasy"
+    ],
+    "is_trending": false
   },
   {
-    "source_number": 116,
-    "anime_id": "magic-maker-how-to-make-magic-in-another-world-116",
+    "source_number": 0,
+    "anime_id": "magic-maker-how-to-make-magic-in-another-world",
     "title": "Magic Maker: How to Make Magic in Another World",
     "chat_id": -1003989767772,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "Magic Maker: How to Make Magic in Another World"
+    "synopsis": "",
+    "search_title": "Magic Maker: Isekai Mahou no Tsukurikata",
+    "categories": [
+      "isekai",
+      "fantasy"
+    ],
+    "is_trending": false
   },
   {
-    "source_number": 117,
-    "anime_id": "the-weakest-tamer-began-a-journey-to-pick-up-trash-117",
+    "source_number": 0,
+    "anime_id": "the-weakest-tamer-began-a-journey-to-pick-up-trash",
     "title": "The Weakest Tamer Began a Journey to Pick Up Trash",
     "chat_id": -1004299807938,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "The Weakest Tamer Began a Journey to Pick Up Trash"
+    "synopsis": "",
+    "search_title": "Saijaku Tamer wa Gomi Hiroi no Tabi wo Hajimemashita.",
+    "categories": [
+      "isekai",
+      "fantasy",
+      "slice-of-life"
+    ],
+    "is_trending": false
   },
   {
-    "source_number": 118,
-    "anime_id": "a-gatherer-s-adventure-in-isekai-118",
+    "source_number": 0,
+    "anime_id": "a-gatherer-s-adventure-in-isekai",
     "title": "A Gatherer's Adventure in Isekai",
     "chat_id": -1004452266126,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "A Gatherer's Adventure in Isekai"
+    "synopsis": "",
+    "search_title": "Sozai Saishuka no Isekai Ryokouki",
+    "categories": [
+      "isekai",
+      "fantasy"
+    ],
+    "is_trending": false
   },
   {
-    "source_number": 119,
-    "anime_id": "black-torch-119",
+    "source_number": 0,
+    "anime_id": "black-torch",
     "title": "Black Torch",
     "chat_id": -1004315659792,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "Black Torch"
+    "synopsis": "",
+    "search_title": "Black Torch",
+    "categories": [
+      "action",
+      "sci-fi"
+    ],
+    "is_trending": false
   },
   {
-    "source_number": 120,
-    "anime_id": "tomb-raider-king-120",
+    "source_number": 0,
+    "anime_id": "tomb-raider-king",
     "title": "Tomb Raider King",
     "chat_id": -1004316110296,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "Tomb Raider King"
+    "synopsis": "",
+    "search_title": "Tomb Raider King",
+    "categories": [
+      "action",
+      "fantasy"
+    ],
+    "is_trending": false
   },
   {
-    "source_number": 121,
-    "anime_id": "junji-ito-collection-121",
+    "source_number": 0,
+    "anime_id": "junji-ito-collection",
     "title": "Junji Ito Collection",
     "chat_id": -1004411917518,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "Junji Ito Collection"
+    "synopsis": "",
+    "search_title": "Itou Junji: Collection",
+    "categories": [
+      "mystery",
+      "drama"
+    ],
+    "is_trending": false
   },
   {
-    "source_number": 122,
-    "anime_id": "witch-hat-atelier-122",
+    "source_number": 0,
+    "anime_id": "witch-hat-atelier",
     "title": "Witch Hat Atelier",
     "chat_id": -1004321727025,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "Witch Hat Atelier"
+    "synopsis": "",
+    "search_title": "Tongari Boushi no Atelier",
+    "categories": [
+      "fantasy",
+      "drama"
+    ],
+    "is_trending": false
   },
   {
-    "source_number": 123,
-    "anime_id": "sparks-of-tomorrow-123",
+    "source_number": 0,
+    "anime_id": "sparks-of-tomorrow",
     "title": "Sparks of Tomorrow",
     "chat_id": -1004474971457,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "Sparks of Tomorrow"
+    "synopsis": "",
+    "search_title": "Sparks of Tomorrow",
+    "categories": [
+      "sci-fi",
+      "drama"
+    ],
+    "is_trending": false
   },
   {
-    "source_number": 124,
-    "anime_id": "thunder-3-124",
+    "source_number": 0,
+    "anime_id": "thunder-3",
     "title": "Thunder 3",
     "chat_id": -1004429188740,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "Thunder 3"
+    "synopsis": "",
+    "search_title": "Thunder 3",
+    "categories": [
+      "action",
+      "sci-fi"
+    ],
+    "is_trending": false
   },
   {
-    "source_number": 125,
-    "anime_id": "dekin-no-mogura-the-earthbound-mole-125",
+    "source_number": 0,
+    "anime_id": "dekin-no-mogura-the-earthbound-mole",
     "title": "Dekin no Mogura: The Earthbound Mole",
     "chat_id": -1004428861153,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "Dekin no Mogura: The Earthbound Mole"
+    "synopsis": "",
+    "search_title": "Dekin no Mogura",
+    "categories": [
+      "comedy",
+      "mystery"
+    ],
+    "is_trending": false
   },
   {
-    "source_number": 126,
-    "anime_id": "the-god-of-high-school-126",
+    "source_number": 0,
+    "anime_id": "the-god-of-high-school",
     "title": "The God of High School",
     "chat_id": -1003981439101,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "The God of High School"
+    "synopsis": "",
+    "search_title": "The God of High School",
+    "categories": [
+      "action",
+      "sci-fi"
+    ],
+    "is_trending": false
   },
   {
-    "source_number": 127,
-    "anime_id": "tomo-chan-is-a-girl-127",
-    "title": "Tomo Chan Is a Girl",
+    "source_number": 0,
+    "anime_id": "tomo-chan-is-a-girl",
+    "title": "Tomo-chan Is a Girl!",
     "chat_id": -1004299612072,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "Tomo Chan Is a Girl"
+    "synopsis": "",
+    "search_title": "Tomo-chan wa Onnanoko!",
+    "categories": [
+      "romance",
+      "comedy"
+    ],
+    "is_trending": false
   },
   {
-    "source_number": 128,
-    "anime_id": "my-love-story-with-yamada-kun-at-lv999-128",
+    "source_number": 0,
+    "anime_id": "my-love-story-with-yamada-kun-at-lv999",
     "title": "My Love Story with Yamada-kun at Lv999",
     "chat_id": -1004418848487,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "My Love Story with Yamada-kun at Lv999"
+    "synopsis": "",
+    "search_title": "Yamada-kun to Lv999 no Koi wo Suru",
+    "categories": [
+      "romance",
+      "comedy"
+    ],
+    "is_trending": false
   },
   {
-    "source_number": 129,
-    "anime_id": "the-wrong-way-to-use-healing-magic-129",
+    "source_number": 0,
+    "anime_id": "the-wrong-way-to-use-healing-magic",
     "title": "The Wrong Way to Use Healing Magic",
     "chat_id": -1004497124826,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "The Wrong Way to Use Healing Magic"
+    "synopsis": "",
+    "search_title": "Chiyu Mahou no Machigatta Tsukaikata",
+    "categories": [
+      "isekai",
+      "action",
+      "fantasy"
+    ],
+    "is_trending": false
   },
   {
-    "source_number": 130,
-    "anime_id": "gods-games-we-play-130",
+    "source_number": 0,
+    "anime_id": "gods-games-we-play",
     "title": "Gods' Games We Play",
     "chat_id": -1004442369189,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "Gods' Games We Play"
+    "synopsis": "",
+    "search_title": "Kami wa Game ni Ueteiru.",
+    "categories": [
+      "fantasy",
+      "mystery"
+    ],
+    "is_trending": false
   },
   {
-    "source_number": 131,
-    "anime_id": "i-got-a-cheat-skill-in-another-world-and-became-unrivaled-in-the-real-world-too-131",
+    "source_number": 0,
+    "anime_id": "i-got-a-cheat-skill-in-another-world-and-became-unrivaled-in-the-real-world-too",
     "title": "I Got a Cheat Skill in Another World and Became Unrivaled in The Real World, Too",
     "chat_id": -1003917992472,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "I Got a Cheat Skill in Another World and Became Unrivaled in The Real World, Too"
+    "synopsis": "",
+    "search_title": "Isekai de Cheat Skill wo Te ni Shita Ore wa",
+    "categories": [
+      "isekai",
+      "action",
+      "fantasy"
+    ],
+    "is_trending": false
   },
   {
-    "source_number": 132,
-    "anime_id": "metallic-rouge-132",
+    "source_number": 0,
+    "anime_id": "metallic-rouge",
     "title": "Metallic Rouge",
     "chat_id": -1004376390493,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "Metallic Rouge"
+    "synopsis": "",
+    "search_title": "Metallic Rouge",
+    "categories": [
+      "action",
+      "sci-fi"
+    ],
+    "is_trending": false
   },
   {
-    "source_number": 133,
-    "anime_id": "dragon-ball-daima-133",
-    "title": "Dragon Ball Daima",
+    "source_number": 0,
+    "anime_id": "dragon-ball-daima",
+    "title": "Dragon Ball DAIMA",
     "chat_id": -1004383826374,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "Dragon Ball Daima"
+    "synopsis": "",
+    "search_title": "Dragon Ball Daima",
+    "categories": [
+      "action",
+      "fantasy"
+    ],
+    "is_trending": true
   },
   {
-    "source_number": 134,
-    "anime_id": "bye-bye-earth-134",
+    "source_number": 0,
+    "anime_id": "bye-bye-earth",
     "title": "Bye Bye, Earth",
     "chat_id": -1004365191304,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "Bye Bye, Earth"
+    "synopsis": "",
+    "search_title": "Bye Bye, Earth",
+    "categories": [
+      "action",
+      "fantasy"
+    ],
+    "is_trending": false
   },
   {
-    "source_number": 135,
-    "anime_id": "cells-at-work-135",
-    "title": "Cells at Work",
+    "source_number": 0,
+    "anime_id": "cells-at-work",
+    "title": "Cells at Work!",
     "chat_id": -1004328444243,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "Cells at Work"
+    "synopsis": "",
+    "search_title": "Hataraku Saibou",
+    "categories": [
+      "comedy",
+      "action"
+    ],
+    "is_trending": false
   },
   {
-    "source_number": 136,
-    "anime_id": "cells-at-work-code-black-136",
+    "source_number": 0,
+    "anime_id": "cells-at-work-code-black",
     "title": "Cells at Work! Code Black",
     "chat_id": -1004466002461,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "Cells at Work! Code Black"
+    "synopsis": "",
+    "search_title": "Hataraku Saibou BLACK",
+    "categories": [
+      "action",
+      "drama"
+    ],
+    "is_trending": false
   },
   {
-    "source_number": 137,
-    "anime_id": "nina-the-starry-bride-137",
+    "source_number": 0,
+    "anime_id": "nina-the-starry-bride",
     "title": "Nina the Starry Bride",
     "chat_id": -1004490157389,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "Nina the Starry Bride"
+    "synopsis": "",
+    "search_title": "Hoshifuru Oukoku no Nina",
+    "categories": [
+      "romance",
+      "fantasy",
+      "drama"
+    ],
+    "is_trending": false
   },
   {
-    "source_number": 138,
-    "anime_id": "sakamoto-days-138",
-    "title": "Sakamoto Days",
+    "source_number": 0,
+    "anime_id": "sakamoto-days",
+    "title": "SAKAMOTO DAYS",
     "chat_id": -1003643154491,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "Sakamoto Days"
+    "synopsis": "",
+    "search_title": "SAKAMOTO DAYS",
+    "categories": [
+      "action",
+      "comedy"
+    ],
+    "is_trending": true
   },
   {
-    "source_number": 139,
-    "anime_id": "assassination-classroom-139",
+    "source_number": 0,
+    "anime_id": "assassination-classroom",
     "title": "Assassination Classroom",
     "chat_id": -1003948713839,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "Assassination Classroom"
+    "synopsis": "",
+    "search_title": "Ansatsu Kyoushitsu",
+    "categories": [
+      "action",
+      "comedy",
+      "drama"
+    ],
+    "is_trending": false
   },
   {
-    "source_number": 140,
-    "anime_id": "oshi-no-ko-140",
+    "source_number": 0,
+    "anime_id": "oshi-no-ko",
     "title": "Oshi no Ko",
     "chat_id": -1004309810317,
     "is_hub": false,
     "hub_type": null,
     "badge": "HINDI DUB",
     "theme_color": "#FF5E1A",
-    "search_title": "Oshi no Ko"
+    "synopsis": "",
+    "search_title": "Oshi no Ko",
+    "categories": [
+      "drama",
+      "mystery"
+    ],
+    "is_trending": true
   }
 ]
