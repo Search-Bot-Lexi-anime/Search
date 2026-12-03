@@ -2298,11 +2298,9 @@ async def main():
             await asyncio.to_thread(anime_collection.create_index, [("id", 1)], name="anime_id_idx")
             await asyncio.to_thread(anime_collection.create_index, [("key", 1)], name="anime_key_idx")
             await asyncio.to_thread(web_catalog_collection.create_index, [("anime_id", 1)], unique=True, name="web_anime_id_unique")
-            try:
-                await asyncio.to_thread(web_active_links_collection.drop_index, "web_active_links_ttl")
-            except Exception:
-                pass
-            await asyncio.to_thread(web_active_links_collection.create_index, [("expires_at", 1)], name="web_active_links_expiry_idx")
+            # Keep the existing web_active_links_ttl TTL index. Recreating the same
+            # expires_at key without expireAfterSeconds causes MongoDB IndexOptionsConflict.
+            # The TTL index is already responsible for automatic expiry of invite records.
             # Seed the independent web catalogue once on first deployment.
             # Existing bot collections (anime/users/settings) are never touched.
             if os.getenv("SEED_WEB_CATALOG", "true").strip().lower() in {"1", "true", "yes", "on"}:
