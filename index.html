@@ -564,7 +564,21 @@ header.glass-nav{display:none!important}
   lxFeatureItems=lxSelectedFeatures();if(!lxFeatureItems.length)return;
   lxFeatureIndex=(index+lxFeatureItems.length)%lxFeatureItems.length;
   const a=lxFeatureItems[lxFeatureIndex],bg=$('lxFeatureBg');
-  if(bg){const url=a.banner_url||'';bg.style.backgroundImage=url?'url("'+String(url).replace(/["\\]/g,'')+'")':'linear-gradient(145deg,'+(a.theme_color||'#222')+',#08090d)';}
+  if(bg){
+   const url=a.banner_url||a.poster_url||'';
+   bg.style.backgroundImage=url?'url("'+String(url).replace(/["\\]/g,'')+'")':'linear-gradient(145deg,'+(a.theme_color||'#222')+',#08090d)';
+   bg.style.backgroundPosition='center top';
+   bg.style.backgroundRepeat='no-repeat';
+   bg.style.backgroundSize='cover';
+   if(!url&&typeof enrichAnimeFromAniList==='function'){
+    Promise.resolve(enrichAnimeFromAniList(a)).then(()=>{
+     if(lxFeatureItems[lxFeatureIndex]===a){
+      const refreshed=a.banner_url||a.poster_url||'';
+      if(refreshed){bg.style.backgroundImage='url("'+String(refreshed).replace(/["\\]/g,'')+'")';}
+     }
+    }).catch(error=>console.warn('[Lexi] Featured artwork enrichment failed:',a.title,error));
+   }
+  }
   $('lxFeatureMeta').style.display='none';
   $('lxFeatureTitle').textContent=a.title||'Featured Anime';
   $('lxFeatureGenres').textContent=[a.year,(a.genres||a.categories||[]).slice(0,4).join(' · '),a.status||''].filter(Boolean).join('  •  ');
