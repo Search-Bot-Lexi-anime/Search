@@ -10,7 +10,7 @@ import time
 import urllib.error
 import urllib.request
 from datetime import datetime, timezone
-from pymongo import MongoClient
+from pymongo import MongoClient, UpdateOne
 
 QUERY = """
 query ($search: String, $type: MediaType) {
@@ -59,7 +59,7 @@ def lookup(title):
     return None
 
 def clean(value):
-    return re.sub(r"\\s+", " ", re.sub(r"<[^>]+>", " ", value or "")).strip()
+    return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", value or "")).strip()
 
 def main():
     uri = os.getenv("MONGODB_URI")
@@ -67,6 +67,43 @@ def main():
         raise SystemExit("MONGODB_URI environment variable is required")
     client = MongoClient(uri, serverSelectionTimeoutMS=15000, connectTimeoutMS=15000)
     col = client[os.getenv("DATABASE_NAME", "Search")]["web_anime_catalog"]
+    seed_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "catalog_seed_data.json")
+    with open(seed_path, "r", encoding="utf-8") as source:
+        seed_rows = json.load(source)
+    seed_ops = []
+    for row in seed_rows:
+        is_hub = bool(row.get("is_hub"))
+        chat_id = int(row["chat_id"])
+        title = row["title"]
+        categories = row.get("categories", [])
+        doc = {
+            "anime_id": row["anime_id"], "title": title, "is_hub": is_hub,
+            "poster_url": "", "banner_url": "", "gallery": [],
+            "rating": 9.8 if is_hub else 8.2, "year": 2026 if is_hub else 2024,
+            "audio": "Hindi #Official", "quality": "480p • 720p • 1080p",
+            "episodes": row.get("badge", "Hindi Official") if is_hub else "Hindi Official",
+            "studio": "Lexi Anime Network" if is_hub else "Lexi Anime Archive",
+            "status": "ACTIVE" if is_hub else "AVAILABLE",
+            "genres": ["Official Hub", "Hindi Dub"] if is_hub else [x.title() for x in categories],
+            "categories": categories, "is_trending": bool(row.get("is_trending")),
+            "synopsis": row.get("synopsis") or (
+                f"{title} Hindi Dub aur Multi-Quality mein Lexi Anime par available hai."
+            ),
+            "seasons": [{"season_no": 1, "label": "Direct Channel Access" if is_hub else "Season 1",
+                         "telegram_channel_id": chat_id}],
+            "metadata_seeded": is_hub, "updated_at": datetime.now(timezone.utc),
+        }
+        if row.get("anilist_query"):
+            doc["anilist_query"] = row["anilist_query"]
+            doc["alt_titles"] = [row["anilist_query"]]
+        if row.get("badge"):
+            doc["badge"] = row["badge"]
+        if row.get("theme_color"):
+            doc["theme_color"] = row["theme_color"]
+        seed_ops.append(UpdateOne({"anime_id": doc["anime_id"]}, {"$setOnInsert": doc}, upsert=True))
+    if seed_ops:
+        result = col.bulk_write(seed_ops, ordered=False)
+        print(f"Base catalogue seed complete: {len(seed_rows)} records, {result.upserted_count} inserted")
     pending = list(col.find(
         {"is_hub": False, "metadata_seeded": {"$ne": True}},
         {"_id": 0, "anime_id": 1, "title": 1, "anilist_query": 1,
@@ -74,6 +111,7 @@ def main():
          "studio": 1, "status": 1, "synopsis": 1},
     ))
     print(f"Existing catalogue records awaiting AniList metadata: {len(pending)}")
+    metadata_ops = []
     for index, doc in enumerate(pending, 1):
         media = lookup(doc.get("anilist_query") or doc["title"])
         update = {"metadata_seeded": True, "updated_at": datetime.now(timezone.utc)}
@@ -115,9 +153,14 @@ def main():
                     gallery.append({"url": image, "label": name})
             update["gallery"] = gallery[:8]
             update["is_trending"] = bool(doc.get("is_trending") or (score and score >= 80))
-        col.update_one({"anime_id": doc["anime_id"]}, {"$set": update})
+        metadata_ops.append(UpdateOne({"anime_id": doc["anime_id"]}, {"$set": update}))
+        if len(metadata_ops) >= 25:
+            col.bulk_write(metadata_ops, ordered=False)
+            metadata_ops.clear()
         print(f"[{index}/{len(pending)}] {'OK' if media else 'FALLBACK'} | {doc['title']}")
         time.sleep(0.5)
+    if metadata_ops:
+        col.bulk_write(metadata_ops, ordered=False)
     print("Metadata enrichment complete; private Telegram mappings were left untouched.")
     client.close()
 
