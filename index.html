@@ -932,7 +932,9 @@ header.glass-nav{display:none!important}
  // Final interaction/layout corrections: keep carousel sizing and make every poster a real detail-page link.
  card=function(a){
   const id=esc(a.anime_id);
-  return '<article class="lx-card" role="link" tabindex="0" aria-label="Open '+esc(a.title)+'" data-anime="'+id+'" onclick="navigateToAnime(\''+id+'\')"><img data-lx-poster="'+id+'" loading="lazy" src="'+esc(imageUrl(a))+'" alt="'+esc(a.title)+'"><div class="lx-cardname">'+esc(a.title)+'</div><div class="lx-cardmeta">'+esc(a.year||'Anime')+' · Hindi Dub</div></article>';
+  const score=Number(a.rating);
+  const rating=Number.isFinite(score)&&score>0?score.toFixed(1):'—';
+  return '<article class="lx-card" role="link" tabindex="0" aria-label="Open '+esc(a.title)+'" data-anime="'+id+'" onclick="navigateToAnime(\\''+id+'\\')"><span class="lx-card-rating" aria-label="Rating '+rating+'">★ '+rating+'</span><img data-lx-poster="'+id+'" loading="lazy" src="'+esc(imageUrl(a))+'" alt="'+esc(a.title)+'"><div class="lx-cardname">'+esc(a.title)+'</div><div class="lx-cardmeta">'+esc(a.year||'Anime')+' · Hindi Dub</div></article>';
  };
  window.navigateToAnime=function(animeId){
   const id=String(animeId||'');
@@ -1386,3 +1388,15 @@ body.lx-drawer-open{overflow:hidden!important;overscroll-behavior:none!important
 #lxCategoriesPage .lx-seeall{border:0!important;background:transparent!important;color:#ff650d!important;font-size:25px!important;font-weight:700!important;padding:0 2px 4px 12px!important;line-height:1!important}
 #lxTopbar{background:transparent!important;border-color:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 </style>
+
+<style id="lexi-card-ratings-and-hero-artwork">
+.lx-card{position:relative!important;overflow:hidden!important}
+.lx-card-rating{position:absolute!important;top:7px!important;right:7px!important;z-index:5!important;display:inline-flex!important;padding:4px 7px!important;border-radius:5px!important;background:rgba(22,22,26,.9)!important;color:#f4f4f5!important;font-size:10px!important;font-weight:800!important;line-height:1!important;border:1px solid rgba(255,255,255,.12)!important;backdrop-filter:blur(5px)!important;-webkit-backdrop-filter:blur(5px)!important}
+#lxFeaturedHero .lx-feature-bg{transform:none!important;transform-origin:center center!important;background-position:center center!important;background-repeat:no-repeat!important}
+#lxFeaturedHero .lx-feature-bg:not(.poster-mode){background-size:cover!important}
+#lxFeaturedHero .lx-feature-bg.poster-mode{background-size:contain!important;background-color:#08090d!important}
+#lxFeaturedHero{overflow:hidden!important}
+#lxFeatureManage{z-index:8!important}
+#lxCategoriesPage .lx-category-row h3{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;padding:0 14px!important}
+#lxCategoriesPage .lx-category-row .lx-seeall{flex:0 0 32px!important;width:32px!important;height:32px!important;border-radius:50%!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;background:#202127!important;color:#fff!important;border:1px solid rgba(255,255,255,.1)!important;font-size:20px!important;line-height:1!important}
+#lxCategoriesPage .lx-category-row .lx-seeall:active{background:#ff650d!important}
