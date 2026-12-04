@@ -1606,3 +1606,64 @@ body:has(#homeView:not(.hidden)){padding-bottom:0!important}
 #animePageView .hero-fade-bottom{background:linear-gradient(to top,#000 6%,rgba(0,0,0,.78) 46%,rgba(0,0,0,.22) 100%)!important}
 #animePageView .hero-fade-left{background:linear-gradient(to right,rgba(0,0,0,.95) 0%,rgba(0,0,0,.58) 48%,transparent 100%)!important}
 </style>
+
+
+<style id="lexi-targeted-miniapp-fixes-v2">
+#lxTopbar{opacity:1!important;pointer-events:auto!important;transition:background-color .16s linear,border-color .16s linear,backdrop-filter .16s linear!important}
+#animePageView{background:#000!important}
+#animePageView>div:first-child,#animePageView>div:last-child{background:#000!important;margin-top:0!important;margin-bottom:0!important;border-top:0!important}
+#animePageView>div:last-child{padding-top:0!important}
+#animePageView .glass-panel:has(#pageSynopsis){margin-top:0!important}
+#animePageView .relative.z-10.max-w-7xl>.inline-flex{display:grid!important;place-items:center!important;align-content:center!important;justify-content:center!important;box-sizing:border-box!important;width:42px!important;height:42px!important;min-width:42px!important;padding:0!important;line-height:1!important}
+#animePageView .relative.z-10.max-w-7xl>.inline-flex svg{display:block!important;width:20px!important;height:20px!important;margin:0!important;flex:none!important}
+body>.lx-detailcta{bottom:calc(env(safe-area-inset-bottom) + 4px)!important;padding:7px 12px!important}
+body>.lx-detailcta button:first-child,body>.lx-detailcta .lx-save{transform:none!important}
+#pageGalleryStrip{align-items:flex-start!important}
+#pageGalleryStrip>[data-gallery-url],#pageGalleryStrip>button{flex:0 0 min(76vw,260px)!important;width:min(76vw,260px)!important;aspect-ratio:16/9!important;display:block!important}
+#pageGalleryStrip img{display:block!important;width:100%!important;height:100%!important;aspect-ratio:16/9!important;object-fit:cover!important}
+#pageGalleryStrip button>span{display:block!important;position:relative!important;padding:6px 8px!important;background:#111!important}
+</style>
+<script id="lexi-targeted-miniapp-fixes-v2">
+(function(){
+ 'use strict';
+ const $=id=>document.getElementById(id);
+ let frame=0;
+ function updateHomeBar(){
+  const bar=$('lxTopbar'),home=$('homeView'),hero=$('lxFeaturedHero');
+  if(!bar||!home||home.classList.contains('hidden')||bar.style.display==='none')return;
+  const watch=$('lxFeatureWatch')||$('heroWatchBtn');
+  let fadeEnd=hero?hero.offsetTop+hero.offsetHeight:window.innerHeight;
+  if(watch){const rect=watch.getBoundingClientRect();fadeEnd=rect.bottom+window.scrollY;}
+  const alpha=Math.max(0,Math.min(1,window.scrollY/Math.max(1,fadeEnd)));
+  bar.style.setProperty('opacity','1','important');
+  bar.style.setProperty('pointer-events','auto','important');
+  bar.style.setProperty('background-color','rgba(0,0,0,'+(alpha*.98).toFixed(3)+')','important');
+  bar.style.setProperty('border-bottom-color','rgba(255,255,255,'+(alpha*.08).toFixed(3)+')','important');
+  bar.style.setProperty('backdrop-filter','blur('+(alpha*12).toFixed(1)+'px)','important');
+  bar.style.setProperty('-webkit-backdrop-filter','blur('+(alpha*12).toFixed(1)+'px)','important');
+ }
+ function scheduleHomeBar(){if(frame)return;frame=requestAnimationFrame(()=>{frame=0;updateHomeBar();});}
+ window.addEventListener('scroll',scheduleHomeBar,{passive:true});
+ window.addEventListener('resize',scheduleHomeBar,{passive:true});
+ window.addEventListener('pageshow',scheduleHomeBar);
+ window.addEventListener('hashchange',scheduleHomeBar);
+ window.addEventListener('popstate',scheduleHomeBar);
+ const homeObserver=new MutationObserver(scheduleHomeBar);
+ if($('homeView'))homeObserver.observe($('homeView'),{attributes:true,attributeFilter:['class']});
+ if($('lxTopbar'))homeObserver.observe($('lxTopbar'),{attributes:true,attributeFilter:['style']});
+ scheduleHomeBar();
+ document.addEventListener('click',function(event){
+  const button=event.target instanceof Element?event.target.closest('#lxFeatureWatch,#heroWatchBtn,.lx-watchmini,#lxStartWatching'):null;
+  if(!button)return;
+  const id=button.dataset.anime||button.dataset.watch||button.getAttribute('data-anime');
+  const catalogue=typeof ANIME_CATALOG!=='undefined'&&Array.isArray(ANIME_CATALOG)?ANIME_CATALOG:[];
+  const anime=catalogue.find(item=>String(item.anime_id)===String(id));
+  if(!anime||typeof window.openDirectChannel!=='function')return;
+  event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();
+  window.openDirectChannel(anime.anime_id,anime.title).catch(error=>{
+   console.error('[Lexi] Start Watching action failed:',error);
+   const detail=$('timerErrorText');if(detail)detail.textContent=error&&error.message?error.message:'Unable to open this anime right now. Please try again.';
+  });
+ },true);
+})();
+</script>
