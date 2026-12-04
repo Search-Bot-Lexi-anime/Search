@@ -397,6 +397,7 @@ def ensure_serverless_database():
             anime_collection.create_index([("id", 1)], name="anime_id_idx")
             anime_collection.create_index([("key", 1)], name="anime_key_idx")
             web_catalog_collection.create_index([("anime_id", 1)], unique=True, name="web_anime_id_unique")
+            web_invite_cleanup_collection.create_index([("expires_at", 1)], name="web_invite_cleanup_expires")
             runtime_state["database"] = "connected"
             _db_ready = True
         except Exception:
@@ -1077,24 +1078,42 @@ class MongoStateMap(MutableMapping):
             record = self.collection.find_one({"_id": self._id(cache_key)})
             if not record: raise KeyError(key)
             state = None
-            def changed(): self._save(cache_key, state)
+            active = {"enabled": True}
+            def changed():
+                if active["enabled"]:
+                    self._save(cache_key, state)
             state = _PersistentStateDict(record.get("value") or {}, changed)
+            state._mongo_active = active
             self.cache[cache_key] = state
             return state
     def __setitem__(self, key, value):
         cache_key = str(key)
         with self.lock:
+            old = self.cache.get(cache_key)
+            if old is not None:
+                old._mongo_active["enabled"] = False
             state = None
-            def changed(): self._save(cache_key, state)
+            active = {"enabled": True}
+            def changed():
+                if active["enabled"]:
+                    self._save(cache_key, state)
             state = _PersistentStateDict(dict(value), changed)
+            state._mongo_active = active
             self.cache[cache_key] = state
             self._save(cache_key, state)
     def __delitem__(self, key):
         cache_key = str(key)
         with self.lock:
+            state = self.cache.pop(cache_key, None)
+            if state is not None:
+                state._mongo_active["enabled"] = False
             result = self.collection.delete_one({"_id": self._id(cache_key)})
-            self.cache.pop(cache_key, None)
             if not result.deleted_count: raise KeyError(key)
+    def refresh(self):
+        with self.lock:
+            for state in self.cache.values():
+                state._mongo_active["enabled"] = False
+            self.cache.clear()
     def __iter__(self):
         prefix = self.namespace + ":"
         for record in self.collection.find({"_id": {"$regex": "^" + re.escape(prefix)}}, {"_id": 1}):
@@ -2626,6 +2645,9 @@ def telegram_webhook():
         with webhook_lock:
             previous_bot = bot
             bot = webhook_bot
+            pending.refresh()
+            pending_broadcast.refresh()
+            owner_ui_state.refresh()
             async def process_update():
                 try:
                     await dp.feed_update(webhook_bot, update)
