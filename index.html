@@ -904,9 +904,13 @@ header.glass-nav{display:none!important}
   lxOpenCategoryCatalogue(key);syncNativeBack(true);
  }
  openCategory=function(){
+  const catHeading=$('lxCategoriesPage').querySelector('h2');
+  if(catHeading)catHeading.outerHTML='<div class="lx-cat-head"><h2 class="lx-cat-title">Categories</h2></div>';
   $('lxTopbar').style.display='none';$('homeView').classList.add('hidden');$('lxProfilePage').style.display='none';$('lxSavedPage').style.display='none';$('lxSearchPage').style.display='none';$('lxCategoryCatalogPage').style.display='none';$('lxCategoriesPage').style.display='block';$('animePageView').classList.add('hidden');$('lxBottom').style.display='grid';
-  const groups=[['Trending','trending',lxSelectedFeatures()],['Ongoing','ongoing',ANIME_CATALOG.filter(isOngoing)],['Action','action',ANIME_CATALOG.filter(a=>(a.categories||[]).includes('action'))],['Isekai','isekai',ANIME_CATALOG.filter(a=>(a.categories||[]).includes('isekai'))],['Romance','romance',ANIME_CATALOG.filter(a=>(a.categories||[]).includes('romance'))],['Fantasy','fantasy',ANIME_CATALOG.filter(a=>(a.categories||[]).includes('fantasy'))],['Sports','sports',ANIME_CATALOG.filter(a=>(a.categories||[]).includes('sports'))],['All Anime','catalog',ANIME_CATALOG]];
-  $('lxCategoryRows').innerHTML=groups.map(([name,key,items])=>items.length?'<section class="lx-category-row"><h3 style="display:flex;align-items:center;justify-content:space-between">'+esc(name)+' <button class="lx-seeall" type="button" aria-label="Open all '+esc(name)+'" data-open-category="'+key+'">→</button></h3><div class="lx-track">'+items.map(card).join('')+'</div></section>':'').join('')||'<p style="color:#999">No catalogue entries are available.</p>';
+  const excluded=new Set(['trending','ongoing']);
+  const slugs=[...new Set(ANIME_CATALOG.flatMap(a=>(a.categories||[]).map(c=>String(c).toLowerCase().trim()).filter(c=>c&&!excluded.has(c))))].sort();
+  const groups=slugs.map(slug=>[slug.split(/[-_ ]+/).map(w=>w.charAt(0).toUpperCase()+w.slice(1)).join(' '),slug,ANIME_CATALOG.filter(a=>(a.categories||[]).some(c=>String(c).toLowerCase().trim()===slug))]);
+  $('lxCategoryRows').innerHTML=groups.map(([name,key,items])=>items.length?'<section class="lx-category-row"><h3>'+esc(name)+' <span style="color:#888;font-size:12px;font-weight:500">('+items.length+')</span><button class="lx-seeall" type="button" aria-label="Open all '+esc(name)+'" data-open-category="'+esc(key)+'">›</button></h3><div class="lx-track">'+items.map(card).join('')+'</div></section>':'').join('')||'<p style="color:#999">No catalogue categories are available.</p>';
   bindPosterLoading($('lxCategoryRows'));window.scrollTo(0,0);
  };
  document.addEventListener('click',e=>{
