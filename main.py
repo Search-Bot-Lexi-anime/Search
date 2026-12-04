@@ -173,15 +173,7 @@ def web_catalog_selections():
         {"is_hub": {"$ne": True}, "is_featured": True},
         {"_id": 0, "anime_id": 1}).sort("title", 1).limit(10)]
     if not hero_ids:
-        preferred_hero_ids = [
-            "frieren-beyond-journey-s-end", "fullmetal-alchemist-brotherhood",
-            "attack-on-titan", "chainsaw-man", "jujutsu-kaisen",
-            "demon-slayer-kimetsu-no-yaiba",
-        ]
-        available_ids = {row["anime_id"] for row in web_catalog_collection.find(
-            {"anime_id": {"$in": preferred_hero_ids}, "is_hub": {"$ne": True}},
-            {"_id": 0, "anime_id": 1})}
-        hero_ids = [anime_id for anime_id in preferred_hero_ids if anime_id in available_ids]
+        hero_ids = trending_ids[:6]
     return jsonify({"ongoing_ids": ongoing_ids, "trending_ids": trending_ids, "hero_ids": hero_ids, "has_saved": False})
 
 
