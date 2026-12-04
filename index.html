@@ -515,7 +515,7 @@ header.glass-nav{display:none!important}
  const getSaved=()=>{try{return JSON.parse(localStorage.getItem(userKey)||'[]')}catch(e){return []}};
  const setSaved=v=>localStorage.setItem(userKey,JSON.stringify(v));
  const esc=v=>String(v||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- const poster=a=>a.poster_url||a.banner_url||'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 640"><rect width="360" height="640" fill="#17181f"/><text x="180" y="315" fill="#ff650d" font-family="Arial" font-size="34" font-weight="bold" text-anchor="middle">LEXI ANIME</text></svg>');
+ const poster=a=>{const url=String(a?.poster_url||'');if(url&&!/\\/manga\\//i.test(url)&&!/\\/banner\\//i.test(url))return url;return 'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 640"><rect width="360" height="640" fill="#17181f"/><text x="180" y="315" fill="#ff650d" font-family="Arial" font-size="34" font-weight="bold" text-anchor="middle">LEXI ANIME</text></svg>');};
  const isOngoing=a=>a.is_ongoing||a.status==='RELEASING'||(a.categories||[]).includes('ongoing');
  function card(a){const rating=Number(a.rating);return '<article class="lx-card" data-anime="'+esc(a.anime_id)+'"><span class="lx-card-rating">★ '+(Number.isFinite(rating)&&rating>0?rating.toFixed(1):'—')+'</span><img loading="lazy" src="'+esc(poster(a))+'" alt="'+esc(a.title)+'"><div class="lx-cardname">'+esc(a.title)+'</div><div class="lx-cardmeta">Hindi Dub</div></article>'}
  function row(title,items,id,ongoing){if(!items.length)return '';return '<section class="lx-row"><h2 class="lx-rowhead">'+title+'</h2><div class="lx-track" id="'+id+'">'+items.map(a=>ongoing?'<article class="lx-ongoing"><img loading="lazy" src="'+esc(poster(a))+'" alt="'+esc(a.title)+'"><div class="lx-ongoing-info"><strong>'+esc(a.title)+'</strong><span>Hindi Dub · '+esc(a.episodes||'Episodes')+'</span><button class="lx-watchmini" data-watch="'+esc(a.anime_id)+'">Start Watching</button></div></article>':card(a)).join('')+'</div></section>'}
@@ -582,7 +582,7 @@ header.glass-nav{display:none!important}
 
  // Unified catalogue renderer: keep every view on the same in-memory catalogue.
  const fallbackPoster='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 640"><rect width="360" height="640" fill="#17181f"/><text x="180" y="300" fill="#ff650d" font-family="Arial" font-size="30" font-weight="bold" text-anchor="middle">LEXI ANIME</text></svg>');
- const imageUrl=a=>a&&(a.poster_url||a.banner_url)||fallbackPoster;
+ const imageUrl=a=>{if(!a)return fallbackPoster;const url=String(a.poster_url||'');return url&&!/\\/manga\\//i.test(url)&&!/\\/banner\\//i.test(url)?url:fallbackPoster;};
  const posterWatch=new WeakSet();
  function bindPosterLoading(root=document){
   const Observer=window.IntersectionObserver;
