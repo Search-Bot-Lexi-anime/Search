@@ -282,7 +282,7 @@ function startCountdown(url, totalSeconds) { document.getElementById('timerLoadi
    }
    const list=overlay.querySelector('.lx-feature-list');
    const preferred=readSavedFeatures();
-   const defaults=['frieren-beyond-journey-s-end','fullmetal-alchemist-brotherhood','attack-on-titan','chainsaw-man','jujutsu-kaisen','demon-slayer-kimetsu-no-yaiba'];
+   const defaults=[];
    const selected=new Set(Array.isArray(preferred)?preferred.map(String):defaults);
    const items=catalog().filter(anime=>anime&&!anime.is_hub).sort((a,b)=>(a.title||'').localeCompare(b.title||''));
    list.replaceChildren();
