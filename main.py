@@ -428,7 +428,7 @@ def web_create_channel_link():
 
 def run_catalog_seed(seed_path: str):
     try:
-        subprocess.run([sys.executable, seed_path], check=True, timeout=600)
+        subprocess.run([sys.executable, seed_path], check=True, timeout=1800)
     except Exception:
         log.exception("Web catalogue metadata enrichment did not complete")
 
@@ -2445,15 +2445,12 @@ async def main():
                     {"is_hub": {"$ne": True}, "$or": [
                         {"metadata_seeded": {"$ne": True}},
                         {"poster_url": {"$in": ["", None]}},
-                        {"banner_url": {"$in": ["", None]}},
                         {"synopsis": {"$in": ["", None]}},
                         {"synopsis": {"$regex": "available in the catalogue", "$options": "i"}},
                         {"year": {"$in": ["", None, 0]}},
                         {"episodes": {"$in": ["", None, "Full Series"]}},
                         {"studio": {"$in": ["", None, "Lexi Archive"]}},
                         {"genres": {"$in": [[], None]}},
-                        {"rating": {"$in": [None, 0, ""]}},
-                        {"gallery": {"$in": [[], None]}},
                         {"synopsis": {"$regex": "(\\.\\.\\.|…)\\s*$"}},
                     ]},
                 )
