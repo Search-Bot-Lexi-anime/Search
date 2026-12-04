@@ -126,7 +126,7 @@ def admin_catalog_payload(payload: dict, existing: dict | None = None) -> dict:
     if not anime_id:
         raise ValueError("A valid catalogue ID is required")
     genres = _catalog_list(payload.get("genres", []), 40)[:20]
-    categories = [x.lower() for x in _catalog_list(payload.get("categories", []), 40)[:20]
+    categories = [x.lower() for x in _catalog_list(payload.get("categories", []), 40)[:20]]
     alt_titles = _catalog_list(payload.get("alt_titles", []), 160)[:30]
     if title not in alt_titles:
         alt_titles.insert(0, title)
