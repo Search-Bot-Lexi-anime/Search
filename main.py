@@ -2440,14 +2440,15 @@ async def main():
                 catalog_count = await asyncio.to_thread(web_catalog_collection.count_documents, {})
                 pending_metadata = await asyncio.to_thread(
                     web_catalog_collection.count_documents,
-                    {"is_hub": False, "$or": [
+                    {"is_hub": {"$ne": True}, "$or": [
                         {"metadata_seeded": {"$ne": True}},
                         {"poster_url": {"$in": ["", None]}},
                         {"banner_url": {"$in": ["", None]}},
                         {"synopsis": {"$in": ["", None]}},
+                        {"synopsis": {"$regex": "available in the catalogue", "$options": "i"}},
                         {"year": {"$in": ["", None, 0]}},
-                        {"episodes": {"$in": ["", None]}},
-                        {"studio": {"$in": ["", None]}},
+                        {"episodes": {"$in": ["", None, "Full Series"]}},
+                        {"studio": {"$in": ["", None, "Lexi Archive"]}},
                         {"genres": {"$in": [[], None]}},
                     ]},
                 )
