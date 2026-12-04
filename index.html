@@ -1974,6 +1974,9 @@ body>.lx-detailcta .lx-save svg{display:block!important;width:23px!important;hei
   if(!id)return;
   const title=anime?.title||active?.title||button.dataset.title||button.closest('.lx-ongoing')?.querySelector('strong')?.textContent||document.getElementById('lxFeatureTitle')?.textContent||document.getElementById('pageTitle')?.textContent||'Anime';
   event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();
+  // This window-capture handler is the single owner; stop the older document-capture
+  // delegate from issuing a second request and aborting this invite generation.
+  event.stopPropagation();
   button.disabled=true;button.setAttribute('aria-busy','true');
   if(typeof window.openDirectChannel!=='function'){
    const detail=document.getElementById('timerErrorText');
@@ -2110,3 +2113,29 @@ body>.lx-detailcta .lx-save svg{display:block!important;width:23px!important;hei
 @media(max-width:360px){#lxSavedGrid{column-gap:8px!important;row-gap:12px!important}}
 </style>
 
+
+<style id="lexi-requested-search-detail-spacing-fix">
+/* Reserve a clean row for the detail back control so it never overlaps the artwork. */
+#animePageView .lx-detailhero{margin-top:50px!important}
+#animePageView .lx-detailhero .lx-close{top:-46px!important;left:16px!important}
+/* Slightly softer search-field corners, without changing the search layout. */
+#lxSearchInput{border-radius:12px!important}
+#searchInput{border-radius:12px!important}
+</style>
+<script id="lexi-search-clear-visibility-fix">
+(function(){
+ 'use strict';
+ function syncClear(){
+  const input=document.getElementById('lxSearchInput');
+  const clear=document.getElementById('lxSearchClear');
+  if(clear)clear.style.display=input&&input.value.trim()?'block':'none';
+  const mainInput=document.getElementById('searchInput');
+  const mainClear=document.getElementById('clearSearchBtn');
+  if(mainClear)mainClear.classList.toggle('hidden',!mainInput||!mainInput.value.trim());
+ }
+ document.addEventListener('DOMContentLoaded',syncClear,{once:true});
+ document.getElementById('lxSearchInput')?.addEventListener('input',syncClear);
+ document.getElementById('searchInput')?.addEventListener('input',syncClear);
+ syncClear();
+})();
+</script>
