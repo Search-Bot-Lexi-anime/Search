@@ -284,10 +284,10 @@ def web_create_channel_link():
         )
         expires_at = int(time.time()) + 60
         invite_payload = {"chat_id": chat_id, "name": f"Lexi_{anime_id[:15]}_S{season_no}"[:32], "expire_date": expires_at}
-        if chat_type == "private":
-            invite_payload["creates_join_request"] = True
-        else:
-            invite_payload["member_limit"] = 1
+        # Use a single-use invite for both public and private channels so
+        # Start Watching opens the channel directly instead of leaving users
+        # waiting in a join-request approval flow.
+        invite_payload["member_limit"] = 1
         invite = telegram_api_call("createChatInviteLink", invite_payload)
         invite_link = str(invite.get("invite_link") or "").strip()
         if not invite_link.startswith("https://t.me/"):
