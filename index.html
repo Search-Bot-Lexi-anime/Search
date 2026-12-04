@@ -2287,3 +2287,38 @@ body>.lx-detailcta .lx-save svg{display:block!important;width:23px!important;hei
  window.addEventListener('pageshow',verifyOwner);
 })();
 </script>
+
+<style id="lexi-owner-only-hardening-and-backdrop-top">
+#lxOwnerManagePanel,#lxManage,#ownerManageLink{display:none!important}
+#lxOwnerManagePanel[data-lx-owner-verified="true"]{display:block!important}
+#lxManage[data-lx-owner-verified="true"],#ownerManageLink[data-lx-owner-verified="true"]{display:block!important}
+#animePageView{padding-top:0!important;margin-top:0!important}
+#animePageView .lx-detailhero{margin-top:0!important;border-top:0!important;background:#000!important}
+#animePageView .lx-detailhero>img{display:block!important;width:100%!important;height:100%!important;object-fit:cover!important}
+#animePageView .lx-detailhero .lx-close{top:10px!important;left:16px!important}
+</style>
+<script id="lexi-owner-only-verified-ui-v2">
+(function(){
+ 'use strict';
+ const panel=document.getElementById('lxOwnerManagePanel');
+ const drawer=document.getElementById('lxManage');
+ const link=document.getElementById('ownerManageLink');
+ const hide=()=>[panel,drawer,link].forEach(el=>{if(el){el.removeAttribute('data-lx-owner-verified');el.style.setProperty('display','none','important');}});
+ async function check(){
+  hide();
+  const init=window.Telegram&&window.Telegram.WebApp&&window.Telegram.WebApp.initData;
+  if(!init)return;
+  try{
+   const r=await fetch('/api/admin/access',{headers:{'X-Telegram-Init-Data':init},cache:'no-store'});
+   if(!r.ok)return;
+   const d=await r.json();
+   if(d.is_owner!==true)return;
+   [panel,drawer,link].forEach(el=>{if(el){el.setAttribute('data-lx-owner-verified','true');el.style.removeProperty('display');}});
+  }catch(e){hide();console.warn('Owner access verification failed closed',e);}
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',check,{once:true});else check();
+ document.querySelectorAll('[data-lx-tab="profile"]').forEach(b=>b.addEventListener('click',check));
+ window.addEventListener('pageshow',check);
+ window.syncLexiOwnerTools=check;
+})();
+</script>
