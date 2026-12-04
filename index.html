@@ -816,12 +816,12 @@ header.glass-nav{display:none!important}
   if(bg){
    const banner=a.banner_url&&/\/media\/anime\/banner\//i.test(a.banner_url)&&!/\/manga\//i.test(a.banner_url)?a.banner_url:'';
    const poster=a.poster_url&&!/\/manga\//i.test(a.poster_url)?a.poster_url:'';
-   const url=poster||banner;
+   const url=banner||poster;
    bg.classList.toggle('poster-mode',!!poster);
    bg.style.backgroundImage=url?'url("'+String(url).replace(/["\\]/g,'')+'")':'linear-gradient(145deg,'+(a.theme_color||'#222')+',#08090d)';
    bg.style.backgroundPosition='center center';
    bg.style.backgroundRepeat='no-repeat';
-   bg.style.backgroundSize='contain';
+   bg.style.backgroundSize=banner?'cover':'contain';
    bg.style.backgroundColor='#050505';
    bg.style.backgroundPosition='center center';
    if(!url&&typeof enrichAnimeFromAniList==='function'){
@@ -829,7 +829,7 @@ header.glass-nav{display:none!important}
      if(lxFeatureItems[lxFeatureIndex]===a){
       const refreshedBanner=a.banner_url&&/\/media\/anime\/banner\//i.test(a.banner_url)?a.banner_url:'';
       const refreshed=refreshedBanner||a.poster_url||'';
-      if(refreshed){bg.classList.toggle('poster-mode',!refreshedBanner);bg.style.backgroundSize='contain';bg.style.backgroundColor='#050505';bg.style.backgroundPosition='center center';bg.style.backgroundImage='url("'+String(refreshed).replace(/["\\]/g,'')+'")';}
+      if(refreshed){bg.classList.toggle('poster-mode',!refreshedBanner);bg.style.backgroundSize=refreshedBanner?'cover':'contain';bg.style.backgroundColor='#050505';bg.style.backgroundPosition='center center';bg.style.backgroundImage='url("'+String(refreshed).replace(/["\\]/g,'')+'")';}
      }
     }).catch(error=>console.warn('[Lexi] Featured artwork enrichment failed:',a.title,error));
    }
@@ -1314,8 +1314,8 @@ body.lx-drawer-open{overflow:hidden!important;overscroll-behavior:none!important
  'use strict';
  const $=id=>document.getElementById(id), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const rating=a=>{const n=Number(a&&a.rating);return Number.isFinite(n)&&n>0?n.toFixed(1):'—'};
- const previousCard=card;
- card=function(a){return previousCard(a).replace('<img ','<span class="lx-rating">★ '+rating(a)+'</span><img ');};
+ // The shared card() renderer already includes the exact Home Page ★ rating badge.
+ // Reuse it unchanged on category, saved, related and catalogue cards.
  const previousRender=renderHomeCarousels;
  renderHomeCarousels=function(){
   previousRender();
@@ -1328,24 +1328,33 @@ body.lx-drawer-open{overflow:hidden!important;overscroll-behavior:none!important
    if(a&&!el.querySelector('.lx-rating'))el.insertAdjacentHTML('afterbegin','<span class="lx-rating">★ '+rating(a)+'</span>');
   });
  };
- const oldOpenCategory=openCategory;
  openCategory=function(){
-  oldOpenCategory();
-  document.querySelectorAll('#lxCategoryRows .lx-category-row').forEach(section=>{
-   const h=section.querySelector('h3');if(!h||h.querySelector('[data-open-category]'))return;
-   const n=h.textContent.trim().toLowerCase();
-   const key=n.includes('ongoing')?'ongoing':n.includes('trending')?'trending':n.includes('action')?'action':n.includes('isekai')?'isekai':n.includes('romance')?'romance':n.includes('fantasy')?'fantasy':n.includes('sport')?'sports':'catalog';
-   h.insertAdjacentHTML('beforeend','<button class="lx-seeall" type="button" aria-label="See all '+esc(n)+'" data-open-category="'+key+'">›</button>');
+  const page=$('lxCategoriesPage'),rows=$('lxCategoryRows');
+  if(!page||!rows)return;
+  $('lxTopbar').style.display='none';$('homeView').classList.add('hidden');
+  $('lxProfilePage').style.display='none';$('lxSavedPage').style.display='none';$('lxSearchPage').style.display='none';
+  $('lxCategoryCatalogPage').style.display='none';page.style.display='block';
+  $('animePageView').classList.add('hidden');$('lxBottom').style.display='grid';
+  const excluded=new Set(['trending','ongoing','trending anime','ongoing anime']);
+  const labels={'action':'Action','adventure':'Adventure','comedy':'Comedy','drama':'Drama','fantasy':'Fantasy','horror':'Horror','isekai':'Isekai','mystery':'Mystery','romance':'Romance','sci-fi':'Sci-Fi','slice-of-life':'Slice of Life','sports':'Sports','supernatural':'Supernatural','thriller':'Thriller'};
+  const entries=new Map();
+  ANIME_CATALOG.forEach(anime=>{
+   const categories=Array.isArray(anime.categories)?anime.categories:[];
+   categories.forEach(raw=>{
+    const key=String(raw??'').toLowerCase().trim().replace(/\\s+/g,' ');
+    if(!key||excluded.has(key))return;
+    if(!entries.has(key))entries.set(key,[]);
+    if(!entries.get(key).some(item=>String(item.anime_id)===String(anime.anime_id)))entries.get(key).push(anime);
+   });
   });
+  const groups=[...entries.entries()].filter(([,items])=>items.length).sort((a,b)=>(labels[a[0]]||a[0]).localeCompare(labels[b[0]]||b[0]));
+  rows.innerHTML=groups.map(([key,items])=>{
+   const name=labels[key]||key.split(/[-_ ]+/).map(word=>word.charAt(0).toUpperCase()+word.slice(1)).join(' ');
+   return '<section class="lx-category-row"><h3>'+esc(name)+' <span style="color:#888;font-size:12px;font-weight:500">('+items.length+')</span><button class="lx-seeall" type="button" aria-label="Open all '+esc(name)+' anime" data-open-category="'+esc(key)+'">›</button></h3><div class="lx-track">'+items.map(card).join('')+'</div></section>';
+  }).join('')||'<p style="color:#999">No catalogue categories are available.</p>';
+  bindPosterLoading(rows);window.scrollTo(0,0);
  };
- const oldCatalogue=lxOpenCategoryCatalogue;
- lxOpenCategoryCatalogue=function(key){
-  oldCatalogue(key);
-  $('lxCategoryCatalogGrid')?.querySelectorAll('.lx-card').forEach(el=>{
-   const a=ANIME_CATALOG.find(x=>String(x.anime_id)===String(el.dataset.anime));
-   if(a&&!el.querySelector('.lx-rating'))el.insertAdjacentHTML('afterbegin','<span class="lx-rating">★ '+rating(a)+'</span>');
-  });
- };
+ // lxOpenCategoryCatalogue uses the same shared card() renderer and rating badge.
  const hero=$('lxFeaturedHero');
  if(hero&&!$('lxFeatureSizeControl')){
   const label=document.createElement('label');label.id='lxFeatureSizeControl';label.innerHTML='Hero size <input type="range" min="65" max="90" step="1" aria-label="Featured hero height">';hero.appendChild(label);
@@ -1397,7 +1406,7 @@ body.lx-drawer-open{overflow:hidden!important;overscroll-behavior:none!important
 </style>
 
 <style id="lexi-hero-ratings-category-fix">
-#lxFeaturedHero .lx-feature-bg{background-size:contain!important;background-position:center center!important;background-repeat:no-repeat!important;background-color:#050505!important;transform:none!important}
+#lxFeaturedHero .lx-feature-bg{background-size:cover!important;background-position:center center!important;background-repeat:no-repeat!important;background-color:#050505!important;transform:none!important}
 #lxFeaturedHero .lx-feature-bg.poster-mode{background-size:contain!important}
 #lxFeaturedHero .lx-feature-manage{top:82px!important;right:14px!important;z-index:8!important}
 #carouselsContainer .lx-card-rating,#lxCategoriesPage .lx-card-rating,#lxCategoryCatalogPage .lx-card-rating,#lxSavedPage .lx-card-rating{position:absolute!important;top:7px!important;right:7px!important;z-index:4!important;padding:3px 6px!important;border-radius:5px!important;background:rgba(27,29,35,.94)!important;color:#f5c85b!important;font-size:10px!important;font-weight:800!important;line-height:1.2!important}
