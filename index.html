@@ -494,7 +494,7 @@ header.glass-nav{display:none!important}
 <div id="lxProfilePage" style="display:none" class="lx-page">
  <div style="display:flex;align-items:center;gap:18px"><img id="lxProfilePhoto" class="lx-profilepic" alt="Profile"><div><h2 id="lxProfileName" style="font-size:22px;font-weight:800"></h2><p id="lxProfileUsername" style="color:#999;font-size:13px"></p></div></div>
  <div class="lx-panel"><h3 style="font-weight:800;margin-bottom:12px">Account</h3><p id="lxProfileId" style="color:#999;font-size:12px"></p></div>
- <section id="lxOwnerManagePanel" class="lx-panel" style="display:none"><h3 style="font-weight:800;margin-bottom:12px">Catalogue Management</h3><p style="color:#999;font-size:12px;margin-bottom:12px">Manage the sections shown on the Home page and the anime catalogue.</p><div class="lx-owner-actions"><button type="button" data-lx-manage="ongoing">Manage Ongoing <span>›</span></button><button type="button" data-lx-manage="popular">Manage Most Popular <span>›</span></button><button type="button" data-lx-manage="new">Manage New Animes <span>›</span></button><button type="button" data-lx-manage="picks">Manage Top Picks For You <span>›</span></button><button type="button" data-lx-manage="hero">Manage Home Hero <span>›</span></button><button type="button" data-lx-manage="animes">Manage Animes <span>›</span></button></div></section>
+ <section id="lxOwnerManagePanel" class="lx-panel" style="display:none"><h3 style="font-weight:800;margin-bottom:12px">Catalogue Management</h3><div class="lx-owner-actions"><button type="button" data-lx-manage="ongoing">Manage Ongoing <span>›</span></button><button type="button" data-lx-manage="popular">Manage Most Popular <span>›</span></button><button type="button" data-lx-manage="new">Manage New Animes <span>›</span></button><button type="button" data-lx-manage="picks">Manage Top Picks For You <span>›</span></button><button type="button" data-lx-manage="hero">Manage Home Hero <span>›</span></button><button type="button" data-lx-manage="animes">Manage Animes <span>›</span></button></div></section>
 </div>
 <nav class="lx-bottom" id="lxBottom">
  <button data-lx-tab="home" class="active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg>Home</button>
@@ -1201,19 +1201,7 @@ body.lx-drawer-open{overflow:hidden!important;overscroll-behavior:none!important
   view.querySelectorAll('.lx-detailhero').forEach(n=>n.remove());
   document.querySelectorAll('.lx-detailcta').forEach(n=>n.remove());
   view.querySelectorAll('p').forEach(p=>{if(p.textContent.trim()==='Select Start Watching to open the official Telegram channel.')p.remove();});
-  const heroHost=view.firstElementChild;
-  if(heroHost){
-   const detailHero=document.createElement('div');
-   detailHero.className='lx-detailhero';
-   const artwork=image(anime)||poster(anime);
-   detailHero.innerHTML='<button type="button" class="lx-close" aria-label="Back" title="Back">‹</button><img src="'+esc(artwork)+'" alt="'+esc(anime.title||'Anime artwork')+'">';
-   const backButton=detailHero.querySelector('.lx-close');
-   backButton.addEventListener('click',()=>window.goBackToBrowse());
-   const heroImage=detailHero.querySelector('img');
-   heroImage.addEventListener('error',()=>{if(anime.poster_url&&heroImage.src!==anime.poster_url){heroImage.src=anime.poster_url;}else{heroImage.remove();}},{once:true});
-   heroHost.insertBefore(detailHero,heroHost.firstChild);
-  }
-  $('pageBackdrop').style.backgroundImage='none';
+  $('pageBackdrop').style.backgroundImage=image(anime)?'url("'+image(anime).replace(/["\\]/g,'')+'")':'none';
   $('pageBackdrop').style.backgroundSize='cover';$('pageBackdrop').style.backgroundPosition='center 22%';
   $('pagePosterBox').innerHTML=image(anime)?'<img src="'+esc(image(anime))+'" alt="'+esc(anime.title)+'">':'<div style="height:100%;display:grid;place-items:center;color:#aaa">Artwork unavailable</div>';
   $('pageTitle').textContent=anime.title||'Anime';
@@ -1233,7 +1221,8 @@ body.lx-drawer-open{overflow:hidden!important;overscroll-behavior:none!important
   const primaryGenres=(anime.genres||[]).map(g=>String(g).trim().toLowerCase()).filter(Boolean);
   const related=primaryGenres.length?all().filter(a=>String(a.anime_id)!==String(anime.anime_id)&&(a.genres||[]).some(g=>primaryGenres.includes(String(g).trim().toLowerCase()))).slice(0,12):[];
   $('relatedGrid').innerHTML=related.map(card).join('');
-  const back=view.querySelector('.lx-detailhero .lx-close');
+  const hero=view.querySelector('.relative.w-full.min-h-\\[420px\\]');
+  const back=hero?.querySelector('button');
   if(back){back.style.display='inline-flex';back.classList.add('lx-close');back.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>';back.style.display='grid';back.style.placeItems='center';back.style.alignContent='center';back.style.justifyContent='center';back.style.width='42px';back.style.height='42px';back.style.padding='0';back.style.margin='0';back.style.lineHeight='0';back.setAttribute('aria-label','Back');back.title='Back';back.onclick=()=>window.goBackToBrowse();}
   const cta=document.createElement('div');cta.className='lx-detailcta';
   cta.innerHTML='<button type="button" id="lxStartWatching" data-anime="'+esc(anime.anime_id)+'" aria-label="Start Watching"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg><span>Start Watching</span></button><button type="button" class="lx-save" id="lxSaveAnime" aria-label="Save anime"><svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h12v18l-6-4-6 4z"/></svg></button>';
@@ -2430,11 +2419,6 @@ body>.lx-detailcta .lx-save svg{display:block!important;width:23px!important;hei
 
 
 <style id="lexi-detail-artwork-and-owner-visibility-final-20261204">
-#animePageView .lx-detailhero{display:block!important;position:relative!important;isolation:isolate!important;height:54vh!important;min-height:390px!important;max-height:600px!important;margin-top:54px!important;overflow:hidden!important;background:#000!important}
-#animePageView .lx-detailhero>img{display:block!important;position:absolute!important;top:-54px!important;left:0!important;width:100%!important;height:calc(100% + 54px)!important;object-fit:cover!important;object-position:center 18%!important}
-#animePageView .lx-detailhero:after{content:""!important;position:absolute!important;inset:0!important;z-index:1!important;pointer-events:none!important;background:linear-gradient(to bottom,rgba(0,0,0,.22) 0%,rgba(0,0,0,.08) 35%,rgba(0,0,0,.38) 72%,#000 100%)!important}
-#animePageView .lx-detailhero .lx-close{position:absolute!important;top:-48px!important;left:16px!important;z-index:3!important;width:42px!important;height:42px!important;padding:0!important;margin:0!important;display:grid!important;place-items:center!important;border:1px solid rgba(255,255,255,.2)!important;border-radius:50%!important;background:rgba(0,0,0,.55)!important;color:#fff!important}
-#animePageView #pageBackdrop{display:none!important}
 #lxOwnerManagePanel,#lxManage,#ownerManageLink{display:none!important;visibility:hidden!important}
 #lxOwnerManagePanel[data-lx-owner-verified="true"],#lxManage[data-lx-owner-verified="true"],#ownerManageLink[data-lx-owner-verified="true"]{display:block!important;visibility:visible!important}
 </style>
