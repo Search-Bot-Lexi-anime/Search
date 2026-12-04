@@ -1224,7 +1224,7 @@ body.lx-drawer-open{overflow:hidden!important;overscroll-behavior:none!important
    const media=x.url?'<button type="button" class="block w-full" data-gallery-url="'+esc(x.url)+'"><img src="'+esc(x.url)+'" alt="'+caption+'" style="width:100%;aspect-ratio:9/16;object-fit:cover"></button>':'';
    return '<article class="shrink-0 w-40 rounded-xl overflow-hidden bg-surface border border-white/10">'+media+'<div style="padding:8px;font-size:12px;font-weight:700">'+caption+'</div>'+(body?'<p style="padding:0 8px 10px;font-size:11px;color:#aaa;white-space:normal">'+body+'</p>':'')+'</article>';
   }).join('');
-  const customDetails=Array.isArray(anime.details)?anime.details.filter(x=>x&&x.label&&x.value):[];
+  const customDetails=[...(Array.isArray(anime.details)?anime.details.filter(x=>x&&x.label&&x.value):[]),...([['Format',anime.format],['Duration',anime.duration],['Age Rating',anime.age_rating],['Trailer',anime.trailer_url]].filter(([,value])=>value).map(([label,value])=>({label,value})))];
   $('pageCustomDetails').innerHTML=customDetails.length?'<section class="glass-panel rounded-2xl p-6 space-y-3"><h2 class="font-display font-bold text-lg text-white">Additional Details</h2><dl class="grid grid-cols-1 sm:grid-cols-2 gap-3">'+customDetails.map(x=>'<div class="border-b border-white/10 pb-2"><dt class="text-xs text-gray-400">'+esc(x.label)+'</dt><dd class="text-sm font-semibold text-white">'+esc(x.value)+'</dd></div>').join('')+'</dl></section>':'';
   const primaryGenres=(anime.genres||[]).map(g=>String(g).trim().toLowerCase()).filter(Boolean);
   const related=primaryGenres.length?all().filter(a=>String(a.anime_id)!==String(anime.anime_id)&&(a.genres||[]).some(g=>primaryGenres.includes(String(g).trim().toLowerCase()))).slice(0,12):[];
