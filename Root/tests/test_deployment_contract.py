@@ -47,6 +47,9 @@ class DeploymentContractTests(unittest.TestCase):
     def test_owner_interaction_state_is_mongo_backed(self):
         self.assertIn('MongoStateMap(bot_state_collection, "pending")', SOURCE)
         self.assertIn('MongoStateMap(bot_state_collection, "pending_broadcast")', SOURCE)
+        self.assertIn("pending.refresh()", SOURCE)
+        self.assertIn("pending_broadcast.refresh()", SOURCE)
+        self.assertIn("owner_ui_state.refresh()", SOURCE)
 
 
 if __name__ == "__main__":
