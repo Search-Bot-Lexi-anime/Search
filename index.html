@@ -827,9 +827,9 @@ header.glass-nav{display:none!important}
    if(!banner&&typeof enrichAnimeFromAniList==='function'){
     Promise.resolve(enrichAnimeFromAniList(a)).then(()=>{
      if(lxFeatureItems[lxFeatureIndex]===a){
-      const refreshedBanner=a.banner_url&&/\\/media\\/anime\\/banner\\//i.test(a.banner_url)&&!/\\/manga\\//i.test(a.banner_url)?a.banner_url:'';
+      const refreshedBanner=a.banner_url&&/\/media\/anime\/banner\//i.test(a.banner_url)?a.banner_url:'';
       const refreshed=refreshedBanner||a.poster_url||'';
-      if(refreshed){bg.classList.toggle('poster-mode',!refreshedBanner);bg.style.backgroundSize=refreshedBanner?'cover':'contain';bg.style.backgroundColor='#050505';bg.style.backgroundPosition='center center';bg.style.backgroundImage='url("'+String(refreshed).replace(/["\\\\]/g,'')+'")';}
+      if(refreshed){bg.classList.toggle('poster-mode',!refreshedBanner);bg.style.backgroundSize=refreshedBanner?'cover':'contain';bg.style.backgroundColor='#050505';bg.style.backgroundPosition='center center';bg.style.backgroundImage='url("'+String(refreshed).replace(/["\\]/g,'')+'")';}
      }
     }).catch(error=>console.warn('[Lexi] Featured artwork enrichment failed:',a.title,error));
    }
