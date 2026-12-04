@@ -2566,7 +2566,9 @@ async def revoke_web_invite_on_join_request(event):
         invite_link = getattr(invite, "invite_link", None) if invite else None
         if not invite_link:
             return
-        record = await asyncio.to_thread(web_active_links_collection.find_one, {"invite_link": invite_link})
+        record = await asyncio.to_thread(web_invite_cleanup_collection.find_one, {"_id": invite_link})
+        if not record:
+            record = await asyncio.to_thread(web_active_links_collection.find_one, {"invite_link": invite_link})
         if not record:
             return
         await bot.revoke_chat_invite_link(chat_id=event.chat.id, invite_link=invite_link)
@@ -2590,8 +2592,14 @@ async def revoke_expired_web_invites_loop():
                     await asyncio.to_thread(web_active_links_collection.delete_one, {"invite_link": record["invite_link"]})
                     await asyncio.to_thread(web_invite_cleanup_collection.delete_one, {"_id": record["invite_link"]})
                     log.info("Revoked expired Lexi Anime invite chat=%s", record["chat_id"])
-                except Exception:
-                    log.exception("Expired invite revoke failed; retrying in next sweep")
+                except Exception as exc:
+                    message = str(exc).lower()
+                    if any(token in message for token in ("invite_hash_expired", "invite_link_invalid", "invite link is expired", "invite link is invalid")):
+                        await asyncio.to_thread(web_active_links_collection.delete_one, {"invite_link": record["invite_link"]})
+                        await asyncio.to_thread(web_invite_cleanup_collection.delete_one, {"_id": record["invite_link"]})
+                        log.info("Expired Telegram invite was already invalid; cleanup record cleared")
+                    else:
+                        log.exception("Expired invite revoke failed; retrying in next sweep")
         except Exception:
             log.exception("Expired invite sweep failed")
         await asyncio.sleep(5)
@@ -2606,10 +2614,12 @@ async def revoke_web_invite_on_join(event):
         invite_link = getattr(invite, "invite_link", None) if invite else None
         if not invite_link:
             return
-        record = await asyncio.to_thread(
-            web_active_links_collection.find_one,
-            {"invite_link": invite_link},
-        )
+        record = await asyncio.to_thread(web_invite_cleanup_collection.find_one, {"_id": invite_link})
+        if not record:
+            record = await asyncio.to_thread(
+                web_active_links_collection.find_one,
+                {"invite_link": invite_link},
+            )
         if not record:
             return
         await bot.revoke_chat_invite_link(
