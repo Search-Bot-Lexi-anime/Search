@@ -68,6 +68,13 @@
 .lx-browse-topbar{height:62px;position:sticky;top:0;z-index:95;background:#050505;display:flex;align-items:center;justify-content:space-between;padding:0 18px;border-bottom:1px solid #171717;margin:0 -14px 16px}
 .lx-browse-label{font-size:16px;font-weight:800;color:#fff;letter-spacing:.01em}
 #lxCategoriesPage,#lxCategoryCatalogPage{scroll-padding-top:62px}
+
+<style id="lexi-home-browse-search-alignment">
+/* Keep both search controls on the same viewport-right alignment. */
+#lxTopbar{padding-right:18px!important}
+.lx-browse-topbar{padding-right:18px!important;padding-left:32px!important}
+#lxTopbar #lxSearchOpen,#lxCategoriesPage #lxBrowseSearch,#lxCategoryCatalogPage #lxBrowseSearchCatalog{margin-right:0!important;transform:none!important}
+</style>
 </style>
 </head> <body class="min-h-screen selection:bg-crunchy selection:text-white">
 
