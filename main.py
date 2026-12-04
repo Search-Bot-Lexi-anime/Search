@@ -89,8 +89,7 @@ def web_home():
 
 @health_app.get("/manage")
 def web_manage_page():
-    if not verify_catalog_admin():
-        return jsonify({"error": "Owner authentication required"}), 403
+    # Serve the static owner workspace; every data API still validates signed Telegram initData.
     return send_from_directory(os.path.dirname(os.path.abspath(__file__)), "admin.html")
 
 def verify_catalog_admin() -> bool:
@@ -114,41 +113,91 @@ def verify_catalog_admin() -> bool:
     except Exception:
         return False
 
-def admin_catalog_payload(payload: dict) -> dict:
+def _catalog_list(value, limit=80):
+    items = value if isinstance(value, list) else (value.split(",") if isinstance(value, str) else [])
+    return list(dict.fromkeys(str(item).strip()[:limit] for item in items if str(item).strip()))
+
+
+def admin_catalog_payload(payload: dict, existing: dict | None = None) -> dict:
     title = str(payload.get("title", "")).strip()[:160]
     if not title:
-        raise ValueError("Anime title is required")
+        raise ValueError("Catalogue title is required")
     anime_id = re.sub(r"[^a-z0-9]+", "-", str(payload.get("anime_id") or title).lower()).strip("-")[:100]
-    channel_id = int(payload.get("channel_id"))
-    if not anime_id or not channel_id:
-        raise ValueError("A valid channel ID is required")
-    genres = [x.strip()[:40] for x in str(payload.get("genres", "")).split(",") if x.strip()]
-    categories = [x.strip().lower()[:40] for x in str(payload.get("categories", "")).split(",") if x.strip()]
-    trending = bool(payload.get("is_trending"))
+    if not anime_id:
+        raise ValueError("A valid catalogue ID is required")
+    genres = _catalog_list(payload.get("genres", []), 40)[:20]
+    categories = [x.lower() for x in _catalog_list(payload.get("categories", []), 40)[:20]
+    alt_titles = _catalog_list(payload.get("alt_titles", []), 160)[:30]
+    if title not in alt_titles:
+        alt_titles.insert(0, title)
+    gallery_input = payload.get("gallery", payload.get("gallery_urls", []))
+    if isinstance(gallery_input, str):
+        try: gallery_input = json.loads(gallery_input)
+        except Exception: gallery_input = gallery_input.splitlines()
+    gallery = []
+    for item in gallery_input if isinstance(gallery_input, list) else []:
+        if isinstance(item, str): item = {"url": item}
+        if not isinstance(item, dict): continue
+        url = str(item.get("url") or item.get("image_url") or "").strip()
+        label = str(item.get("label") or item.get("title") or "Artwork").strip()[:120]
+        text_value = str(item.get("text") or item.get("description") or "").strip()[:1200]
+        if url and not url.startswith(("https://", "http://")): raise ValueError("Gallery image URLs must use http(s)")
+        if url or text_value: gallery.append({"url": url, "label": label, "text": text_value})
+    details_input = payload.get("details", [])
+    if isinstance(details_input, str):
+        try: details_input = json.loads(details_input)
+        except Exception: details_input = []
+    details = [{"label": str(x.get("label") or x.get("key") or "").strip()[:80],
+                "value": str(x.get("value") or "").strip()[:500]}
+               for x in details_input[:40] if isinstance(x, dict) and str(x.get("label") or x.get("key") or "").strip() and str(x.get("value") or "").strip()] if isinstance(details_input, list) else []
+    seasons_input = payload.get("seasons", [])
+    if isinstance(seasons_input, str):
+        try: seasons_input = json.loads(seasons_input) if seasons_input.strip() else []
+        except Exception as exc: raise ValueError("Seasons must be valid JSON") from exc
+    if isinstance(seasons_input, list) and seasons_input:
+        seasons = []
+        for n, season in enumerate(seasons_input[:30], 1):
+            if not isinstance(season, dict): continue
+            try:
+                number = int(season.get("season_no") or n)
+                channel = int(season.get("telegram_channel_id") or season.get("channel_id") or 0)
+            except (TypeError, ValueError): raise ValueError("Season numbers and Telegram channel IDs must be numeric")
+            if number < 1: raise ValueError("Season number must be positive")
+            seasons.append({"season_no": number, "label": str(season.get("label") or f"Season {number}")[:80],
+                            **({"telegram_channel_id": channel} if channel else {})})
+    elif existing and existing.get("seasons"): seasons = existing["seasons"]
+    else: seasons = []
+    channel_raw = payload.get("channel_id")
+    if str(channel_raw or "").strip():
+        try: channel = int(channel_raw)
+        except (TypeError, ValueError): raise ValueError("Telegram channel ID must be numeric")
+        season_one = next((x for x in seasons if int(x.get("season_no", 0)) == 1), None)
+        if season_one: season_one["telegram_channel_id"] = channel
+        else: seasons.insert(0, {"season_no": 1, "label": "Season 1", "telegram_channel_id": channel})
     ongoing = bool(payload.get("is_ongoing"))
-    poster = str(payload.get("poster_url", "")).strip()
-    banner = str(payload.get("banner_url", "")).strip()
-    gallery_urls = payload.get("gallery_urls", [])
-    if isinstance(gallery_urls, str):
-        gallery_urls = gallery_urls.splitlines()
-    gallery = [{"url": str(url).strip(), "label": f"Gallery {i + 1}"}
-               for i, url in enumerate(gallery_urls) if str(url).strip()][:20]
-    if ongoing and "ongoing" not in categories:
-        categories.append("ongoing")
+    if ongoing and "ongoing" not in categories: categories.append("ongoing")
+    status = str(payload.get("status") or (existing or {}).get("status") or "FINISHED")[:40]
+    if ongoing: status = "RELEASING"
+    def clean_url(key):
+        value = str(payload.get(key, (existing or {}).get(key, "")) or "").strip()
+        if value and not value.startswith(("https://", "http://")): raise ValueError(f"{key} must be an http(s) URL")
+        return value
+    try:
+        rating = float(payload.get("rating") if payload.get("rating") not in (None, "") else (existing or {}).get("rating") or 0)
+        year = int(payload.get("year") if payload.get("year") not in (None, "") else (existing or {}).get("year") or 0)
+    except (TypeError, ValueError): raise ValueError("Rating and release year must be valid numbers")
     return {
-        "anime_id": anime_id, "title": title, "alt_titles": [title], "is_hub": False,
-        "poster_url": poster, "banner_url": banner, "gallery": gallery,
-        "rating": float(payload.get("rating") or 0), "year": int(payload.get("year") or 0),
-        "audio": str(payload.get("audio") or "Hindi Dub")[:80],
-        "episodes": str(payload.get("episodes") or "Full Series")[:80],
-        "studio": str(payload.get("studio") or "")[:120],
-        "status": "RELEASING" if ongoing else str(payload.get("status") or "FINISHED")[:40],
-        "is_ongoing": ongoing, "is_trending": trending,
-        "genres": genres[:12], "categories": categories[:12],
-        "synopsis": str(payload.get("synopsis") or "")[:3000],
-        "seasons": [{"season_no": 1, "label": str(payload.get("season_label") or "Season 1")[:80],
-                     "telegram_channel_id": channel_id}],
-        "metadata_seeded": True, "updated_at": datetime.now(timezone.utc),
+        "anime_id": anime_id, "title": title, "alt_titles": alt_titles, "is_hub": False,
+        "poster_url": clean_url("poster_url"), "banner_url": clean_url("banner_url"),
+        "gallery": gallery[:60], "details": details,
+        "rating": max(0, min(10, rating)), "year": year,
+        "audio": str(payload.get("audio") or "Hindi Dub")[:80], "episodes": str(payload.get("episodes") or "")[:80],
+        "studio": str(payload.get("studio") or "")[:120], "status": status,
+        "format": str(payload.get("format") or "")[:60], "duration": str(payload.get("duration") or "")[:80],
+        "age_rating": str(payload.get("age_rating") or "")[:40], "theme_color": str(payload.get("theme_color") or "")[:20],
+        "trailer_url": clean_url("trailer_url"), "is_ongoing": ongoing, "is_trending": bool(payload.get("is_trending")),
+        "genres": genres, "categories": categories, "synopsis": str(payload.get("synopsis") or "")[:5000],
+        "seasons": seasons, "metadata_seeded": True, "updated_at": datetime.now(timezone.utc),
     }
 
 @health_app.get("/api/admin/access")
@@ -251,11 +300,7 @@ def admin_catalog_selections_update():
 def admin_catalog_list():
     if not verify_catalog_admin():
         return jsonify({"error": "Owner authentication required"}), 403
-    rows = list(web_catalog_collection.find({}, {"_id": 0, "seasons.telegram_channel_id": 1,
-        "anime_id": 1, "title": 1, "is_hub": 1, "poster_url": 1, "banner_url": 1,
-        "gallery": 1, "rating": 1, "year": 1, "audio": 1, "episodes": 1, "studio": 1,
-        "status": 1, "is_ongoing": 1, "is_trending": 1, "genres": 1, "categories": 1,
-        "synopsis": 1, "seasons.season_no": 1, "seasons.label": 1}).sort("title", 1).limit(1000))
+    rows = list(web_catalog_collection.find({"is_hub": {"$ne": True}}, {"_id": 0}).sort("title", 1).limit(1000))
     return jsonify(rows)
 
 @health_app.post("/api/admin/catalog")
@@ -276,7 +321,10 @@ def admin_catalog_update(anime_id):
     if not verify_catalog_admin():
         return jsonify({"error": "Owner authentication required"}), 403
     try:
-        doc = admin_catalog_payload(request.get_json(silent=True) or {})
+        existing = web_catalog_collection.find_one({"anime_id": anime_id})
+        if not existing or existing.get("is_hub") is True:
+            return jsonify({"error": "Catalogue not found"}), 404
+        doc = admin_catalog_payload(request.get_json(silent=True) or {}, existing)
         doc["anime_id"] = anime_id
         result = web_catalog_collection.update_one({"anime_id": anime_id}, {"$set": doc})
         if not result.matched_count:
