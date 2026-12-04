@@ -256,6 +256,7 @@ def web_get_animes():
 def web_create_channel_link():
     payload = request.get_json(silent=True) or {}
     anime_id = str(payload.get("anime_id") or "").strip()
+    log.info("Mini App invite request received: anime_id=%s", anime_id or "<missing>")
     try:
         season_no = int(payload.get("season_no", 1))
     except (TypeError, ValueError):
@@ -265,9 +266,11 @@ def web_create_channel_link():
 
     anime = web_catalog_collection.find_one({"anime_id": anime_id})
     if not anime:
+        log.warning("Mini App invite rejected: anime_id=%s reason=not_found", anime_id)
         return jsonify({"error": "Anime not found"}), 404
     season = next((item for item in anime.get("seasons", []) if int(item.get("season_no", 0)) == season_no), None)
     if not season or not season.get("telegram_channel_id"):
+        log.warning("Mini App invite rejected: anime_id=%s season_no=%s reason=channel_not_configured", anime_id, season_no)
         return jsonify({"error": "Channel is not configured for this anime"}), 404
 
     client_ip = request.headers.get("X-Forwarded-For", request.remote_addr or "unknown").split(",")[0].strip()
@@ -275,6 +278,7 @@ def web_create_channel_link():
     with web_invite_rate_lock:
         last_hit = web_invite_rate_limit.get(client_ip, 0)
         if now - last_hit < 1:
+            log.warning("Mini App invite rate limited: anime_id=%s", anime_id)
             return jsonify({"error": "Please wait a moment before requesting another link.", "detail": "Wait 1 second, then tap Start Watching again."}), 429
         web_invite_rate_limit[client_ip] = now
     chat_id = int(season["telegram_channel_id"])
@@ -308,6 +312,7 @@ def web_create_channel_link():
         timer = threading.Timer(max(0, expires_at - time.time()), revoke_web_invite, args=(chat_id, invite_link))
         timer.daemon = True
         timer.start()
+        log.info("Mini App invite generated: anime_id=%s season_no=%s", anime_id, season_no)
         return jsonify({"invite_link": invite_link, "expires_in": 60})
     except Exception as exc:
         log.exception("Could not create Lexi Anime invite link for %s", anime_id)
