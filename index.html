@@ -26,7 +26,7 @@
  margin-left:-50vw!important;margin-right:-50vw!important;padding:0!important;overflow:visible!important;
 }
 #carouselsContainer .lx-row{
- width:100%!important;max-width:none!important;margin:20px 0 26px!important;padding:0!important;overflow:visible!important;
+ width:100%!important;max-width:none!important;margin:12px 0 18px!important;padding:0!important;overflow:visible!important;
 }
 #carouselsContainer .lx-rowhead{padding:0 14px!important;box-sizing:border-box}
 #carouselsContainer .lx-track{
@@ -54,7 +54,7 @@
 /* Keep category rails aligned to the page edges without a dead strip on the right. */
 #lxCategoriesPage{box-sizing:border-box!important;padding-left:14px!important;padding-right:14px!important}
 #lxCategoryRows{width:100%!important;max-width:100%!important;box-sizing:border-box!important}
-.lx-category-row{width:100%!important;max-width:100%!important;box-sizing:border-box!important;margin:16px 0 24px!important}
+.lx-category-row{width:100%!important;max-width:100%!important;box-sizing:border-box!important;margin:10px 0 16px!important}
 .lx-category-row h3{display:flex!important;align-items:center!important;gap:8px!important;margin:0 0 11px!important;padding:0!important}
 .lx-category-row h3 .lx-seeall{margin-left:auto!important;flex:0 0 auto!important}
 .lx-category-row .lx-track{width:100%!important;max-width:100%!important;box-sizing:border-box!important;padding:0 0 8px!important;gap:12px!important;overscroll-behavior-x:contain}
@@ -68,13 +68,12 @@
 .lx-browse-topbar{height:62px;position:sticky;top:0;z-index:95;background:#050505;display:flex;align-items:center;justify-content:space-between;padding:0 18px;border-bottom:1px solid #171717;margin:0 -14px 16px}
 .lx-browse-label{font-size:16px;font-weight:800;color:#fff;letter-spacing:.01em}
 #lxCategoriesPage,#lxCategoryCatalogPage{scroll-padding-top:62px}
-
+</style>
 <style id="lexi-home-browse-search-alignment">
 /* Keep both search controls on the same viewport-right alignment. */
 #lxTopbar{padding-right:18px!important}
 .lx-browse-topbar{padding-right:18px!important;padding-left:32px!important}
 #lxTopbar #lxSearchOpen,#lxCategoriesPage #lxBrowseSearch,#lxCategoryCatalogPage #lxBrowseSearchCatalog{margin-right:0!important;transform:none!important}
-</style>
 </style>
 <style id="lexi-search-header-and-link-loading-fix">
 /* Use the Browse search control's exact button and icon geometry on Home. */
@@ -88,6 +87,8 @@
 .lx-browse-topbar{position:sticky!important;top:0!important;z-index:190!important}
 #timerModal{background:rgba(0,0,0,.48)!important;backdrop-filter:blur(10px)!important;-webkit-backdrop-filter:blur(10px)!important}
 #timerModal>.glass-panel{background:#17181f!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+#timerModal{z-index:250!important}
+#timerModal>.glass-panel{max-width:320px!important;box-shadow:0 18px 60px rgba(0,0,0,.55)!important}
 </style>
 </head> <body class="min-h-screen selection:bg-crunchy selection:text-white">
 
@@ -428,7 +429,7 @@ header.glass-nav{display:none!important}
 .lx-drawer{height:100%;width:min(84vw,340px);background:#111218;padding:24px 18px;overflow:auto}
 .lx-drawer button,.lx-menuitem{display:flex;width:100%;align-items:center;gap:13px;padding:14px 10px;color:#eee;background:none;border:0;border-bottom:1px solid #25252b;text-align:left}
 .lx-search{position:sticky;top:0;z-index:50;background:#101116;padding:10px 16px;display:flex;gap:10px;align-items:center}
-.lx-search input{width:100%;background:#292a30;border:0;border-radius:5px;padding:13px;color:#fff;outline:none}
+.lx-search input{width:100%;background:#292a30;border:0;border-radius:5px;padding:11.7px 13px 12.35px;color:#fff;outline:none}
 .lx-searchresults{padding:14px 16px}
 .lx-result{display:flex;gap:13px;padding:10px 0;border-bottom:1px solid #25252b;cursor:pointer}
 .lx-result img{width:92px;height:138px;object-fit:cover;border-radius:4px}
@@ -851,7 +852,7 @@ header.glass-nav{display:none!important}
  function lxRenderRow(title,items,key,ongoing){
   if(!items.length)return '';
   return '<section class="lx-row"><h2 class="lx-rowhead"><span>'+esc(title)+'</span><button class="lx-seeall" type="button" aria-label="Open all '+esc(title)+'" data-open-category="'+esc(key)+'">→</button></h2><div class="lx-track" id="lx-row-'+esc(key)+'">'+items.map(a=>ongoing
-   ?'<article class="lx-ongoing" data-anime="'+esc(a.anime_id)+'"><img data-lx-poster="'+esc(a.anime_id)+'" loading="lazy" src="'+esc(imageUrl(a))+'" alt="'+esc(a.title)+'"><div class="lx-ongoing-info"><strong>'+esc(a.title)+'</strong><span>'+esc(a.episodes||'Hindi Dub')+'</span><button class="lx-watchmini" type="button" data-anime="'+esc(a.anime_id)+'">Start Watching</button></div></article>'
+   ?'<article class="lx-ongoing" data-anime="'+esc(a.anime_id)+'"><img data-lx-poster="'+esc(a.anime_id)+'" loading="lazy" src="'+esc(imageUrl(a))+'" alt="'+esc(a.title)+'"><div class="lx-ongoing-info"><strong>'+esc(a.title)+'</strong><span>'+esc(a.episodes||'Hindi Dub')+'</span><button class="lx-watchmini" type="button" data-anime="'+esc(a.anime_id)+'" data-watch="'+esc(a.anime_id)+'">Start Watching</button></div></article>'
    :card(a)).join('')+'</div></section>';
  }
  renderHomeCarousels=function(){
