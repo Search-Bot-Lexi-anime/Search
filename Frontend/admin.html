@@ -83,10 +83,12 @@ input,textarea,select{width:100%;background:#0b0f17;border:1px solid #30394c;bor
  const list=document.getElementById('catalogue'), search=document.getElementById('search');
  let rows=[], editing=null;
  tg?.ready(); tg?.expand();
+ const API_BASE_URL='https://search-search23.vercel.app';
  const headers={'Content-Type':'application/json','X-Telegram-Init-Data':initData};
+ const apiUrl=path=>new URL(path,API_BASE_URL).toString();
  function status(msg,type=''){statusEl.textContent=msg;statusEl.className='status '+type}
  function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
- async function api(path,opts={}){const res=await fetch(path,{...opts,headers:{...headers,...opts.headers}});const data=await res.json().catch(()=>({}));if(!res.ok)throw new Error(data.error||'Request failed');return data}
+ async function api(path,opts={}){const res=await fetch(apiUrl(path),{...opts,credentials:'omit',headers:{...headers,...opts.headers}});const data=await res.json().catch(()=>({}));if(!res.ok)throw new Error(data.error||'Request failed');return data}
  async function load(){if(!initData){status('Open this page using the bot’s Index menu button. Telegram owner authentication is required.','error');list.innerHTML='<div class="empty">Secure Telegram Mini App session not found.</div>';return}
   try{rows=await api('/api/admin/catalog');render();status('Secure owner session verified. Catalogue is ready.','ok')}
   catch(e){status(e.message,'error');list.innerHTML='<div class="empty">Could not load catalogue.</div>'}}
