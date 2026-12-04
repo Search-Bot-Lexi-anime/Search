@@ -38,6 +38,8 @@ FRONTEND_URL = (os.getenv("FRONTEND_URL") or os.getenv("WEB_APP_URL") or "https:
 WEB_APP_URL = (os.getenv("WEB_APP_URL") or FRONTEND_URL).strip().rstrip("/")
 WEBHOOK_SECRET = (os.getenv("WEBHOOK_SECRET") or "").strip()
 CRON_SECRET = (os.getenv("CRON_SECRET") or "").strip()
+WEBHOOK_URL = (os.getenv("WEBHOOK_URL") or "https://search-search23.vercel.app/telegram/webhook").strip()
+_webhook_ready = False
 DATA_CHANNEL_RAW = os.getenv("DATA_CHANNEL")
 def load_owner_ids() -> set[str]:
     owner_ids: set[str] = set()
@@ -392,6 +394,24 @@ def ensure_serverless_database():
         if _db_ready:
             return None
         try:
+            # Serverless functions do not run the old polling loop. Register the
+            # Telegram webhook automatically on the first backend request.
+            global _webhook_ready
+            if WEBHOOK_SECRET and re.fullmatch(r"[A-Za-z0-9_-]{1,256}", WEBHOOK_SECRET):
+                with webhook_lock:
+                    if not _webhook_ready:
+                        current_webhook = telegram_api_call("getWebhookInfo", {})
+                        if current_webhook.get("url") != WEBHOOK_URL:
+                            telegram_api_call("setWebhook", {
+                                "url": WEBHOOK_URL,
+                                "secret_token": WEBHOOK_SECRET,
+                                "allowed_updates": dp.resolve_used_update_types(),
+                                "drop_pending_updates": False,
+                            })
+                        _webhook_ready = True
+                        runtime_state["telegram"] = "webhook configured"
+            else:
+                log.error("WEBHOOK_SECRET is missing or invalid; Telegram webhook cannot be registered")
             mongo.admin.command("ping")
             migrate_legacy_users()
             anime_collection.create_index([("id", 1)], name="anime_id_idx")
