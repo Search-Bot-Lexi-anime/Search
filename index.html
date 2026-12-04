@@ -1218,7 +1218,8 @@ body.lx-drawer-open{overflow:hidden!important;overscroll-behavior:none!important
   if(anime.poster_url&&!gallery.some(x=>x.url===anime.poster_url))gallery.push({url:anime.poster_url,label:'Official Poster'});
   $('pageGallerySection').classList.toggle('hidden',!gallery.length);
   $('pageGalleryStrip').innerHTML=gallery.map(x=>'<button type="button" class="shrink-0 rounded-xl overflow-hidden bg-surface border border-white/10" data-gallery-url="'+esc(x.url)+'" '+(x.trailerId?'data-trailer-id="'+esc(x.trailerId)+'" data-trailer-site="youtube"':'')+'><img src="'+esc(x.url)+'" alt="'+esc(x.label||'Anime artwork')+'" style="width:100%;aspect-ratio:9/16;object-fit:cover"><span style="display:block;padding:8px;font-size:12px">'+esc(x.label||'Artwork')+'</span></button>').join('');
-  const primaryGenres=(anime.genres||[]).map(g=>String(g).trim().toLowerCase()).filter(Boolean);\n  const related=primaryGenres.length?all().filter(a=>String(a.anime_id)!==String(anime.anime_id)&&(a.genres||[]).some(g=>primaryGenres.includes(String(g).trim().toLowerCase()))).slice(0,12):[];
+  const primaryGenres=(anime.genres||[]).map(g=>String(g).trim().toLowerCase()).filter(Boolean);
+  const related=primaryGenres.length?all().filter(a=>String(a.anime_id)!==String(anime.anime_id)&&(a.genres||[]).some(g=>primaryGenres.includes(String(g).trim().toLowerCase()))).slice(0,12):[];
   $('relatedGrid').innerHTML=related.map(card).join('');
   const hero=view.querySelector('.relative.w-full.min-h-\\[420px\\]');
   const back=hero?.querySelector('button');
