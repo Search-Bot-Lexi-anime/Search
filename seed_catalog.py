@@ -51,7 +51,7 @@ def title_candidates(doc):
         if key and key not in seen:
             seen.add(key)
             result.append(value)
-    return result[:6]
+    return result[:2]
 
 def request_json(url, payload=None, headers=None, timeout=22):
     body = json.dumps(payload).encode() if payload is not None else None
@@ -247,7 +247,7 @@ def merge_missing_fields(existing, candidate):
 
     merged = dict(existing)
     merged.update(patch)
-    required = ("poster_url", "banner_url", "rating", "year", "episodes", "studio", "genres")
+    required = ("poster_url", "year", "episodes", "studio", "genres")
     complete = all(merged.get(field) not in (None, "", [], 0) for field in required)
     complete = complete and not is_placeholder_synopsis(merged.get("synopsis")) and not is_truncated_synopsis(merged.get("synopsis"))
     patch["metadata_seeded"] = bool(complete)
@@ -258,7 +258,6 @@ def needs_refresh_filter():
     return {"is_hub": {"$ne": True}, "$or": [
         {"metadata_seeded": {"$ne": True}},
         {"poster_url": {"$in": ["", None]}},
-        {"banner_url": {"$in": ["", None]}},
         {"synopsis": {"$in": ["", None]}},
         {"synopsis": {"$regex": "available in the catalogue", "$options": "i"}},
         {"synopsis": {"$regex": "(\\.\\.\\.|…)\\s*$"}},
@@ -266,9 +265,7 @@ def needs_refresh_filter():
         {"episodes": {"$in": ["", None, "Full Series"]}},
         {"studio": {"$in": ["", None, "Lexi Archive"]}},
         {"genres": {"$in": [[], None]}},
-        {"rating": {"$in": [None, 0, ""]}},
         {"studio": {"$in": [None, ""]}},
-        {"gallery": {"$in": [[], None]}},
     ]}
 
 def main():
