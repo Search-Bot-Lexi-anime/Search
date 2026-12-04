@@ -1523,3 +1523,60 @@ body.lx-drawer-open{overflow:hidden!important;overscroll-behavior:none!important
 #timerLoading{display:block}
 #timerLoading.hidden{display:none!important}
 </style>
+
+
+<style id="lexi-frontend-startwatch-unified">
+#lxSearchPage .lx-search input,#lxSearchInput{padding-top:10.53px!important;padding-bottom:11.73px!important;min-height:0!important}
+#animePageView .lx-detailcta{position:fixed!important;left:0!important;right:0!important;bottom:0!important;z-index:500!important;display:flex!important;padding-bottom:calc(10px + env(safe-area-inset-bottom))!important;transform:none!important}
+#timerModal{position:fixed!important;inset:0!important;z-index:9999!important;background:rgba(0,0,0,.48)!important;backdrop-filter:blur(12px)!important;-webkit-backdrop-filter:blur(12px)!important}
+#timerModal>.glass-panel{position:relative!important;z-index:1!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:#17181f!important;border:1px solid rgba(255,255,255,.14)!important}
+#timerLoading{display:block}
+#timerLoading.hidden{display:none!important}
+</style>
+<script id="lexi-frontend-startwatch-unified">
+(function(){
+ 'use strict';
+ function init(){
+  var modal=document.getElementById('timerModal');
+  if(typeof openDirectChannel==='function')window.openDirectChannel=openDirectChannel;
+  function run(button,id,title){
+   if(!id||typeof window.openDirectChannel!=='function'){
+    console.error('[Lexi] Start Watching target or handler is unavailable.',{id:id,handler:typeof window.openDirectChannel});
+    return;
+   }
+   if(button){button.disabled=true;button.setAttribute('aria-busy','true');button.textContent='Start Watching';}
+   Promise.resolve(window.openDirectChannel(id,title||'Anime')).catch(function(error){
+    console.error('[Lexi] Start Watching request failed:',error);
+   }).finally(function(){
+    if(button){button.disabled=false;button.removeAttribute('aria-busy');button.textContent='Start Watching';}
+   });
+  }
+  document.addEventListener('click',function(event){
+   var target=event.target&&event.target.closest?event.target.closest('#lxFeatureWatch,#lxStartWatching,[data-watch],.lx-watchmini'):null;
+   if(!target)return;
+   var id=target.dataset.anime||target.dataset.watch;
+   var title='';
+   if(target.id==='lxStartWatching'){
+    var active=window.activePageAnime;
+    if(active){id=active.anime_id;title=active.title;}
+   }else if(target.id==='lxFeatureWatch'){
+    var featureTitle=document.getElementById('lxFeatureTitle');
+    title=featureTitle?featureTitle.textContent.trim():'Anime';
+   }else{
+    var record=(typeof ANIME_CATALOG!=='undefined'&&Array.isArray(ANIME_CATALOG))?ANIME_CATALOG.find(function(item){return String(item.anime_id)===String(id);}):null;
+    title=record?record.title:'Anime';
+   }
+   if(!id)return;
+   event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();
+   run(target,id,title);
+  },true);
+  if(modal){
+   modal.addEventListener('click',function(event){
+    if(event.target===modal&&typeof closeTimerModal==='function')closeTimerModal();
+   });
+  }
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
+})();
+</script>
+
