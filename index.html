@@ -1453,3 +1453,50 @@ body.lx-drawer-open{overflow:hidden!important;overscroll-behavior:none!important
 #lxCategoryCatalogGrid .lx-card img{width:100%!important;aspect-ratio:9/16!important;object-fit:cover!important;object-position:center center!important}
 #lxFeaturedHero .lx-feature-bg,#lxFeaturedHero .lx-feature-bg.poster-mode{background-size:cover!important;background-position:center 20%!important;background-repeat:no-repeat!important;transform:none!important}
 </style>
+
+<style id="lexi-category-screen-fit-only">
+/* Category landing page: use one consistent screen gutter, not nested side padding. */
+#lxCategoriesPage{
+  width:100%!important;max-width:100%!important;box-sizing:border-box!important;
+  padding:0!important;overflow-x:hidden!important;
+}
+#lxCategoryRows{width:100%!important;max-width:100%!important;box-sizing:border-box!important}
+#lxCategoriesPage .lx-row{
+  width:100%!important;max-width:100%!important;box-sizing:border-box!important;
+  margin:18px 0 24px!important;padding:0!important;
+}
+#lxCategoriesPage .lx-rowhead{
+  width:100%!important;box-sizing:border-box!important;
+  padding:0 14px!important;margin:0 0 11px!important;
+}
+#lxCategoriesPage .lx-track{
+  width:100%!important;max-width:100%!important;box-sizing:border-box!important;
+  margin:0!important;padding:0 14px 10px!important;gap:12px!important;
+}
+/* Every opened category's full list fills the available screen width evenly. */
+#lxCategoryCatalogPage{
+  width:100%!important;max-width:100%!important;box-sizing:border-box!important;
+  padding:0 14px 24px!important;overflow-x:hidden!important;
+}
+#lxCategoryCatalogGrid{
+  display:grid!important;width:100%!important;max-width:100%!important;
+  grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  align-items:start!important;justify-content:stretch!important;
+  gap:18px 12px!important;padding:0 0 20px!important;
+  box-sizing:border-box!important;
+}
+#lxCategoryCatalogGrid .lx-card{
+  display:block!important;flex:none!important;width:100%!important;
+  min-width:0!important;max-width:100%!important;box-sizing:border-box!important;
+}
+#lxCategoryCatalogGrid .lx-card img{
+  display:block!important;width:100%!important;aspect-ratio:9/16!important;
+  object-fit:cover!important;object-position:center center!important;
+}
+@media(min-width:600px){
+  #lxCategoryCatalogGrid{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:20px 14px!important}
+}
+@media(min-width:900px){
+  #lxCategoryCatalogGrid{grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:22px 16px!important}
+}
+</style>
