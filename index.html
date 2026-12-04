@@ -887,14 +887,14 @@ header.glass-nav{display:none!important}
   if(key==='ongoing')return ANIME_CATALOG.filter(isOngoing);
   if(key==='popular')return [...ANIME_CATALOG].sort((a,b)=>(Number(b.rating)||0)-(Number(a.rating)||0)).slice(0,24);
   if(key==='catalog')return [...ANIME_CATALOG].sort((a,b)=>(a.title||'').localeCompare(b.title||''));
-  return ANIME_CATALOG.filter(a=>(a.categories||[]).includes(key));
+  return ANIME_CATALOG.filter(a=>Array.isArray(a.categories)&&a.categories.some(category=>String(category??'').toLowerCase().trim()===String(key??'').toLowerCase().trim()));
  }
  function lxOpenCategoryCatalogue(key){
   const names={trending:'Trending Anime',ongoing:'Ongoing Anime',popular:'Most Popular',catalog:'All Anime',action:'Action',isekai:'Isekai',romance:'Romance',fantasy:'Fantasy',sports:'Sports'};
   const items=lxCategoryItems(key);
   $('homeView').classList.add('hidden');$('animePageView').classList.add('hidden');
   $('lxCategoriesPage').style.display='none';$('lxSavedPage').style.display='none';$('lxProfilePage').style.display='none';$('lxSearchPage').style.display='none';
-  $('lxCategoryCatalogTitle').textContent=names[key]||'Anime Catalogue';
+  $('lxCategoryCatalogTitle').textContent=names[key]||String(key||'Anime').split(/[-_ ]+/).map(word=>word.charAt(0).toUpperCase()+word.slice(1)).join(' ')+' Anime';
   $('lxCategoryCatalogGrid').innerHTML=items.map(card).join('')||'<p style="color:#999">No anime found in this category.</p>';
   $('lxCategoryCatalogPage').style.display='block';$('lxBottom').style.display='grid';$('lxTopbar').style.display='none';
   bindPosterLoading($('lxCategoryCatalogGrid'));window.scrollTo(0,0);
