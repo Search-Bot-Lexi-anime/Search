@@ -1619,8 +1619,8 @@ body:has(#homeView:not(.hidden)){padding-bottom:0!important}
 body>.lx-detailcta{bottom:calc(env(safe-area-inset-bottom) + 4px)!important;padding:7px 12px!important}
 body>.lx-detailcta button:first-child,body>.lx-detailcta .lx-save{transform:none!important}
 #pageGalleryStrip{align-items:flex-start!important}
-#pageGalleryStrip>[data-gallery-url],#pageGalleryStrip>button{flex:0 0 min(76vw,260px)!important;width:min(76vw,260px)!important;aspect-ratio:16/9!important;display:block!important}
-#pageGalleryStrip img{display:block!important;width:100%!important;height:100%!important;aspect-ratio:16/9!important;object-fit:cover!important}
+#pageGalleryStrip>[data-gallery-url],#pageGalleryStrip>button{flex:0 0 min(76vw,260px)!important;width:min(76vw,260px)!important;aspect-ratio:auto!important;display:block!important}
+#pageGalleryStrip img{display:block!important;width:100%!important;height:auto!important;aspect-ratio:16/9!important;object-fit:cover!important}
 #pageGalleryStrip button>span{display:block!important;position:relative!important;padding:6px 8px!important;background:#111!important}
 </style>
 <script id="lexi-targeted-miniapp-fixes-v2">
@@ -1650,7 +1650,7 @@ body>.lx-detailcta button:first-child,body>.lx-detailcta .lx-save{transform:none
  window.addEventListener('popstate',scheduleHomeBar);
  const homeObserver=new MutationObserver(scheduleHomeBar);
  if($('homeView'))homeObserver.observe($('homeView'),{attributes:true,attributeFilter:['class']});
- if($('lxTopbar'))homeObserver.observe($('lxTopbar'),{attributes:true,attributeFilter:['style']});
+ document.addEventListener('visibilitychange',scheduleHomeBar);
  scheduleHomeBar();
  document.addEventListener('click',function(event){
   const button=event.target instanceof Element?event.target.closest('#lxFeatureWatch,#heroWatchBtn,.lx-watchmini,#lxStartWatching'):null;
