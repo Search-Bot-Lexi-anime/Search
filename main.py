@@ -2452,6 +2452,9 @@ async def main():
                         {"episodes": {"$in": ["", None, "Full Series"]}},
                         {"studio": {"$in": ["", None, "Lexi Archive"]}},
                         {"genres": {"$in": [[], None]}},
+                        {"rating": {"$in": [None, 0, ""]}},
+                        {"gallery": {"$in": [[], None]}},
+                        {"synopsis": {"$regex": "(\\.\\.\\.|…)\\s*$"}},
                     ]},
                 )
                 if pending_metadata > 0:
