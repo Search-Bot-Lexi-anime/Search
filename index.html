@@ -1212,8 +1212,7 @@ body.lx-drawer-open{overflow:hidden!important;overscroll-behavior:none!important
   $('pageRating').textContent='★ '+(anime.rating||'—');$('pageYear').textContent=anime.year||'—';
   $('pageEpisodes').textContent=anime.episodes||'Episodes unavailable';
   const synopsisText=String(anime.synopsis||'').trim();
-  const hinglishSynopsis=/\b(?:hai|hain|tha|thi|the|aur|mein|me|ke|ki|ka|ko|se|par|yeh|ye|woh|vo|iske|uske|karta|karte|hota|hoti|nahi|nahin|bahut|ek|sabhi|jaisa|jaisi)\b/i.test(synopsisText);
-  $('pageSynopsis').textContent=(!synopsisText||hinglishSynopsis)?'English synopsis is currently unavailable.':synopsisText;
+  $('pageSynopsis').textContent=synopsisText||'English synopsis is currently unavailable.';
   $('pageGenres').innerHTML=(anime.genres||anime.categories||[]).map(g=>'<span class="px-3 py-1 rounded-full bg-white/10 border border-white/10 text-xs font-semibold text-gray-100">'+esc(g)+'</span>').join('');
   $('pageWatchNowBtn').onclick=()=>window.openDirectChannel(anime.anime_id,anime.title);
   $('pageWatchNowBtn').style.display='none';$('shareBtn').style.display='none';
@@ -2471,3 +2470,12 @@ body>.lx-detailcta .lx-save svg{display:block!important;width:23px!important;hei
 }
 </style>
 
+
+
+<style id="lexi-detail-backdrop-under-back-control-fix-20261204">
+/* Start the existing detail backdrop at the top; preserve the Back control layout. */
+#animePageView>div:first-child>#pageBackdrop{
+ top:0!important;
+ height:100%!important;
+}
+</style>
