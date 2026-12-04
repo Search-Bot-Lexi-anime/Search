@@ -160,6 +160,8 @@ def web_catalog_selections():
         return jsonify({
             "ongoing_ids": settings.get("ongoing_ids", []),
             "trending_ids": settings.get("trending_ids", []),
+            "new_anime_ids": settings.get("new_anime_ids", []),
+            "top_pick_ids": settings.get("top_pick_ids", []),
             "hero_ids": settings.get("hero_ids", []),
             "has_saved": True,
         })
@@ -174,7 +176,11 @@ def web_catalog_selections():
         {"_id": 0, "anime_id": 1}).sort("title", 1).limit(10)]
     if not hero_ids:
         hero_ids = trending_ids[:6]
-    return jsonify({"ongoing_ids": ongoing_ids, "trending_ids": trending_ids, "hero_ids": hero_ids, "has_saved": False})
+    new_anime_ids = [row["anime_id"] for row in web_catalog_collection.find(
+        {"is_hub": {"$ne": True}}, {"_id": 0, "anime_id": 1}).sort([("year", -1), ("title", 1)])]
+    top_pick_ids = [row["anime_id"] for row in web_catalog_collection.find(
+        {"is_hub": {"$ne": True}}, {"_id": 0, "anime_id": 1}).sort([("rating", -1), ("title", 1)])]
+    return jsonify({"ongoing_ids": ongoing_ids, "trending_ids": trending_ids, "new_anime_ids": new_anime_ids, "top_pick_ids": top_pick_ids, "hero_ids": hero_ids, "has_saved": False})
 
 
 @health_app.put("/api/admin/catalog-selections")
@@ -193,8 +199,10 @@ def admin_catalog_selections_update():
     try:
         ongoing_ids = clean_ids("ongoing_ids", 500)
         trending_ids = clean_ids("trending_ids", 500)
+        new_anime_ids = clean_ids("new_anime_ids", 500)
+        top_pick_ids = clean_ids("top_pick_ids", 500)
         hero_ids = clean_ids("hero_ids", 10)
-        all_ids = set(ongoing_ids + trending_ids + hero_ids)
+        all_ids = set(ongoing_ids + trending_ids + new_anime_ids + top_pick_ids + hero_ids)
         found = {row["anime_id"] for row in web_catalog_collection.find(
             {"anime_id": {"$in": list(all_ids)}, "is_hub": {"$ne": True}},
             {"_id": 0, "anime_id": 1})}
@@ -206,6 +214,8 @@ def admin_catalog_selections_update():
             {"$set": {
                 "ongoing_ids": ongoing_ids,
                 "trending_ids": trending_ids,
+                "new_anime_ids": new_anime_ids,
+                "top_pick_ids": top_pick_ids,
                 "hero_ids": hero_ids,
                 "updated_at": datetime.now(timezone.utc),
             }},
@@ -230,7 +240,7 @@ def admin_catalog_selections_update():
                 {"anime_id": {"$in": hero_ids}},
                 {"$set": {"is_featured": True}},
             )
-        return jsonify({"ok": True, "ongoing_ids": ongoing_ids, "trending_ids": trending_ids, "hero_ids": hero_ids})
+        return jsonify({"ok": True, "ongoing_ids": ongoing_ids, "trending_ids": trending_ids, "new_anime_ids": new_anime_ids, "top_pick_ids": top_pick_ids, "hero_ids": hero_ids})
     except ValueError as exc:
         return jsonify({"error": str(exc)}), 400
 
