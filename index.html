@@ -988,10 +988,10 @@ header.glass-nav{display:none!important}
   const visibility=Math.min(1,Math.max(0,(0-rect.top)/80));
   bar.style.setProperty('opacity',visibility.toFixed(3),'important');
   bar.style.setProperty('pointer-events',visibility>0.02?'auto':'none','important');
-  bar.style.setProperty('background-color','rgba(0,0,0,'+(progress*.98).toFixed(3)+')','important');
-  bar.style.setProperty('border-bottom-color','rgba(255,255,255,'+(progress*.08).toFixed(3)+')','important');
-  bar.style.setProperty('backdrop-filter','blur('+(progress*12).toFixed(1)+'px)','important');
-  bar.style.setProperty('-webkit-backdrop-filter','blur('+(progress*12).toFixed(1)+'px)','important');
+  bar.style.setProperty('background-color','rgba(0,0,0,'+(visibility*.98).toFixed(3)+')','important');
+  bar.style.setProperty('border-bottom-color','rgba(255,255,255,'+(visibility*.08).toFixed(3)+')','important');
+  bar.style.setProperty('backdrop-filter','blur('+(visibility*12).toFixed(1)+'px)','important');
+  bar.style.setProperty('-webkit-backdrop-filter','blur('+(visibility*12).toFixed(1)+'px)','important');
  }
  window.addEventListener('scroll',function(){
   if(lxScrollTick)return;
