@@ -1632,12 +1632,12 @@ body:has(#homeView:not(.hidden)){padding-bottom:0!important}
  if(window.__lexiWatchClickGuardInstalled)return;
  window.__lexiWatchClickGuardInstalled=true;
  function getAnime(id){
-  const list=Array.isArray(window.ANIME_CATALOG)?window.ANIME_CATALOG:[];
+  const list=typeof ANIME_CATALOG!=='undefined'&&Array.isArray(ANIME_CATALOG)?ANIME_CATALOG:[];
   return list.find(a=>String(a.anime_id)===String(id))||window.activePageAnime||null;
  }
  document.addEventListener('click',function(event){
   const target=event.target instanceof Element?event.target:null;if(!target)return;
-  const button=target.closest('#lxStartWatching,#heroWatchBtn,.lx-watchmini,[data-watch]');if(!button)return;
+  const button=target.closest('#lxStartWatching,.lx-watchmini,[data-watch]');if(!button)return;
   event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();
   const id=button.dataset.anime||button.dataset.watch||(window.activePageAnime&&window.activePageAnime.anime_id);
   const anime=getAnime(id);
