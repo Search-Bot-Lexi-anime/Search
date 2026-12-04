@@ -617,7 +617,7 @@ header.glass-nav{display:none!important}
  row=function(title,items,id,ongoing){
   if(!items.length)return '';
   return '<section class="lx-row"><h2 class="lx-rowhead">'+esc(title)+' <span style="color:#888;font-size:12px;font-weight:500">('+items.length+')</span></h2><div class="lx-track" id="'+id+'">'+items.map(a=>ongoing
-   ?'<article class="lx-ongoing" data-anime="'+esc(a.anime_id)+'"><img data-lx-poster="'+esc(a.anime_id)+'" loading="lazy" src="'+esc(imageUrl(a))+'" alt="'+esc(a.title)+'"><div class="lx-ongoing-info"><strong>'+esc(a.title)+'</strong><span>'+esc(a.episodes||'Hindi Dub')+'</span><button class="lx-watchmini" data-watch="'+esc(a.anime_id)+'">Start Watching</button></div></article>'
+   ?'<article class="lx-ongoing" data-anime="'+esc(a.anime_id)+'"><span class="lx-card-rating">★ '+(Number(a.rating)>0?Number(a.rating).toFixed(1):'—')+'</span><img data-lx-poster="'+esc(a.anime_id)+'" loading="lazy" src="'+esc(imageUrl(a))+'" alt="'+esc(a.title)+'"><div class="lx-ongoing-info"><strong>'+esc(a.title)+'</strong><span>'+esc(a.episodes||'Hindi Dub')+'</span><button class="lx-watchmini" data-watch="'+esc(a.anime_id)+'">Start Watching</button></div></article>'
    :card(a)).join('')+'</div></section>';
  };
  renderHomeCarousels=function(){
