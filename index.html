@@ -2139,3 +2139,74 @@ body>.lx-detailcta .lx-save svg{display:block!important;width:23px!important;hei
  syncClear();
 })();
 </script>
+
+
+<style id="lexi-detail-back-position-final">
+/* Keep the back control in the reserved strip above the backdrop artwork. */
+#animePageView .lx-detailhero{margin-top:54px!important}
+#animePageView .lx-detailhero .lx-close{position:absolute!important;top:-48px!important;left:16px!important;z-index:8!important;width:42px!important;height:42px!important;display:grid!important;place-items:center!important;padding:0!important;margin:0!important;transform:none!important}
+#animePageView .lx-detailhero .lx-close:before{content:"←"!important;display:block!important;font:400 25px/1 Arial,sans-serif!important;transform:translate(-1px,-1px)!important}
+#animePageView .lx-detailhero .lx-close svg{display:none!important}
+</style>
+<script id="lexi-watch-link-recovery-final">
+(function(){
+ 'use strict';
+ let sequence=0,controller=null;
+ const $=id=>document.getElementById(id);
+ const priorClose=window.closeTimerModal;
+ window.closeTimerModal=function(){
+  sequence++;
+  if(controller){controller.abort();controller=null;}
+  if(typeof priorClose==='function'){try{priorClose();}catch(error){console.warn('[Lexi] Previous modal cleanup failed:',error);}}
+  const modal=$('timerModal');
+  if(modal){modal.classList.add('hidden');modal.classList.remove('flex');}
+  document.body.classList.remove('overflow-hidden');
+ };
+ window.openDirectChannel=async function(animeId,displayTitle){
+  const current=++sequence;
+  if(controller)controller.abort();
+  controller=new AbortController();
+  const requestController=controller;
+  let timeout=null,timedOut=false;
+  const modal=$('timerModal'),loading=$('timerLoading'),active=$('timerActive'),expired=$('timerExpired'),detail=$('timerErrorText');
+  if(!modal||!loading||!active||!expired)throw new Error('The watch dialog is unavailable. Please reopen the anime page.');
+  if(!String(animeId||'').trim())throw new Error('Anime ID is missing. Please reopen this anime.');
+  modal.classList.remove('hidden');modal.classList.add('flex');
+  document.body.classList.add('overflow-hidden');
+  loading.classList.remove('hidden');active.classList.add('hidden');expired.classList.add('hidden');
+  const name=$('timerAnimeName');if(name)name.textContent=String(displayTitle||'Anime');
+  const link=$('telegramDeepLink');
+  if(link){link.removeAttribute('aria-disabled');link.href='#';link.textContent='Open Telegram Channel';link.onclick=null;}
+  if(detail)detail.textContent='Creating your secure Telegram link…';
+  timeout=window.setTimeout(()=>{timedOut=true;requestController.abort();},18000);
+  try{
+   const response=await fetch('/api/get-channel-link',{
+    method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},
+    body:JSON.stringify({anime_id:String(animeId),season_no:1}),
+    cache:'no-store',credentials:'same-origin',signal:requestController.signal
+   });
+   const data=await response.json().catch(()=>({}));
+   if(current!==sequence)return;
+   if(!response.ok)throw new Error(data.detail||data.error||('Invite generation failed (HTTP '+response.status+').'));
+   const inviteUrl=String(data.invite_link||'').trim();
+   if(!/^https:\/\/t\.me\/(?:\+|joinchat\/)[^\s]+$/i.test(inviteUrl))throw new Error('Telegram returned an invalid invite link.');
+   window.currentInviteUrl=inviteUrl;
+   if(link){link.href=inviteUrl;link.target='_blank';link.rel='noopener noreferrer';link.textContent='Open Telegram Channel';}
+   loading.classList.add('hidden');expired.classList.add('hidden');active.classList.remove('hidden');
+   if(detail)detail.textContent='Your link is ready. If Telegram does not open automatically, tap Open Telegram Channel below.';
+   const tg=window.Telegram&&window.Telegram.WebApp;
+   if(tg&&typeof tg.openTelegramLink==='function'){
+    try{tg.openTelegramLink(inviteUrl);}catch(openError){console.warn('[Lexi] Telegram deep-link handoff failed; manual link remains available.',openError);}
+   }
+  }catch(error){
+   if(current!==sequence)return;
+   loading.classList.add('hidden');active.classList.add('hidden');expired.classList.remove('hidden');
+   if(detail)detail.textContent=timedOut?'The request timed out. Tap Retry to generate a new link.':(error&&error.message?error.message:'Unable to generate the Telegram invite link.');
+   console.error('[Lexi] Start Watching failed:',error);
+  }finally{
+   if(timeout!==null)window.clearTimeout(timeout);
+   if(controller===requestController)controller=null;
+  }
+ };
+})();
+</script>
