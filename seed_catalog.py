@@ -30,8 +30,8 @@ query ($search: String, $type: MediaType) {
 
 def lookup(title):
     candidates = [str(title or "").strip()]
-    without_year = re.sub(r"\\b(?:19|20)\\d{2}\\b.*$", "", candidates[0]).strip()
-    without_suffix = re.sub(r"\\b(?:animated series|anime|tv series)\\b", "", candidates[0], flags=re.I).strip()
+    without_year = re.sub(r"\b(?:19|20)\d{2}\b.*$", "", candidates[0]).strip()
+    without_suffix = re.sub(r"\b(?:animated series|anime|tv series)\b", "", candidates[0], flags=re.I).strip()
     candidates.extend([without_year, without_suffix])
     candidates = list(dict.fromkeys(value for value in candidates if value))
     for search_title in candidates:
