@@ -161,8 +161,8 @@ def build_update(source, media, existing):
             name = (character.get("name") or {}).get("full") or "Character Artwork"
             if image:
                 gallery.append({"url": image, "label": name, "source": "anilist-character"})
-        if gallery:
-            update["gallery"] = gallery[:10]
+        # Replace the gallery every refresh so legacy manga/fan-art entries cannot survive.
+        update["gallery"] = gallery[:10]
     else:
         aliases = [media.get("title_english"), media.get("title"), media.get("title_japanese")]
         aliases.extend(item.get("title") for item in media.get("titles") or [])
@@ -197,7 +197,8 @@ def build_update(source, media, existing):
         if youtube_id:
             update["trailer"] = {"id": str(youtube_id), "site": "youtube"}
     update["metadata_seeded"] = bool(
-        update.get("synopsis") or update.get("poster_url") or update.get("year")
+        update.get("synopsis") and update.get("poster_url") and update.get("year")
+        and update.get("episodes") and update.get("studio") and update.get("genres")
     )
     return update
 
@@ -212,6 +213,8 @@ def needs_refresh_filter():
         {"episodes": {"$in": ["", None, "Full Series"]}},
         {"studio": {"$in": ["", None, "Lexi Archive"]}},
         {"genres": {"$in": [[], None]}},
+        {"rating": {"$in": [None, 0, ""]}},
+        {"gallery": {"$in": [[], None]}},
     ]}
 
 def main():
