@@ -2473,9 +2473,13 @@ body>.lx-detailcta .lx-save svg{display:block!important;width:23px!important;hei
 
 
 <style id="lexi-detail-backdrop-under-back-control-fix-20261204">
-/* Start the existing detail backdrop at the top; preserve the Back control layout. */
+/* Show the complete source artwork at the viewport width instead of cropping it with cover. */
 #animePageView>div:first-child>#pageBackdrop{
  top:0!important;
  height:100%!important;
+ background-size:100% auto!important;
+ background-position:center top!important;
+ background-repeat:no-repeat!important;
+ transform:none!important;
 }
 </style>
