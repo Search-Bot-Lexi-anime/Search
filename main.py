@@ -2443,6 +2443,12 @@ async def main():
                     {"is_hub": False, "$or": [
                         {"metadata_seeded": {"$ne": True}},
                         {"poster_url": {"$in": ["", None]}},
+                        {"banner_url": {"$in": ["", None]}},
+                        {"synopsis": {"$in": ["", None]}},
+                        {"year": {"$in": ["", None, 0]}},
+                        {"episodes": {"$in": ["", None]}},
+                        {"studio": {"$in": ["", None]}},
+                        {"genres": {"$in": [[], None]}},
                     ]},
                 )
                 if pending_metadata > 0:
