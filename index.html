@@ -2452,11 +2452,11 @@ body>.lx-detailcta .lx-save svg{display:block!important;width:23px!important;hei
 
 
 <style id="lexi-detail-backdrop-final-fix-20261204">
-/* The live detail renderer prepends .lx-detailhero; this is the image actually shown in Telegram. */
+/* The live detail renderer prepends .lx-detailhero. Extend it upward over the old 64px black header gap. */
 #animePageView > .lx-detailhero{
  display:block!important;position:relative!important;width:100%!important;
- height:58vh!important;min-height:390px!important;max-height:620px!important;
- margin-top:0!important;margin-bottom:0!important;overflow:hidden!important;
+ height:calc(58vh + 64px)!important;min-height:454px!important;max-height:684px!important;
+ margin-top:-64px!important;margin-bottom:0!important;overflow:hidden!important;
  aspect-ratio:unset!important;background:transparent!important;
 }
 #animePageView > .lx-detailhero > img{
@@ -2464,9 +2464,9 @@ body>.lx-detailcta .lx-save svg{display:block!important;width:23px!important;hei
  width:100%!important;height:138%!important;min-height:0!important;max-height:none!important;
  object-fit:cover!important;object-position:center top!important;
 }
-/* Keep the existing Back icon in the same top-left coordinates. */
+/* The hero moved up by 64px, so offset the Back button by the same amount to preserve its screen position. */
 #animePageView > .lx-detailhero > button.lx-close{
- position:absolute!important;top:10px!important;left:16px!important;z-index:8!important;
+ position:absolute!important;top:74px!important;left:16px!important;z-index:8!important;
  width:42px!important;height:42px!important;
 }
 </style>
