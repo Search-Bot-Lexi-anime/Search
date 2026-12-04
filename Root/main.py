@@ -36,10 +36,12 @@ DATABASE_NAME = os.getenv("DATABASE_NAME", "Search")
 MONGODB_URI = os.getenv("MONGODB_URI")
 FRONTEND_URL = (os.getenv("FRONTEND_URL") or os.getenv("WEB_APP_URL") or "https://search.sharebot33029.workers.dev").strip().rstrip("/")
 WEB_APP_URL = (os.getenv("WEB_APP_URL") or FRONTEND_URL).strip().rstrip("/")
+WEB_APP_ENTRY_URL = (os.getenv("MINI_APP_URL") or WEB_APP_URL).strip().rstrip("/")
 WEBHOOK_SECRET = (os.getenv("WEBHOOK_SECRET") or "").strip()
 CRON_SECRET = (os.getenv("CRON_SECRET") or "").strip()
 WEBHOOK_URL = (os.getenv("WEBHOOK_URL") or "https://search-search23.vercel.app/telegram/webhook").strip()
 _webhook_ready = False
+_web_app_menu_ready = False
 DATA_CHANNEL_RAW = os.getenv("DATA_CHANNEL")
 def load_owner_ids() -> set[str]:
     owner_ids: set[str] = set()
@@ -93,7 +95,7 @@ def disable_web_cache(response):
     response.headers["Pragma"] = "no-cache"
     response.headers["Expires"] = "0"
     origin = request.headers.get("Origin", "").rstrip("/")
-    if origin and origin in {value for value in (FRONTEND_URL, WEB_APP_URL) if value}:
+    if origin and origin in ({value for value in (FRONTEND_URL, WEB_APP_URL) if value} | {"https://search-search23.vercel.app"}):
         response.headers["Access-Control-Allow-Origin"] = origin
         response.headers["Access-Control-Allow-Headers"] = "Content-Type, X-Telegram-Init-Data"
         response.headers["Access-Control-Allow-Methods"] = "GET, POST, PUT, DELETE, OPTIONS"
@@ -101,6 +103,12 @@ def disable_web_cache(response):
         response.headers.add("Vary", "Origin")
     return response
 bot_profile = None
+
+@health_app.get("/miniapp")
+@health_app.get("/miniapp/")
+def web_mini_app():
+    mini_app_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "miniapp")
+    return send_from_directory(mini_app_dir, "index.html")
 
 @health_app.get("/")
 def web_home():
@@ -394,22 +402,36 @@ def ensure_serverless_database():
         if _db_ready:
             return None
         try:
-            # Serverless functions do not run the old polling loop. Register the
-            # Telegram webhook automatically on the first backend request.
-            global _webhook_ready
+            # Telegram setup is best-effort: Telegram rate limits must never
+            # block the Mini App catalogue or other database-backed API routes.
+            global _webhook_ready, _web_app_menu_ready
             if WEBHOOK_SECRET and re.fullmatch(r"[A-Za-z0-9_-]{1,256}", WEBHOOK_SECRET):
                 with webhook_lock:
                     if not _webhook_ready:
-                        # Always refresh the secret token too; matching URL alone
-                        # does not prove Telegram has the currently configured secret.
-                        telegram_api_call("setWebhook", {
-                            "url": WEBHOOK_URL,
-                            "secret_token": WEBHOOK_SECRET,
-                            "allowed_updates": dp.resolve_used_update_types(),
-                            "drop_pending_updates": False,
-                        })
-                        _webhook_ready = True
-                        runtime_state["telegram"] = "webhook configured"
+                        try:
+                            telegram_api_call("setWebhook", {
+                                "url": WEBHOOK_URL,
+                                "secret_token": WEBHOOK_SECRET,
+                                "allowed_updates": dp.resolve_used_update_types(),
+                                "drop_pending_updates": False,
+                            })
+                            _webhook_ready = True
+                            runtime_state["telegram"] = "webhook configured"
+                        except Exception:
+                            log.exception("Telegram webhook refresh deferred; continuing Mini App initialization")
+                    if not _web_app_menu_ready:
+                        try:
+                            telegram_api_call("setChatMenuButton", {
+                                "menu_button": {
+                                    "type": "web_app",
+                                    "text": "Index",
+                                    "web_app": {"url": WEB_APP_ENTRY_URL},
+                                }
+                            })
+                            _web_app_menu_ready = True
+                            log.info("Telegram Mini App menu button points to %s", WEB_APP_ENTRY_URL)
+                        except Exception:
+                            log.exception("Telegram Mini App menu button refresh deferred")
             else:
                 log.error("WEBHOOK_SECRET is missing or invalid; Telegram webhook cannot be registered")
             mongo.admin.command("ping")
@@ -472,8 +494,10 @@ def web_get_animes():
         mongo_filter["categories"] = category
     projection = {"_id": 0, "seasons.telegram_channel_id": 0, "seasons.chat_id": 0, "chat_id": 0}
     records = list(web_catalog_collection.find(mongo_filter, projection).sort("title", 1).limit(500))
+    log.info("Mini App catalogue served: records=%d query=%s category=%s", len(records), bool(query), category or "all")
     response = jsonify(records)
     response.headers["Cache-Control"] = "no-store"
+    response.headers["X-Catalogue-Count"] = str(len(records))
     return response
 
 @health_app.post("/api/get-channel-link")
@@ -2711,7 +2735,7 @@ def set_telegram_webhook():
             "allowed_updates": dp.resolve_used_update_types(), "drop_pending_updates": False,
         })
         telegram_api_call("setChatMenuButton", {
-            "menu_button": {"type": "web_app", "text": "Index", "web_app": {"url": WEB_APP_URL + "/"}}
+            "menu_button": {"type": "web_app", "text": "Index", "web_app": {"url": WEB_APP_ENTRY_URL}}
         })
         telegram_api_call("setMyCommands", {
             "commands": [{"command": "start", "description": "Start the adventure"}],
