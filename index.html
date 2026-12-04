@@ -985,8 +985,9 @@ header.glass-nav{display:none!important}
   const rect=hero.getBoundingClientRect();
   const fadeDistance=Math.max(1,hero.offsetHeight-80);
   const progress=Math.min(1,Math.max(0,(0-rect.top)/fadeDistance));
-  bar.style.setProperty('opacity',progress.toFixed(3),'important');
-  bar.style.setProperty('pointer-events',progress>0.02?'auto':'none','important');
+  const visibility=Math.min(1,Math.max(0,(0-rect.top)/80));
+  bar.style.setProperty('opacity',visibility.toFixed(3),'important');
+  bar.style.setProperty('pointer-events',visibility>0.02?'auto':'none','important');
   bar.style.setProperty('background-color','rgba(0,0,0,'+(progress*.98).toFixed(3)+')','important');
   bar.style.setProperty('border-bottom-color','rgba(255,255,255,'+(progress*.08).toFixed(3)+')','important');
   bar.style.setProperty('backdrop-filter','blur('+(progress*12).toFixed(1)+'px)','important');
@@ -1599,4 +1600,9 @@ body:has(#homeView:not(.hidden)){padding-bottom:0!important}
 #animePageView .relative.z-10.max-w-7xl>.inline-flex{display:inline-flex!important;align-items:center!important;justify-content:center!important;width:42px!important;height:42px!important;min-width:42px!important;padding:0!important;border-radius:50%!important;font-size:0!important;line-height:1!important}
 #animePageView .relative.z-10.max-w-7xl>.inline-flex svg{display:block!important;width:20px!important;height:20px!important}
 .lx-detailcta{position:fixed!important;left:12px!important;right:12px!important;bottom:calc(env(safe-area-inset-bottom) + 8px)!important;width:auto!important;box-sizing:border-box!important;padding:8px 12px!important;margin:0!important;border:1px solid rgba(255,255,255,.09)!important;border-radius:18px!important;background:#050505!important;box-shadow:0 8px 26px rgba(0,0,0,.48)!important;z-index:500!important}
+</style>
+
+<style id="lexi-detail-hero-background-seam-fix">
+#animePageView .hero-fade-bottom{background:linear-gradient(to top,#000 6%,rgba(0,0,0,.78) 46%,rgba(0,0,0,.22) 100%)!important}
+#animePageView .hero-fade-left{background:linear-gradient(to right,rgba(0,0,0,.95) 0%,rgba(0,0,0,.58) 48%,transparent 100%)!important}
 </style>
