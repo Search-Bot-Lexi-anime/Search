@@ -1596,3 +1596,22 @@ body:has(#homeView:not(.hidden)){padding-bottom:0!important}
 /* Keep the anime action bar pinned to the Mini App viewport. */
 .lx-detailcta{position:fixed!important;left:0!important;right:0!important;bottom:0!important;z-index:500!important;transform:none!important}
 </style>
+
+<style id="lexi-focused-search-watch-layout">
+/* Search field: slightly shorter, with vertically centered back/clear controls. */
+#lxSearchPage .lx-search{height:56px;box-sizing:border-box;align-items:center!important;padding:10px 16px!important;gap:10px!important}
+#lxSearchPage .lx-search input{height:36px!important;min-height:36px!important;box-sizing:border-box!important;padding:0 12px!important;line-height:36px!important;align-self:center!important}
+#lxSearchPage .lx-search button{height:36px!important;min-width:30px!important;padding:0!important;display:flex!important;align-items:center!important;justify-content:center!important;align-self:center!important;line-height:1!important;transform:none!important}
+#lxSearchPage .lx-search button:first-child{font-size:25px!important}
+#lxSearchPage .lx-search button:last-child{font-size:22px!important}
+/* The loading card stays sharp; only the screen behind the overlay is blurred. */
+#timerModal{background:rgba(0,0,0,.48)!important;backdrop-filter:blur(13px)!important;-webkit-backdrop-filter:blur(13px)!important}
+#timerModal>.glass-panel{background:#17181f!important;border:1px solid rgba(255,255,255,.12)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;filter:none!important;opacity:1!important}
+#timerModal #timerLoading{display:block}
+#timerModal #timerLoading.hidden{display:none!important}
+/* Keep the anime action bar fixed to the viewport, outside the animated detail page. */
+.lx-detailcta{position:fixed!important;left:0!important;right:0!important;bottom:0!important;z-index:500!important;display:flex!important;gap:12px!important;padding:8px 16px env(safe-area-inset-bottom)!important;margin:0!important;background:#050505!important;transform:none!important}
+.lx-detailcta button:first-child{height:54px!important;flex:1!important;border:0!important;border-radius:28px!important;background:#ff650d!important;color:#fff!important;font-weight:800!important}
+.lx-detailcta .lx-save{width:54px!important;height:54px!important;flex:0 0 54px!important;border-radius:50%!important;border:2px solid #ff650d!important;background:#101116!important;color:#ff650d!important}
+#animePageView>div:last-child{padding-top:8px!important;padding-bottom:80px!important}
+</style>
