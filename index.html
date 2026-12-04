@@ -824,12 +824,12 @@ header.glass-nav{display:none!important}
    bg.style.backgroundSize=banner?'cover':'contain';
    bg.style.backgroundColor='#050505';
    bg.style.backgroundPosition='center center';
-   if(!url&&typeof enrichAnimeFromAniList==='function'){
+   if(!banner&&typeof enrichAnimeFromAniList==='function'){
     Promise.resolve(enrichAnimeFromAniList(a)).then(()=>{
      if(lxFeatureItems[lxFeatureIndex]===a){
-      const refreshedBanner=a.banner_url&&/\/media\/anime\/banner\//i.test(a.banner_url)?a.banner_url:'';
+      const refreshedBanner=a.banner_url&&/\\/media\\/anime\\/banner\\//i.test(a.banner_url)&&!/\\/manga\\//i.test(a.banner_url)?a.banner_url:'';
       const refreshed=refreshedBanner||a.poster_url||'';
-      if(refreshed){bg.classList.toggle('poster-mode',!refreshedBanner);bg.style.backgroundSize=refreshedBanner?'cover':'contain';bg.style.backgroundColor='#050505';bg.style.backgroundPosition='center center';bg.style.backgroundImage='url("'+String(refreshed).replace(/["\\]/g,'')+'")';}
+      if(refreshed){bg.classList.toggle('poster-mode',!refreshedBanner);bg.style.backgroundSize=refreshedBanner?'cover':'contain';bg.style.backgroundColor='#050505';bg.style.backgroundPosition='center center';bg.style.backgroundImage='url("'+String(refreshed).replace(/["\\\\]/g,'')+'")';}
      }
     }).catch(error=>console.warn('[Lexi] Featured artwork enrichment failed:',a.title,error));
    }
@@ -1139,7 +1139,7 @@ body.lx-drawer-open{overflow:hidden!important;overscroll-behavior:none!important
  const setSaved=ids=>{try{localStorage.setItem(savedKey,JSON.stringify(ids))}catch(_){}};
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const image=a=>a.poster_url||a.banner_url||'';
- const card=a=>'<article class="lx-card" role="link" tabindex="0" data-anime="'+esc(a.anime_id)+'"><img data-lx-poster="'+esc(a.anime_id)+'" loading="lazy" src="'+esc(image(a))+'" alt="'+esc(a.title)+'"><div class="lx-cardname">'+esc(a.title)+'</div><div class="lx-cardmeta">'+esc(a.year||'Anime')+' · '+esc((a.genres||a.categories||[]).slice(0,2).join(' · '))+'</div></article>';
+ const card=a=>{const score=Number(a.rating);const rating=Number.isFinite(score)&&score>0?score.toFixed(1):'—';return '<article class="lx-card" role="link" tabindex="0" data-anime="'+esc(a.anime_id)+'"><span class="lx-card-rating">★ '+rating+'</span><img data-lx-poster="'+esc(a.anime_id)+'" loading="lazy" src="'+esc(image(a))+'" alt="'+esc(a.title)+'"><div class="lx-cardname">'+esc(a.title)+'</div><div class="lx-cardmeta">'+esc(a.year||'Anime')+' · '+esc((a.genres||a.categories||[]).slice(0,2).join(' · '))+'</div></article>';};
  function hidePages(){
   ['homeView','animePageView'].forEach(id=>$(id)?.classList.add('hidden'));
   ['lxCategoriesPage','lxCategoryCatalogPage','lxSavedPage','lxProfilePage','lxSearchPage'].forEach(id=>{if($(id))$(id).style.display='none'});
@@ -1157,8 +1157,23 @@ body.lx-drawer-open{overflow:hidden!important;overscroll-behavior:none!important
  }
  function category(){
   hidePages();$('lxCategoriesPage').style.display='block';$('lxTopbar').style.display='none';$('lxBottom').style.display='grid';
-  const groups=[['Trending',all().filter(a=>a.is_trending)],['Ongoing',all().filter(a=>a.is_ongoing||a.status==='RELEASING'||(a.categories||[]).includes('ongoing'))],['Action',all().filter(a=>(a.categories||[]).includes('action'))],['Isekai',all().filter(a=>(a.categories||[]).includes('isekai'))],['Romance',all().filter(a=>(a.categories||[]).includes('romance'))],['Fantasy',all().filter(a=>(a.categories||[]).includes('fantasy'))],['Sports',all().filter(a=>(a.categories||[]).includes('sports'))],['All Anime',all()]];
-  $('lxCategoryRows').innerHTML=groups.map(([name,items])=>items.length?'<section class="lx-category-row"><h3>'+esc(name)+'</h3><div class="lx-track">'+items.map(card).join('')+'</div></section>':'').join('');
+  const excluded=new Set(['trending','trending anime','ongoing','ongoing anime']);
+  const labels={'action':'Action','adventure':'Adventure','comedy':'Comedy','drama':'Drama','fantasy':'Fantasy','horror':'Horror','isekai':'Isekai','mystery':'Mystery','romance':'Romance','sci-fi':'Sci-Fi','slice-of-life':'Slice of Life','sports':'Sports','supernatural':'Supernatural','thriller':'Thriller'};
+  const entries=new Map();
+  all().forEach(anime=>{
+   const categories=Array.isArray(anime.categories)?anime.categories:[];
+   categories.forEach(raw=>{
+    const key=String(raw??'').toLowerCase().trim().replace(/\s+/g,' ');
+    if(!key||excluded.has(key))return;
+    if(!entries.has(key))entries.set(key,[]);
+    if(!entries.get(key).some(item=>String(item.anime_id)===String(anime.anime_id)))entries.get(key).push(anime);
+   });
+  });
+  const groups=[...entries.entries()].filter(([,items])=>items.length).sort((a,b)=>(labels[a[0]]||a[0]).localeCompare(labels[b[0]]||b[0]));
+  $('lxCategoryRows').innerHTML=groups.map(([key,items])=>{
+   const name=labels[key]||key.split(/[-_ ]+/).map(word=>word.charAt(0).toUpperCase()+word.slice(1)).join(' ');
+   return '<section class="lx-category-row"><h3>'+esc(name)+' <span style="color:#888;font-size:12px;font-weight:500">('+items.length+')</span><button class="lx-seeall" type="button" aria-label="Open all '+esc(name)+' anime" data-open-category="'+esc(key)+'">›</button></h3><div class="lx-track">'+items.map(card).join('')+'</div></section>';
+  }).join('')||'<p style="color:#999">No catalogue categories are available.</p>';
   setTabActive('categories');window.scrollTo(0,0);
  }
  function saved(){
