@@ -72,7 +72,16 @@ def anilist_lookup(candidates):
             )
             media = (payload.get("data") or {}).get("Media")
             if media:
-                return ("anilist", media)
+                returned_titles = media.get("title") or {}
+                names = [returned_titles.get("english"), returned_titles.get("romaji"), returned_titles.get("native")]
+                target = normalize(title)
+                score = max(
+                    [difflib.SequenceMatcher(None, target, normalize(name)).ratio()
+                     for name in names if name] or [0]
+                )
+                if target and (score >= 0.78 or any(target == normalize(name) for name in names if name)):
+                    return ("anilist", media)
+                print(f"AniList title mismatch ({score:.2f}); skipped: {title}")
         except urllib.error.HTTPError as exc:
             print(f"AniList HTTP {exc.code}: {title}")
             if exc.code == 429:
@@ -101,7 +110,7 @@ def jikan_lookup(candidates):
                 ranked.append((score, row))
             if ranked:
                 score, best = max(ranked, key=lambda item: item[0])
-                if score >= 0.56:
+                if score >= 0.78:
                     return ("jikan", best)
         except urllib.error.HTTPError as exc:
             print(f"Jikan HTTP {exc.code}: {title}")
@@ -116,6 +125,13 @@ def clean(value):
     value = re.sub(r"<[^>]+>", " ", str(value or ""))
     value = re.sub(r"\s+", " ", value).strip()
     return value
+
+def is_truncated_synopsis(value):
+    return bool(re.search(r"(?:\.\.\.|…)\s*$", clean(value)))
+
+def is_placeholder_synopsis(value):
+    value = clean(value)
+    return not value or bool(re.search(r"available in the catalogue", value, re.I))
 
 def build_update(source, media, existing):
     update = {"updated_at": datetime.now(timezone.utc)}
@@ -200,11 +216,43 @@ def build_update(source, media, existing):
         youtube_id = trailer.get("youtube_id")
         if youtube_id:
             update["trailer"] = {"id": str(youtube_id), "site": "youtube"}
-    update["metadata_seeded"] = bool(
-        update.get("synopsis") and update.get("poster_url") and update.get("year")
-        and update.get("episodes") and update.get("studio") and update.get("genres")
-    )
     return update
+
+def merge_missing_fields(existing, candidate):
+    """Fill missing or visibly incomplete metadata without overwriting valid catalogue data."""
+    patch = {}
+    for field in ("poster_url", "banner_url", "rating", "year", "episodes",
+                  "studio", "genres", "gallery", "alt_titles", "status", "trailer"):
+        value = candidate.get(field)
+        if value in (None, "", [], 0):
+            continue
+        current = existing.get(field)
+        missing = current is None or current == "" or current == []
+        if field == "studio":
+            missing = missing or str(current).strip().casefold() == "lexi archive"
+        elif field == "episodes":
+            missing = missing or str(current).strip().casefold() == "full series"
+        elif field in ("rating", "year"):
+            try:
+                missing = missing or float(current or 0) <= 0
+            except (TypeError, ValueError):
+                missing = True
+        if missing:
+            patch[field] = value
+
+    old_synopsis = clean(existing.get("synopsis"))
+    new_synopsis = clean(candidate.get("synopsis"))
+    if (is_placeholder_synopsis(old_synopsis) or is_truncated_synopsis(old_synopsis)) and new_synopsis and not is_truncated_synopsis(new_synopsis):
+        patch["synopsis"] = new_synopsis[:1800]
+
+    merged = dict(existing)
+    merged.update(patch)
+    required = ("poster_url", "banner_url", "rating", "year", "episodes", "studio", "genres")
+    complete = all(merged.get(field) not in (None, "", [], 0) for field in required)
+    complete = complete and not is_placeholder_synopsis(merged.get("synopsis")) and not is_truncated_synopsis(merged.get("synopsis"))
+    patch["metadata_seeded"] = bool(complete)
+    patch["updated_at"] = candidate.get("updated_at", datetime.now(timezone.utc))
+    return patch
 
 def needs_refresh_filter():
     return {"is_hub": {"$ne": True}, "$or": [
@@ -213,11 +261,13 @@ def needs_refresh_filter():
         {"banner_url": {"$in": ["", None]}},
         {"synopsis": {"$in": ["", None]}},
         {"synopsis": {"$regex": "available in the catalogue", "$options": "i"}},
+        {"synopsis": {"$regex": "(\\.\\.\\.|…)\\s*$"}},
         {"year": {"$in": ["", None, 0]}},
         {"episodes": {"$in": ["", None, "Full Series"]}},
         {"studio": {"$in": ["", None, "Lexi Archive"]}},
         {"genres": {"$in": [[], None]}},
         {"rating": {"$in": [None, 0, ""]}},
+        {"studio": {"$in": [None, ""]}},
         {"gallery": {"$in": [[], None]}},
     ]}
 
@@ -243,11 +293,13 @@ def main():
             # AniList can return a valid title match without a synopsis. Keep its
             # richer artwork/character data, but fill the missing English synopsis
             # from Jikan when available.
-            if source == "anilist" and not clean(media.get("description")):
+            if source == "anilist" and (not clean(media.get("description")) or is_truncated_synopsis(media.get("description"))):
                 fallback = jikan_lookup(candidates)
-                if fallback and clean(fallback[1].get("synopsis")):
-                    update["synopsis"] = clean(fallback[1].get("synopsis"))[:1800]
-            result = col.update_one({"anime_id": doc["anime_id"]}, {"$set": update})
+                fallback_synopsis = clean(fallback[1].get("synopsis")) if fallback else ""
+                if fallback_synopsis and not is_truncated_synopsis(fallback_synopsis):
+                    update["synopsis"] = fallback_synopsis[:1800]
+            safe_update = merge_missing_fields(doc, update)
+            result = col.update_one({"anime_id": doc["anime_id"]}, {"$set": safe_update})
             status = "UPDATED" if result.matched_count else "MISSING"
         else:
             col.update_one({"anime_id": doc["anime_id"]}, {"$set": {
