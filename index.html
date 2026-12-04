@@ -1584,7 +1584,7 @@ body.lx-drawer-open{overflow:hidden!important;overscroll-behavior:none!important
 
 <style id="lexi-requested-frontend-fixes">
 /* Remove the artificial scroll tail below the final Home section. */
-body{padding-bottom:0!important}
+body:has(#homeView:not(.hidden)){padding-bottom:0!important}
 #homeView,#carouselsContainer{padding-bottom:0!important;margin-bottom:0!important}
 #carouselsContainer>.lx-row:last-child{margin-bottom:0!important}
 /* Genre/category result pages do not need the extra Browse/Search header. */
