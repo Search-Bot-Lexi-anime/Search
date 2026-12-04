@@ -156,6 +156,10 @@ def build_update(source, media, existing):
         if trailer.get("id") and trailer.get("site"):
             update["trailer"] = {"id": str(trailer["id"]), "site": str(trailer["site"]).lower()}
         gallery = []
+        if poster:
+            gallery.append({"url": poster, "label": "Official Anime Poster", "source": "anilist-poster"})
+        if banner:
+            gallery.append({"url": banner, "label": "Official Anime Banner", "source": "anilist-banner"})
         for character in (media.get("characters") or {}).get("nodes") or []:
             image = (character.get("image") or {}).get("large")
             name = (character.get("name") or {}).get("full") or "Character Artwork"
