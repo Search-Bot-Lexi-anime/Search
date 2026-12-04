@@ -1680,9 +1680,15 @@ body>.lx-detailcta button:first-child,body>.lx-detailcta .lx-save{transform:none
 #animePageView .glass-panel{background:#15161c!important}
 #animePageView .relative.z-10.max-w-7xl>button{display:grid!important;place-items:center!important;align-content:center!important;justify-content:center!important;box-sizing:border-box!important;width:42px!important;height:42px!important;min-width:42px!important;padding:0!important;margin:16px 0 24px!important;border-radius:50%!important;font-size:0!important;line-height:1!important}
 #animePageView .relative.z-10.max-w-7xl>button svg{display:block!important;width:20px!important;height:20px!important;margin:0!important}
-.lx-detailcta{position:fixed!important;left:12px!important;right:12px!important;bottom:max(6px,env(safe-area-inset-bottom))!important;width:auto!important;box-sizing:border-box!important;padding:8px 12px!important;margin:0!important;border:1px solid rgba(255,255,255,.10)!important;border-radius:18px!important;background:#050505!important;box-shadow:0 8px 26px rgba(0,0,0,.48)!important;z-index:500!important}
-.lx-detailcta button:first-child{height:52px!important;border-radius:26px!important}
-.lx-detailcta .lx-save{display:grid!important;place-items:center!important;align-content:center!important;justify-content:center!important;width:52px!important;height:52px!important;padding:0!important;line-height:1!important}
+.lx-detailcta{position:fixed!important;left:12px!important;right:12px!important;bottom:max(6px,env(safe-area-inset-bottom))!important;width:auto!important;box-sizing:border-box!important;display:flex!important;align-items:center!important;gap:10px!important;padding:8px 12px!important;margin:0!important;border:1px solid rgba(255,255,255,.12)!important;border-radius:20px!important;background:#050505!important;box-shadow:0 8px 26px rgba(0,0,0,.48)!important;z-index:500!important;pointer-events:auto!important}
+.lx-detailcta button:first-child{height:52px!important;min-width:0!important;flex:1 1 auto!important;border-radius:26px!important}
+.lx-detailcta .lx-save{display:grid!important;place-items:center!important;align-content:center!important;justify-content:center!important;flex:0 0 52px!important;width:52px!important;height:52px!important;padding:0!important;line-height:1!important}
+#animePageView>div:first-child{position:relative!important;overflow:hidden!important;margin:0!important;padding-bottom:0!important}
+#animePageView>div:first-child:after{content:""!important;position:absolute!important;left:0!important;right:0!important;bottom:0!important;height:38px!important;z-index:5!important;pointer-events:none!important;background:linear-gradient(to bottom,rgba(0,0,0,0),#000 88%)!important}
+#animePageView>div:nth-child(2){margin-top:0!important;padding-top:0!important;background:#000!important}
+#animePageView>div:nth-child(2)>.grid:first-child{margin-top:0!important}
+#animePageView .relative.z-10.max-w-7xl>button{display:grid!important;place-items:center!important;align-content:center!important;justify-content:center!important;box-sizing:border-box!important;width:42px!important;height:42px!important;min-width:42px!important;padding:0!important;gap:0!important;font-size:0!important;line-height:0!important}
+#animePageView .relative.z-10.max-w-7xl>button svg{display:block!important;width:20px!important;height:20px!important;margin:0!important;flex:none!important}
 #pageGalleryStrip{align-items:flex-start!important}
 #pageGalleryStrip>[data-gallery-url]{flex:0 0 min(76vw,280px)!important;width:min(76vw,280px)!important}
 #pageGalleryStrip img{display:block!important;width:100%!important;height:auto!important;aspect-ratio:16/9!important;object-fit:cover!important;image-rendering:auto!important}
@@ -1722,22 +1728,23 @@ body>.lx-detailcta button:first-child,body>.lx-detailcta .lx-save{transform:none
   const list=window.ANIME_CATALOG||[];
   return Array.isArray(list)?list.find(a=>String(a.anime_id)===String(id)):null;
  }
- // Handle all three Start Watching locations in capture phase, without relying on
- // each page's older inline listener or a specific card renderer.
+ // Ongoing cards are rendered dynamically, so delegate only those buttons.
+ // Featured and anime-detail buttons keep their own direct click handlers.
  document.addEventListener('click',function(event){
-  const button=event.target instanceof Element?event.target.closest('#lxFeatureWatch,#heroWatchBtn,.lx-watchmini,#lxStartWatching,#pageWatchNowBtn'):null;
+  const target=event.target instanceof Element?event.target:null;
+  const button=target&&target.closest('.lx-watchmini');
   if(!button)return;
-  const id=button.dataset.anime||button.dataset.watch||button.getAttribute('data-anime')||window.activePageAnime?.anime_id;
+  const id=button.dataset.anime||button.dataset.watch;
   if(!id||typeof window.openDirectChannel!=='function')return;
-  const anime=animeById(id)||window.activePageAnime;
-  const title=anime?.title||button.closest('.lx-ongoing')?.querySelector('strong')?.textContent||document.getElementById('lxFeatureTitle')?.textContent||document.getElementById('pageTitle')?.textContent||'Anime';
-  event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();
-  Promise.resolve(window.openDirectChannel(String(id),title)).catch(error=>{
-   console.error('[Lexi] Start Watching failed:',error);
+  const title=button.closest('.lx-ongoing')?.querySelector('strong')?.textContent||'Anime';
+  event.preventDefault();
+  button.disabled=true;
+  Promise.resolve().then(()=>window.openDirectChannel(String(id),title)).catch(error=>{
+   console.error('[Lexi] Ongoing Start Watching failed:',error);
    const detail=document.getElementById('timerErrorText');
-   if(detail)detail.textContent=error?.message||'Unable to open this anime right now. Please try again.';
-  });
- },true);
+   if(detail)detail.textContent=error&&error.message?error.message:'Unable to open this anime right now. Please try again.';
+  }).finally(()=>{window.setTimeout(()=>{button.disabled=false;},900);});
+ },false);
  // Re-apply correct topbar state after returning from another tab/page.
  function syncHeader(){
   const bar=document.getElementById('lxTopbar'),home=document.getElementById('homeView');
