@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Lexi Anime · Catalogue Studio</title>
+<title>Lexi Anime · Manage Catalogues</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
 :root{color-scheme:dark;--bg:#090b10;--panel:#131722;--panel2:#1a2030;--line:#293143;--text:#f4f6fb;--muted:#9aa4b5;--accent:#ff5e1a;--green:#26c281}
@@ -23,20 +23,28 @@ input,textarea,select{width:100%;background:#0b0f17;border:1px solid #30394c;bor
 </style>
 </head>
 <body>
-<header><div class="top"><div><div class="brand">LEXI <span>CATALOGUE STUDIO</span></div><div class="sub">Private owner workspace · Anime, assets & channel management</div></div><button class="btn secondary" id="refreshBtn">↻ Refresh</button></div></header>
+<header><div class="top"><div><div class="brand">LEXI <span>MANAGE CATALOGUES</span></div><div class="sub">Private owner workspace · Anime, assets & channel management</div></div><button class="btn secondary" id="refreshBtn">↻ Refresh</button></div></header>
 <main>
 <div id="status" class="status">Checking secure Telegram owner session…</div>
 <div class="layout">
 <section class="panel">
-<h2 id="formTitle">Add new anime</h2><p class="hint">Save a title, its artwork and the Telegram channel mapping. Channel IDs stay private on the backend.</p>
+<h2 id="formTitle">Add new anime</h2><p class="hint">Save all catalogue details and artwork directly to MongoDB. Gallery items and extra details can be added dynamically.</p>
 <form id="animeForm">
 <div class="grid">
 <div class="field full"><label>Anime title *</label><input name="title" required maxlength="160" placeholder="e.g. Solo Leveling"></div>
 <div class="field"><label>Anime ID (optional)</label><input name="anime_id" placeholder="auto-generated"></div>
-<div class="field"><label>Telegram channel ID *</label><input name="channel_id" required inputmode="numeric" placeholder="-1001234567890"></div>
+<div class="field"><label>Telegram channel ID</label><input name="channel_id" inputmode="numeric" placeholder="-1001234567890"></div>
 <div class="field full"><label>Portrait poster URL (9:16)</label><input name="poster_url" type="url" placeholder="https://your-image/portrait-poster.jpg"><small class="hint">Use a vertical 9:16 image. This artwork is shown on anime cards and at the top of its detail page.</small></div>
 <div class="field full"><label>Wide banner / backdrop URL</label><input name="banner_url" type="url" placeholder="https://…"></div>
-<div class="field full"><label>Gallery asset URLs (one URL per line)</label><textarea name="gallery_urls" placeholder="https://image-1…&#10;https://image-2…"></textarea></div>
+<div class="field full"><label>Alternative titles (comma separated)</label><input name="alt_titles" placeholder="Japanese title, Romaji title"></div>
+<div class="field"><label>Format</label><input name="format" placeholder="TV / Movie / OVA"></div>
+<div class="field"><label>Duration</label><input name="duration" placeholder="24 min per episode"></div>
+<div class="field"><label>Age rating</label><input name="age_rating" placeholder="PG-13"></div>
+<div class="field"><label>Theme color</label><input name="theme_color" placeholder="#F47521"></div>
+<div class="field full"><label>Trailer URL</label><input name="trailer_url" type="url" placeholder="https://..."></div>
+<div class="field full"><label>Visual Gallery</label><div id="galleryRows"></div><button class="btn secondary" type="button" id="addGallery">＋ Add gallery item</button></div>
+<div class="field full"><label>Extra Details</label><div id="detailRows"></div><button class="btn secondary" type="button" id="addDetail">＋ Add detail</button></div>
+<div class="field full"><label>Seasons JSON (optional)</label><textarea name="seasons" placeholder='[{"season_no":1,"label":"Season 1","telegram_channel_id":-1001234567890}]'></textarea></div>
 <div class="field"><label>Categories</label><input name="categories" placeholder="action, isekai, fantasy"></div>
 <div class="field"><label>Genres</label><input name="genres" placeholder="Action, Fantasy"></div>
 <div class="field"><label>Release year</label><input name="year" type="number" min="1900" max="2100" placeholder="2026"></div>
@@ -56,7 +64,7 @@ input,textarea,select{width:100%;background:#0b0f17;border:1px solid #30394c;bor
 </form>
 </section>
 <section class="panel">
-<div class="toolbar"><div><h2>Catalogue</h2><div class="hint" style="margin:2px 0 0">Manage existing anime records</div></div><input id="search" placeholder="Search titles…"><div class="count" id="count">0 titles</div></div>
+<div class="toolbar"><div><h2>Catalogue</h2><div class="hint" style="margin:2px 0 0">Edit existing catalogues and all their saved fields</div></div><input id="search" placeholder="Search titles…"><div class="count" id="count">0 titles</div></div>
 <div id="catalogue" class="list"><div class="empty">Loading catalogue…</div></div>
 </section>
 </div>
@@ -86,11 +94,13 @@ input,textarea,select{width:100%;background:#0b0f17;border:1px solid #30394c;bor
   if(!filtered.length){list.innerHTML='<div class="empty">No matching anime records.</div>';return}
   for(const x of filtered){const card=document.createElement('article');card.className='item';const img=document.createElement('img');img.className='poster';img.src=x.poster_url||'';img.alt='';img.onerror=()=>{img.style.display='none'};const info=document.createElement('div');info.className='info';const title=document.createElement('div');title.className='title';title.textContent=x.title||'Untitled';const meta=document.createElement('div');meta.className='meta';meta.textContent=[x.year,x.status,(x.seasons||[]).length+' season(s)'].filter(Boolean).join(' · ');const tags=document.createElement('div');tags.className='tags';for(const t of [...(x.is_trending?['TRENDING']:[]),...(x.is_ongoing?['ONGOING']:[]),...(x.categories||[]).slice(0,3)]){const b=document.createElement('span');b.className='tag '+(['TRENDING','ONGOING'].includes(t)?'hot':'');b.textContent=t;tags.append(b)}const actions=document.createElement('div');actions.className='item-actions';const edit=document.createElement('button');edit.className='btn secondary';edit.textContent='Edit';edit.onclick=()=>fill(x);const del=document.createElement('button');del.className='btn danger';del.textContent='Delete';del.onclick=()=>remove(x);actions.append(edit,del);info.append(title,meta,tags,actions);card.append(img,info);list.append(card)}
  }
- function fill(x){editing=x.anime_id;document.getElementById('formTitle').textContent='Edit anime';document.getElementById('saveBtn').textContent='Update catalogue';const s=x.seasons?.[0]||{};const values={title:x.title,anime_id:x.anime_id,channel_id:s.telegram_channel_id,poster_url:x.poster_url,banner_url:x.banner_url,gallery_urls:(x.gallery||[]).map(g=>g.url).join('\n'),categories:(x.categories||[]).join(', '),genres:(x.genres||[]).join(', '),year:x.year,rating:x.rating,audio:x.audio,episodes:x.episodes,studio:x.studio,season_label:s.label,status:x.status,synopsis:x.synopsis};for(const [k,v] of Object.entries(values)){const el=form.elements[k];if(el)el.value=v??''}form.elements.is_ongoing.checked=!!x.is_ongoing;form.elements.is_trending.checked=!!x.is_trending;window.scrollTo({top:0,behavior:'smooth'})}
- function reset(){editing=null;form.reset();document.getElementById('formTitle').textContent='Add new anime';document.getElementById('saveBtn').textContent='Save to catalogue'}
+ function addGallery(item={}){const row=document.createElement('div');row.className='grid';row.style.margin='8px 0';row.innerHTML='<input type="url" placeholder="Image URL" value="'+esc(item.url||'')+'"><input placeholder="Image title / caption" value="'+esc([item.label,item.text].filter(Boolean).join(' — '))+'"><button type="button" class="btn danger">Remove</button>';row.querySelector('button').onclick=()=>row.remove();document.getElementById('galleryRows').append(row)}
+ function addDetail(item={}){const row=document.createElement('div');row.className='grid';row.style.margin='8px 0';row.innerHTML='<input placeholder="Detail label" value="'+esc(item.label||'')+'"><input placeholder="Detail value" value="'+esc(item.value||'')+'"><button type="button" class="btn danger">Remove</button>';row.querySelector('button').onclick=()=>row.remove();document.getElementById('detailRows').append(row)}
+ function fill(x){editing=x.anime_id;document.getElementById('formTitle').textContent='Edit catalogue';document.getElementById('saveBtn').textContent='Update catalogue';const s=x.seasons?.[0]||{};const values={title:x.title,anime_id:x.anime_id,channel_id:s.telegram_channel_id,poster_url:x.poster_url,banner_url:x.banner_url,alt_titles:(x.alt_titles||[]).filter(t=>t!==x.title).join(', '),categories:(x.categories||[]).join(', '),genres:(x.genres||[]).join(', '),year:x.year,rating:x.rating,audio:x.audio,episodes:x.episodes,studio:x.studio,status:x.status,synopsis:x.synopsis,format:x.format,duration:x.duration,age_rating:x.age_rating,theme_color:x.theme_color,trailer_url:x.trailer_url,seasons:JSON.stringify(x.seasons||[],null,2)};for(const [k,v] of Object.entries(values)){const el=form.elements[k];if(el)el.value=v??''}form.elements.is_ongoing.checked=!!x.is_ongoing;form.elements.is_trending.checked=!!x.is_trending;document.getElementById('galleryRows').innerHTML='';document.getElementById('detailRows').innerHTML='';(x.gallery||[]).forEach(addGallery);(x.details||[]).forEach(addDetail);window.scrollTo({top:0,behavior:'smooth'})}
+ function reset(){editing=null;form.reset();document.getElementById('galleryRows').innerHTML='';document.getElementById('detailRows').innerHTML='';addGallery();addDetail();document.getElementById('formTitle').textContent='Add new catalogue';document.getElementById('saveBtn').textContent='Save catalogue'}
  async function remove(x){if(!confirm('Delete '+x.title+' from the website catalogue?'))return;try{await api('/api/admin/catalog/'+encodeURIComponent(x.anime_id),{method:'DELETE'});rows=rows.filter(r=>r.anime_id!==x.anime_id);render();status('Anime removed from website catalogue.','ok');if(editing===x.anime_id)reset()}catch(e){status(e.message,'error')}}
- form.addEventListener('submit',async e=>{e.preventDefault();const fd=new FormData(form),v=Object.fromEntries(fd.entries());v.gallery_urls=String(v.gallery_urls||'').split(/\r?\n/).map(s=>s.trim()).filter(Boolean);v.is_ongoing=form.elements.is_ongoing.checked;v.is_trending=form.elements.is_trending.checked;document.getElementById('saveBtn').disabled=true;try{if(editing){await api('/api/admin/catalog/'+encodeURIComponent(editing),{method:'PUT',body:JSON.stringify(v)})}else{await api('/api/admin/catalog',{method:'POST',body:JSON.stringify(v)})}reset();await load();status('Catalogue saved successfully.','ok')}catch(err){status(err.message,'error')}finally{document.getElementById('saveBtn').disabled=false}});
- document.getElementById('resetBtn').onclick=reset;document.getElementById('refreshBtn').onclick=load;search.addEventListener('input',render);load();
+ form.addEventListener('submit',async e=>{e.preventDefault();const fd=new FormData(form),v=Object.fromEntries(fd.entries());v.gallery=[...document.querySelectorAll('#galleryRows .grid')].map(r=>{const a=r.querySelectorAll('input'),c=a[1].value.trim(),p=c.indexOf(' — ');return {url:a[0].value.trim(),label:p<0?c:c.slice(0,p),text:p<0?'':c.slice(p+3)}}).filter(x=>x.url||x.text);v.details=[...document.querySelectorAll('#detailRows .grid')].map(r=>{const a=r.querySelectorAll('input');return {label:a[0].value.trim(),value:a[1].value.trim()}}).filter(x=>x.label&&x.value);for(const k of ['genres','categories','alt_titles'])v[k]=String(v[k]||'').split(',').map(x=>x.trim()).filter(Boolean);v.is_ongoing=form.elements.is_ongoing.checked;v.is_trending=form.elements.is_trending.checked;document.getElementById('saveBtn').disabled=true;try{if(editing){await api('/api/admin/catalog/'+encodeURIComponent(editing),{method:'PUT',body:JSON.stringify(v)})}else{await api('/api/admin/catalog',{method:'POST',body:JSON.stringify(v)})}reset();await load();status('Catalogue saved to MongoDB.','ok')}catch(err){status(err.message,'error')}finally{document.getElementById('saveBtn').disabled=false}});
+ document.getElementById('addGallery').onclick=()=>addGallery();document.getElementById('addDetail').onclick=()=>addDetail();document.getElementById('resetBtn').onclick=reset;document.getElementById('refreshBtn').onclick=load;search.addEventListener('input',render);reset();load();
 })();
 </script>
 </body></html>
