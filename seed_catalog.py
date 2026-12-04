@@ -58,7 +58,7 @@ def lookup(title):
     return None
 
 def clean(value):
-    return re.sub(r"\\s+", " ", re.sub(r"<[^>]+>", " ", value or "")).strip()
+    return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", value or "")).strip()
 
 def main():
     uri = os.getenv("MONGODB_URI")
