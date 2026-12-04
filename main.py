@@ -65,6 +65,10 @@ owner_ui_collection = db["owner_ui"]
 web_catalog_collection = db["web_anime_catalog"]
 web_active_links_collection = db["web_active_links"]
 
+# Process-local lock and rate-limit timestamps for Mini App invite requests.
+web_invite_rate_lock = threading.Lock()
+web_invite_rate_limit: dict[str, float] = {}
+
 bot = Bot(BOT_TOKEN, default=DefaultBotProperties(parse_mode=ParseMode.HTML))
 dp = Dispatcher()
 health_app = Flask(__name__)
