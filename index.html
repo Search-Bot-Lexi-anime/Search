@@ -1556,14 +1556,15 @@ body.lx-drawer-open{overflow:hidden!important;overscroll-behavior:none!important
    if(!target)return;
    var id=target.dataset.anime||target.dataset.watch;
    var title='';
+   var record=(typeof ANIME_CATALOG!=='undefined'&&Array.isArray(ANIME_CATALOG))?ANIME_CATALOG.find(function(item){return String(item.anime_id)===String(id);}):null;
    if(target.id==='lxStartWatching'){
-    var active=window.activePageAnime;
-    if(active){id=active.anime_id;title=active.title;}
+    /* The detail CTA already receives its anime ID in data-anime. Do not
+       replace it with window.activePageAnime (the app keeps that state lexical). */
+    title=record?record.title:'Anime';
    }else if(target.id==='lxFeatureWatch'){
     var featureTitle=document.getElementById('lxFeatureTitle');
-    title=featureTitle?featureTitle.textContent.trim():'Anime';
+    title=featureTitle?featureTitle.textContent.trim():(record?record.title:'Anime');
    }else{
-    var record=(typeof ANIME_CATALOG!=='undefined'&&Array.isArray(ANIME_CATALOG))?ANIME_CATALOG.find(function(item){return String(item.anime_id)===String(id);}):null;
     title=record?record.title:'Anime';
    }
    if(!id)return;
