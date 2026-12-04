@@ -2272,3 +2272,38 @@ body>.lx-detailcta .lx-save svg{display:block!important;width:23px!important;hei
  }
 })();
 </script>
+
+<script id="lexi-owner-ui-fail-closed-security">
+(function(){
+ 'use strict';
+ const panel=document.getElementById('lxOwnerManagePanel');
+ const manageLink=document.getElementById('ownerManageLink');
+ function hideOwnerControls(){
+  if(panel)panel.style.display='none';
+  if(manageLink)manageLink.classList.add('hidden');
+ }
+ hideOwnerControls();
+ async function verifyOwner(){
+  hideOwnerControls();
+  const tg=window.Telegram&&window.Telegram.WebApp;
+  const init=tg&&tg.initData;
+  if(!init)return;
+  try{
+   const response=await fetch('/api/admin/access',{headers:{'X-Telegram-Init-Data':init},cache:'no-store'});
+   if(!response.ok)return;
+   const data=await response.json();
+   if(data.is_owner===true){
+    if(panel)panel.style.display='block';
+    if(manageLink)manageLink.classList.remove('hidden');
+   }
+  }catch(error){hideOwnerControls();console.warn('Owner UI verification failed:',error);}
+ }
+ document.addEventListener('DOMContentLoaded',function(){
+  verifyOwner();
+  document.querySelectorAll('[data-lx-tab="profile"]').forEach(function(button){
+   button.addEventListener('click',verifyOwner);
+  });
+ });
+ window.addEventListener('pageshow',verifyOwner);
+})();
+</script>
