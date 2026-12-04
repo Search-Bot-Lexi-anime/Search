@@ -1615,3 +1615,46 @@ body:has(#homeView:not(.hidden)){padding-bottom:0!important}
 .lx-detailcta .lx-save{width:54px!important;height:54px!important;flex:0 0 54px!important;border-radius:50%!important;border:2px solid #ff650d!important;background:#101116!important;color:#ff650d!important}
 #animePageView>div:last-child{padding-top:8px!important;padding-bottom:80px!important}
 </style>
+
+<style id="lexi-search-detail-layout-fix">
+#lxSearchPage .lx-search{height:53px!important;box-sizing:border-box!important;align-items:center!important;padding:8px 16px!important;gap:10px!important}
+#lxSearchPage .lx-search input{height:34px!important;min-height:34px!important;box-sizing:border-box!important;padding:0 12px!important;line-height:34px!important;align-self:center!important}
+#lxSearchPage .lx-search button{height:34px!important;min-width:30px!important;padding:0!important;display:flex!important;align-items:center!important;justify-content:center!important;align-self:center!important;line-height:1!important;transform:none!important}
+.lx-detailcta{position:fixed!important;left:0!important;right:0!important;bottom:0!important;z-index:500!important;box-sizing:border-box!important;padding:9px 16px calc(12px + env(safe-area-inset-bottom))!important;margin:0!important}
+#animePageView{padding-bottom:92px!important}
+#animePageView .lx-detailhero{overflow:hidden!important}
+#animePageView .lx-detailhero:before{display:none!important}
+#animePageView .lx-detailhero img{display:block!important;max-height:42vh!important;object-fit:cover!important}
+</style>
+<script id="lexi-startwatch-click-guard">
+(function(){
+ 'use strict';
+ if(window.__lexiWatchClickGuardInstalled)return;
+ window.__lexiWatchClickGuardInstalled=true;
+ function getAnime(id){
+  const list=Array.isArray(window.ANIME_CATALOG)?window.ANIME_CATALOG:[];
+  return list.find(a=>String(a.anime_id)===String(id))||window.activePageAnime||null;
+ }
+ document.addEventListener('click',function(event){
+  const target=event.target instanceof Element?event.target:null;if(!target)return;
+  const button=target.closest('#lxStartWatching,#heroWatchBtn,.lx-watchmini,[data-watch]');if(!button)return;
+  event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();
+  const id=button.dataset.anime||button.dataset.watch||(window.activePageAnime&&window.activePageAnime.anime_id);
+  const anime=getAnime(id);
+  if(!anime){console.error('[Lexi] Start Watching has no matching anime id',id);return;}
+  document.querySelectorAll('.lx-detailcta').forEach(bar=>{if(!bar.contains(button))bar.remove();});
+  button.disabled=true;button.setAttribute('aria-busy','true');button.textContent='Start Watching';
+  try{
+   if(typeof window.openDirectChannel!=='function')throw new Error('Channel link handler is unavailable');
+   Promise.resolve(window.openDirectChannel(anime.anime_id,anime.title)).catch(error=>console.error('[Lexi] Channel link request failed',error)).finally(()=>{
+    if(button.isConnected){button.disabled=false;button.removeAttribute('aria-busy');button.textContent='Start Watching';}
+   });
+  }catch(error){
+   console.error('[Lexi] Start Watching click failed',error);
+   if(button.isConnected){button.disabled=false;button.removeAttribute('aria-busy');}
+  }
+ },true);
+ const sync=()=>{const anime=window.activePageAnime;if(!anime)return;document.querySelectorAll('.lx-detailcta #lxStartWatching').forEach(b=>b.dataset.anime=String(anime.anime_id));};
+ new MutationObserver(sync).observe(document.body,{childList:true,subtree:true});sync();
+})();
+</script>
