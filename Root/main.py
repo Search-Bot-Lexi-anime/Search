@@ -400,14 +400,14 @@ def ensure_serverless_database():
             if WEBHOOK_SECRET and re.fullmatch(r"[A-Za-z0-9_-]{1,256}", WEBHOOK_SECRET):
                 with webhook_lock:
                     if not _webhook_ready:
-                        current_webhook = telegram_api_call("getWebhookInfo", {})
-                        if current_webhook.get("url") != WEBHOOK_URL:
-                            telegram_api_call("setWebhook", {
-                                "url": WEBHOOK_URL,
-                                "secret_token": WEBHOOK_SECRET,
-                                "allowed_updates": dp.resolve_used_update_types(),
-                                "drop_pending_updates": False,
-                            })
+                        # Always refresh the secret token too; matching URL alone
+                        # does not prove Telegram has the currently configured secret.
+                        telegram_api_call("setWebhook", {
+                            "url": WEBHOOK_URL,
+                            "secret_token": WEBHOOK_SECRET,
+                            "allowed_updates": dp.resolve_used_update_types(),
+                            "drop_pending_updates": False,
+                        })
                         _webhook_ready = True
                         runtime_state["telegram"] = "webhook configured"
             else:
