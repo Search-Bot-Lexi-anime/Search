@@ -153,6 +153,87 @@ def admin_catalog_payload(payload: dict) -> dict:
 def admin_catalog_access():
     return jsonify({"is_owner": verify_catalog_admin()})
 
+@health_app.get("/api/catalog-selections")
+def web_catalog_selections():
+    settings = db["web_catalog_settings"].find_one({"_id": "home_sections"}) or {}
+    if settings:
+        return jsonify({
+            "ongoing_ids": settings.get("ongoing_ids", []),
+            "trending_ids": settings.get("trending_ids", []),
+            "hero_ids": settings.get("hero_ids", []),
+        })
+    ongoing_ids = [row["anime_id"] for row in web_catalog_collection.find(
+        {"is_hub": {"$ne": True}, "$or": [{"is_ongoing": True}, {"status": "RELEASING"}]},
+        {"_id": 0, "anime_id": 1}).sort("title", 1)]
+    trending_ids = [row["anime_id"] for row in web_catalog_collection.find(
+        {"is_hub": {"$ne": True}, "is_trending": True},
+        {"_id": 0, "anime_id": 1}).sort([("rating", -1), ("title", 1)])]
+    hero_ids = [row["anime_id"] for row in web_catalog_collection.find(
+        {"is_hub": {"$ne": True}, "is_featured": True},
+        {"_id": 0, "anime_id": 1}).sort("title", 1).limit(10)]
+    if not hero_ids:
+        hero_ids = trending_ids[:6]
+    return jsonify({"ongoing_ids": ongoing_ids, "trending_ids": trending_ids, "hero_ids": hero_ids})
+
+
+@health_app.put("/api/admin/catalog-selections")
+def admin_catalog_selections_update():
+    if not verify_catalog_admin():
+        return jsonify({"error": "Owner authentication required"}), 403
+    payload = request.get_json(silent=True) or {}
+    def clean_ids(key, maximum):
+        values = payload.get(key, [])
+        if not isinstance(values, list):
+            raise ValueError(f"{key} must be a list")
+        ids = list(dict.fromkeys(str(value).strip() for value in values if str(value).strip()))
+        if len(ids) > maximum:
+            raise ValueError(f"{key} supports up to {maximum} selections")
+        return ids
+    try:
+        ongoing_ids = clean_ids("ongoing_ids", 500)
+        trending_ids = clean_ids("trending_ids", 500)
+        hero_ids = clean_ids("hero_ids", 10)
+        all_ids = set(ongoing_ids + trending_ids + hero_ids)
+        found = {row["anime_id"] for row in web_catalog_collection.find(
+            {"anime_id": {"$in": list(all_ids)}, "is_hub": {"$ne": True}},
+            {"_id": 0, "anime_id": 1})}
+        missing = sorted(all_ids - found)
+        if missing:
+            return jsonify({"error": "Some selected anime are no longer in the catalogue: " + ", ".join(missing[:8])}), 400
+        db["web_catalog_settings"].update_one(
+            {"_id": "home_sections"},
+            {"$set": {
+                "ongoing_ids": ongoing_ids,
+                "trending_ids": trending_ids,
+                "hero_ids": hero_ids,
+                "updated_at": datetime.now(timezone.utc),
+            }},
+            upsert=True,
+        )
+        web_catalog_collection.update_many(
+            {"is_hub": {"$ne": True}},
+            {"$set": {"is_ongoing": False, "is_trending": False, "is_featured": False}},
+        )
+        if ongoing_ids:
+            web_catalog_collection.update_many(
+                {"anime_id": {"$in": ongoing_ids}},
+                {"$set": {"is_ongoing": True}},
+            )
+        if trending_ids:
+            web_catalog_collection.update_many(
+                {"anime_id": {"$in": trending_ids}},
+                {"$set": {"is_trending": True}},
+            )
+        if hero_ids:
+            web_catalog_collection.update_many(
+                {"anime_id": {"$in": hero_ids}},
+                {"$set": {"is_featured": True}},
+            )
+        return jsonify({"ok": True, "ongoing_ids": ongoing_ids, "trending_ids": trending_ids, "hero_ids": hero_ids})
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+
+
 @health_app.get("/api/admin/catalog")
 def admin_catalog_list():
     if not verify_catalog_admin():
@@ -2343,7 +2424,7 @@ async def main():
                         {"poster_url": {"$in": ["", None]}},
                     ]},
                 )
-                if catalog_count < 140 or pending_metadata > 0:
+                if pending_metadata > 0:
                     seed_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "seed_catalog.py")
                     log.info("Web catalogue needs metadata; starting background AniList enrichment")
                     threading.Thread(
