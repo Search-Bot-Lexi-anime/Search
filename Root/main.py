@@ -1,5 +1,6 @@
 import asyncio
 import hashlib
+from collections.abc import MutableMapping
 import hmac
 import json
 import logging
@@ -21,8 +22,8 @@ from aiogram.client.default import DefaultBotProperties
 from aiogram.enums import ParseMode
 from aiogram.exceptions import TelegramForbiddenError, TelegramRetryAfter
 from aiogram.filters import Command, CommandStart
-from aiogram.types import BotCommand, BotCommandScopeChat, BotCommandScopeDefault, CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, Message, ReplyParameters, MenuButtonWebApp, WebAppInfo
-from flask import Flask, jsonify, request, send_from_directory
+from aiogram.types import BotCommand, BotCommandScopeChat, BotCommandScopeDefault, CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, Message, ReplyParameters, MenuButtonWebApp, WebAppInfo, Update
+from flask import Flask, jsonify, redirect, request, send_from_directory
 from pymongo import MongoClient
 from rapidfuzz import fuzz
 from about import about_text
@@ -33,6 +34,10 @@ log = logging.getLogger("search-bot")
 BOT_TOKEN = os.getenv("BOT_TOKEN")
 DATABASE_NAME = os.getenv("DATABASE_NAME", "Search")
 MONGODB_URI = os.getenv("MONGODB_URI")
+FRONTEND_URL = (os.getenv("FRONTEND_URL") or os.getenv("WEB_APP_URL") or "https://search.sharebot33029.workers.dev").strip().rstrip("/")
+WEB_APP_URL = (os.getenv("WEB_APP_URL") or FRONTEND_URL).strip().rstrip("/")
+WEBHOOK_SECRET = (os.getenv("WEBHOOK_SECRET") or "").strip()
+CRON_SECRET = (os.getenv("CRON_SECRET") or "").strip()
 DATA_CHANNEL_RAW = os.getenv("DATA_CHANNEL")
 def load_owner_ids() -> set[str]:
     owner_ids: set[str] = set()
@@ -64,6 +69,12 @@ bot_settings_collection = db["bot_settings"]
 owner_ui_collection = db["owner_ui"]
 web_catalog_collection = db["web_anime_catalog"]
 web_active_links_collection = db["web_active_links"]
+web_invite_cleanup_collection = db["web_invite_cleanup"]
+bot_state_collection = db["bot_ephemeral_state"]
+
+webhook_lock = threading.Lock()
+_db_ready = False
+_db_init_lock = threading.Lock()
 
 # Process-local lock and rate-limit timestamps for Mini App invite requests.
 web_invite_rate_lock = threading.Lock()
@@ -76,21 +87,36 @@ runtime_state = {"database": "connecting", "telegram": "starting"}
 
 @health_app.after_request
 def disable_web_cache(response):
-    # Telegram Mini App clients can retain stale HTML/JS across deployments.
     response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
     response.headers["Pragma"] = "no-cache"
     response.headers["Expires"] = "0"
+    origin = request.headers.get("Origin", "").rstrip("/")
+    if origin and origin in {value for value in (FRONTEND_URL, WEB_APP_URL) if value}:
+        response.headers["Access-Control-Allow-Origin"] = origin
+        response.headers["Access-Control-Allow-Headers"] = "Content-Type, X-Telegram-Init-Data"
+        response.headers["Access-Control-Allow-Methods"] = "GET, POST, PUT, DELETE, OPTIONS"
+        response.headers["Access-Control-Max-Age"] = "600"
+        response.headers.add("Vary", "Origin")
     return response
 bot_profile = None
 
 @health_app.get("/")
 def web_home():
-    return send_from_directory(os.path.dirname(os.path.abspath(__file__)), "index.html")
+    if FRONTEND_URL:
+        return redirect(FRONTEND_URL + "/", code=302)
+    frontend_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "Frontend"))
+    if os.path.isfile(os.path.join(frontend_dir, "index.html")):
+        return send_from_directory(frontend_dir, "index.html")
+    return jsonify({"service": "Lexi Anime API", "frontend": "not configured"}), 503
 
 @health_app.get("/manage")
 def web_manage_page():
-    # Serve the static owner workspace; every data API still validates signed Telegram initData.
-    return send_from_directory(os.path.dirname(os.path.abspath(__file__)), "admin.html")
+    if FRONTEND_URL:
+        return redirect(FRONTEND_URL + "/admin.html", code=302)
+    frontend_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "Frontend"))
+    if os.path.isfile(os.path.join(frontend_dir, "admin.html")):
+        return send_from_directory(frontend_dir, "admin.html")
+    return jsonify({"error": "Frontend is not configured"}), 503
 
 def verify_catalog_admin() -> bool:
     """Validate Telegram Mini App initData and restrict catalogue edits to owners."""
@@ -352,8 +378,33 @@ def admin_catalog_delete(anime_id):
 
 @health_app.get("/health")
 def health():
-    ready = runtime_state["database"] == "connected" and runtime_state["telegram"] == "connected"
-    return {"status": "ok" if ready else "starting", "bot": "Search", "framework": "aiogram", "website": "Lexi Anime", **runtime_state}, (200 if ready else 503)
+    ready = runtime_state["database"] == "connected"
+    return {"status": "ok" if ready else "starting", "bot": "Search", "framework": "aiogram-webhook", "website": "Lexi Anime", **runtime_state}, (200 if ready else 503)
+
+@health_app.before_request
+def ensure_serverless_database():
+    if not os.getenv("VERCEL"):
+        return None
+    global _db_ready
+    if _db_ready:
+        return None
+    with _db_init_lock:
+        if _db_ready:
+            return None
+        try:
+            mongo.admin.command("ping")
+            migrate_legacy_users()
+            anime_collection.create_index([("id", 1)], name="anime_id_idx")
+            anime_collection.create_index([("key", 1)], name="anime_key_idx")
+            web_catalog_collection.create_index([("anime_id", 1)], unique=True, name="web_anime_id_unique")
+            web_invite_cleanup_collection.create_index([("expires_at", 1)], name="web_invite_cleanup_expires")
+            runtime_state["database"] = "connected"
+            _db_ready = True
+        except Exception:
+            runtime_state["database"] = "unavailable"
+            log.exception("Vercel request could not initialize MongoDB")
+            return jsonify({"error": "Database is temporarily unavailable"}), 503
+    return None
 
 def telegram_api_call(method: str, payload: dict) -> dict:
     url = f"https://api.telegram.org/bot{BOT_TOKEN}/{method}"
@@ -377,13 +428,14 @@ def telegram_api_call(method: str, payload: dict) -> dict:
 
 def revoke_web_invite(chat_id: int, invite_link: str):
     try:
-        record = web_active_links_collection.find_one({"invite_link": invite_link})
+        record = web_invite_cleanup_collection.find_one({"_id": invite_link}) or web_active_links_collection.find_one({"invite_link": invite_link})
         if not record:
             return
         telegram_api_call("revokeChatInviteLink", {"chat_id": chat_id, "invite_link": invite_link})
         web_active_links_collection.delete_one({"invite_link": invite_link})
+        web_invite_cleanup_collection.delete_one({"_id": invite_link})
     except Exception:
-        log.exception("Could not revoke Lexi Anime invite link; it will be retried")
+        log.exception("Could not revoke Lexi Anime invite link; cleanup record retained for retry")
 
 @health_app.get("/api/animes")
 def web_get_animes():
@@ -452,18 +504,17 @@ def web_create_channel_link():
         invite_link = str(invite.get("invite_link") or "").strip()
         if not invite_link.startswith("https://t.me/"):
             raise RuntimeError("Telegram did not return a valid invite URL")
-        web_active_links_collection.insert_one({
+        link_record = {
             "invite_link": invite_link,
             "chat_id": chat_id,
             "anime_id": anime_id,
             "season_no": season_no,
             "created_at": datetime.now(timezone.utc),
             "expires_at": datetime.fromtimestamp(expires_at, timezone.utc),
-        })
-        # Telegram enforces the expiry; revoke it explicitly at the same deadline too.
-        timer = threading.Timer(max(0, expires_at - time.time()), revoke_web_invite, args=(chat_id, invite_link))
-        timer.daemon = True
-        timer.start()
+        }
+        web_active_links_collection.insert_one(link_record)
+        # A separate no-TTL record survives until the cron job explicitly revokes the Telegram link.
+        web_invite_cleanup_collection.replace_one({"_id": invite_link}, {"_id": invite_link, **link_record}, upsert=True)
         log.info("Mini App invite generated: anime_id=%s season_no=%s", anime_id, season_no)
         return jsonify({"invite_link": invite_link, "expires_in": 60})
     except Exception as exc:
@@ -946,9 +997,135 @@ async def send_start_page(message: Message):
     )
 
 
-pending: dict[int, dict] = {}
-pending_broadcast: dict[int, dict] = {}
-owner_ui_state: dict[int, dict] = {}
+
+class _PersistentStateList(list):
+    def __init__(self, values, changed):
+        self._changed = changed
+        list.__init__(self, (_wrap_state_value(value, changed) for value in values))
+    def _touch(self): self._changed()
+    def append(self, value): list.append(self, _wrap_state_value(value, self._changed)); self._touch()
+    def extend(self, values): list.extend(self, (_wrap_state_value(value, self._changed) for value in values)); self._touch()
+    def insert(self, index, value): list.insert(self, index, _wrap_state_value(value, self._changed)); self._touch()
+    def pop(self, index=-1):
+        value = list.pop(self, index); self._touch(); return value
+    def remove(self, value): list.remove(self, value); self._touch()
+    def clear(self): list.clear(self); self._touch()
+    def reverse(self): list.reverse(self); self._touch()
+    def sort(self, *args, **kwargs): list.sort(self, *args, **kwargs); self._touch()
+    def __setitem__(self, key, value):
+        if isinstance(key, slice): value = [_wrap_state_value(item, self._changed) for item in value]
+        else: value = _wrap_state_value(value, self._changed)
+        list.__setitem__(self, key, value); self._touch()
+    def __delitem__(self, key): list.__delitem__(self, key); self._touch()
+    def __iadd__(self, values): self.extend(values); return self
+    def __imul__(self, count): list.__imul__(self, count); self._touch(); return self
+
+
+class _PersistentStateDict(dict):
+    def __init__(self, values, changed):
+        self._changed = changed
+        dict.__init__(self)
+        for key, value in values.items():
+            dict.__setitem__(self, key, _wrap_state_value(value, self._changed))
+    def __setitem__(self, key, value):
+        dict.__setitem__(self, key, _wrap_state_value(value, self._changed)); self._changed()
+    def __delitem__(self, key): dict.__delitem__(self, key); self._changed()
+    def clear(self): dict.clear(self); self._changed()
+    def pop(self, key, *default):
+        if key in self:
+            value = dict.pop(self, key); self._changed(); return value
+        if default: return default[0]
+        raise KeyError(key)
+    def popitem(self):
+        value = dict.popitem(self); self._changed(); return value
+    def setdefault(self, key, default=None):
+        if key in self: return self[key]
+        self[key] = default
+        return self[key]
+    def update(self, *args, **kwargs):
+        values = dict(*args, **kwargs)
+        for key, value in values.items():
+            dict.__setitem__(self, key, _wrap_state_value(value, self._changed))
+        if values: self._changed()
+
+
+def _wrap_state_value(value, changed):
+    if isinstance(value, dict): return _PersistentStateDict(value, changed)
+    if isinstance(value, (list, tuple)): return _PersistentStateList(value, changed)
+    return value
+
+
+def _plain_state_value(value):
+    if isinstance(value, dict): return {key: _plain_state_value(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)): return [_plain_state_value(item) for item in value]
+    return value
+
+
+class MongoStateMap(MutableMapping):
+    """Mongo-backed mapping for owner flows spanning separate serverless requests."""
+    def __init__(self, collection, namespace):
+        self.collection, self.namespace = collection, namespace
+        self.cache = {}
+        self.lock = threading.RLock()
+    def _id(self, key): return f"{self.namespace}:{key}"
+    def _save(self, key, state):
+        doc_id = self._id(key)
+        self.collection.replace_one({"_id": doc_id}, {"_id": doc_id, "value": _plain_state_value(state)}, upsert=True)
+    def __getitem__(self, key):
+        cache_key = str(key)
+        with self.lock:
+            if cache_key in self.cache: return self.cache[cache_key]
+            record = self.collection.find_one({"_id": self._id(cache_key)})
+            if not record: raise KeyError(key)
+            state = None
+            active = {"enabled": True}
+            def changed():
+                if active["enabled"]:
+                    self._save(cache_key, state)
+            state = _PersistentStateDict(record.get("value") or {}, changed)
+            state._mongo_active = active
+            self.cache[cache_key] = state
+            return state
+    def __setitem__(self, key, value):
+        cache_key = str(key)
+        with self.lock:
+            old = self.cache.get(cache_key)
+            if old is not None:
+                old._mongo_active["enabled"] = False
+            state = None
+            active = {"enabled": True}
+            def changed():
+                if active["enabled"]:
+                    self._save(cache_key, state)
+            state = _PersistentStateDict(dict(value), changed)
+            state._mongo_active = active
+            self.cache[cache_key] = state
+            self._save(cache_key, state)
+    def __delitem__(self, key):
+        cache_key = str(key)
+        with self.lock:
+            state = self.cache.pop(cache_key, None)
+            if state is not None:
+                state._mongo_active["enabled"] = False
+            result = self.collection.delete_one({"_id": self._id(cache_key)})
+            if not result.deleted_count: raise KeyError(key)
+    def refresh(self):
+        with self.lock:
+            for state in self.cache.values():
+                state._mongo_active["enabled"] = False
+            self.cache.clear()
+    def __iter__(self):
+        prefix = self.namespace + ":"
+        for record in self.collection.find({"_id": {"$regex": "^" + re.escape(prefix)}}, {"_id": 1}):
+            yield str(record["_id"])[len(prefix):]
+    def __len__(self):
+        prefix = self.namespace + ":"
+        return self.collection.count_documents({"_id": {"$regex": "^" + re.escape(prefix)}})
+
+
+pending = MongoStateMap(bot_state_collection, "pending")
+pending_broadcast = MongoStateMap(bot_state_collection, "pending_broadcast")
+owner_ui_state = MongoStateMap(bot_state_collection, "owner_ui_state")
 
 async def cancel_broadcast_wait(user_id: int, notify: bool = False):
     session = pending_broadcast.pop(user_id, None)
@@ -1108,30 +1285,10 @@ async def cleanup_owner_ui(user_id: int, keep: tuple[int, int] | None = None):
 
 async def start_broadcast_wait(user_id: int, chat_id: int, pin: bool, panel_message_id: int):
     await cancel_owner_process(user_id)
-    session = {"chat_id": chat_id, "pin": pin, "panel_message_id": panel_message_id}
-    pending_broadcast[user_id] = session
-
-    async def expire():
-        try:
-            await asyncio.sleep(30)
-            if pending_broadcast.get(user_id) is session:
-                pending_broadcast.pop(user_id, None)
-                try:
-                    await bot.edit_message_text(
-                        chat_id=chat_id,
-                        message_id=panel_message_id,
-                        text=ui("❌ Broadcast cancelled due to 30 seconds of inactivity."),
-                        reply_markup=InlineKeyboardMarkup(inline_keyboard=[
-                            [InlineKeyboardButton(text="❮❮ " + small_caps("back to settings"), callback_data="settings:home")]
-                        ]),
-                        link_preview_options={"is_disabled": True},
-                    )
-                except Exception:
-                    log.debug("Could not update expired broadcast panel")
-        except asyncio.CancelledError:
-            pass
-
-    session["task"] = asyncio.create_task(expire())
+    pending_broadcast[user_id] = {
+        "chat_id": chat_id, "pin": pin, "panel_message_id": panel_message_id,
+        "expires_at": int(time.time()) + 30,
+    }
 
 async def ensure_canonical_fixed_buttons():
     migration_id = "canonical_fixed_buttons_migrated"
@@ -1921,6 +2078,21 @@ async def all_messages_handler(message: Message):
         return
     user_id = message.from_user.id
 
+    # Expire a broadcast prompt on the next update instead of relying on a sleeping task.
+    expired_broadcast = pending_broadcast.get(user_id)
+    if expired_broadcast and int(expired_broadcast.get("expires_at", 0)) <= int(time.time()):
+        pending_broadcast.pop(user_id, None)
+        try:
+            await bot.edit_message_text(
+                chat_id=expired_broadcast["chat_id"], message_id=expired_broadcast["panel_message_id"],
+                text=ui("❌ Broadcast cancelled due to 30 seconds of inactivity."),
+                reply_markup=InlineKeyboardMarkup(inline_keyboard=[
+                    [InlineKeyboardButton(text="❮❮ " + small_caps("back to settings"), callback_data="settings:home")]
+                ]), link_preview_options={"is_disabled": True},
+            )
+        except Exception:
+            log.debug("Could not update expired broadcast panel")
+
     # A new command cancels an active input flow before the command can be mistaken for user input.
     if is_owner(user_id) and message.text and message.text.startswith("/") and (
         (user_id in pending and pending[user_id].get("settings_chat_id") == message.chat.id) or
@@ -2394,11 +2566,14 @@ async def revoke_web_invite_on_join_request(event):
         invite_link = getattr(invite, "invite_link", None) if invite else None
         if not invite_link:
             return
-        record = await asyncio.to_thread(web_active_links_collection.find_one, {"invite_link": invite_link})
+        record = await asyncio.to_thread(web_invite_cleanup_collection.find_one, {"_id": invite_link})
+        if not record:
+            record = await asyncio.to_thread(web_active_links_collection.find_one, {"invite_link": invite_link})
         if not record:
             return
         await bot.revoke_chat_invite_link(chat_id=event.chat.id, invite_link=invite_link)
         await asyncio.to_thread(web_active_links_collection.delete_one, {"invite_link": invite_link})
+        await asyncio.to_thread(web_invite_cleanup_collection.delete_one, {"_id": invite_link})
         log.info("Revoked private Lexi Anime invite immediately after join request chat=%s", event.chat.id)
     except Exception:
         log.exception("Could not revoke Lexi Anime invite after join request")
@@ -2408,16 +2583,23 @@ async def revoke_expired_web_invites_loop():
     while True:
         try:
             now = datetime.now(timezone.utc)
-            records = await asyncio.to_thread(lambda: list(web_active_links_collection.find(
-                {"expires_at": {"$lte": now}}, {"_id": 0, "chat_id": 1, "invite_link": 1}
+            records = await asyncio.to_thread(lambda: list(web_invite_cleanup_collection.find(
+                {"expires_at": {"$lte": now}}, {"_id": 1, "chat_id": 1, "invite_link": 1}
             ).limit(100)))
             for record in records:
                 try:
                     await bot.revoke_chat_invite_link(chat_id=int(record["chat_id"]), invite_link=record["invite_link"])
                     await asyncio.to_thread(web_active_links_collection.delete_one, {"invite_link": record["invite_link"]})
+                    await asyncio.to_thread(web_invite_cleanup_collection.delete_one, {"_id": record["invite_link"]})
                     log.info("Revoked expired Lexi Anime invite chat=%s", record["chat_id"])
-                except Exception:
-                    log.exception("Expired invite revoke failed; retrying in next sweep")
+                except Exception as exc:
+                    message = str(exc).lower()
+                    if any(token in message for token in ("invite_hash_expired", "invite_link_invalid", "invite link is expired", "invite link is invalid")):
+                        await asyncio.to_thread(web_active_links_collection.delete_one, {"invite_link": record["invite_link"]})
+                        await asyncio.to_thread(web_invite_cleanup_collection.delete_one, {"_id": record["invite_link"]})
+                        log.info("Expired Telegram invite was already invalid; cleanup record cleared")
+                    else:
+                        log.exception("Expired invite revoke failed; retrying in next sweep")
         except Exception:
             log.exception("Expired invite sweep failed")
         await asyncio.sleep(5)
@@ -2432,10 +2614,12 @@ async def revoke_web_invite_on_join(event):
         invite_link = getattr(invite, "invite_link", None) if invite else None
         if not invite_link:
             return
-        record = await asyncio.to_thread(
-            web_active_links_collection.find_one,
-            {"invite_link": invite_link},
-        )
+        record = await asyncio.to_thread(web_invite_cleanup_collection.find_one, {"_id": invite_link})
+        if not record:
+            record = await asyncio.to_thread(
+                web_active_links_collection.find_one,
+                {"invite_link": invite_link},
+            )
         if not record:
             return
         await bot.revoke_chat_invite_link(
@@ -2446,9 +2630,121 @@ async def revoke_web_invite_on_join(event):
             web_active_links_collection.delete_one,
             {"invite_link": invite_link},
         )
+        await asyncio.to_thread(web_invite_cleanup_collection.delete_one, {"_id": invite_link})
         log.info("Revoked one-time Lexi Anime invite after a member joined chat=%s", event.chat.id)
     except Exception:
         log.exception("Could not revoke Lexi Anime invite after join")
+
+
+def _authorized_secret(provided: str, expected: str) -> bool:
+    return bool(expected and provided and hmac.compare_digest(str(provided), expected))
+
+
+@health_app.post("/telegram/webhook")
+def telegram_webhook():
+    supplied = request.headers.get("X-Telegram-Bot-Api-Secret-Token", "")
+    if not _authorized_secret(supplied, WEBHOOK_SECRET):
+        return jsonify({"error": "Unauthorized webhook request"}), 403
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict):
+        return jsonify({"error": "Invalid Telegram update payload"}), 400
+    webhook_bot = Bot(BOT_TOKEN, default=DefaultBotProperties(parse_mode=ParseMode.HTML))
+    global bot
+    try:
+        update = Update.model_validate(payload, context={"bot": webhook_bot})
+        with webhook_lock:
+            previous_bot = bot
+            bot = webhook_bot
+            pending.refresh()
+            pending_broadcast.refresh()
+            owner_ui_state.refresh()
+            async def process_update():
+                try:
+                    await dp.feed_update(webhook_bot, update)
+                finally:
+                    await webhook_bot.session.close()
+            try:
+                asyncio.run(process_update())
+            finally:
+                bot = previous_bot
+        return jsonify({"ok": True})
+    except Exception:
+        log.exception("Telegram webhook update processing failed")
+        try:
+            asyncio.run(webhook_bot.session.close())
+        except Exception:
+            pass
+        return jsonify({"ok": False, "error": "Update processing failed"}), 500
+
+
+@health_app.route("/api/set-webhook", methods=["GET", "POST"])
+def set_telegram_webhook():
+    supplied = request.headers.get("X-Cron-Secret", "") or request.args.get("secret", "")
+    if not _authorized_secret(supplied, CRON_SECRET):
+        return jsonify({"error": "Unauthorized setup request"}), 403
+    if not WEBHOOK_SECRET or not re.fullmatch(r"[A-Za-z0-9_-]{1,256}", WEBHOOK_SECRET):
+        return jsonify({"error": "Set WEBHOOK_SECRET using only letters, digits, underscores or hyphens"}), 503
+    webhook_url = request.host_url.rstrip("/") + "/telegram/webhook"
+    try:
+        telegram_api_call("setWebhook", {
+            "url": webhook_url, "secret_token": WEBHOOK_SECRET,
+            "allowed_updates": dp.resolve_used_update_types(), "drop_pending_updates": False,
+        })
+        telegram_api_call("setChatMenuButton", {
+            "menu_button": {"type": "web_app", "text": "Index", "web_app": {"url": WEB_APP_URL + "/"}}
+        })
+        telegram_api_call("setMyCommands", {
+            "commands": [{"command": "start", "description": "Start the adventure"}],
+            "scope": {"type": "default"},
+        })
+        for owner_id in OWNER_IDS:
+            telegram_api_call("setMyCommands", {
+                "commands": [
+                    {"command": "start", "description": "Start the adventure"},
+                    {"command": "settings", "description": "Open bot settings"},
+                    {"command": "add", "description": "Add anime record"},
+                    {"command": "show", "description": "Show anime records"},
+                    {"command": "broadcast", "description": "Broadcast a message"},
+                    {"command": "pbroadcast", "description": "Broadcast and pin a message"},
+                ],
+                "scope": {"type": "chat", "chat_id": int(owner_id)},
+            })
+        runtime_state["telegram"] = "webhook configured"
+        info = telegram_api_call("getWebhookInfo", {})
+        return jsonify({"ok": True, "webhook_url": webhook_url, "allowed_updates": dp.resolve_used_update_types(), "telegram": info})
+    except Exception as exc:
+        log.exception("Could not configure Telegram webhook")
+        return jsonify({"error": "Webhook setup failed", "detail": str(exc)[:240]}), 502
+
+
+@health_app.get("/api/cleanup-links")
+def cleanup_expired_invites():
+    supplied = request.headers.get("X-Cron-Secret", "") or request.args.get("secret", "")
+    if not _authorized_secret(supplied, CRON_SECRET):
+        return jsonify({"error": "Unauthorized cleanup request"}), 403
+    now = datetime.now(timezone.utc)
+    records = list(web_invite_cleanup_collection.find(
+        {"expires_at": {"$lte": now}}, {"_id": 1, "chat_id": 1, "invite_link": 1}
+    ).limit(500))
+    revoked, already_invalid, failed = 0, 0, []
+    for record in records:
+        invite_link = record.get("invite_link") or record.get("_id")
+        try:
+            telegram_api_call("revokeChatInviteLink", {"chat_id": int(record["chat_id"]), "invite_link": invite_link})
+            revoked += 1
+            web_active_links_collection.delete_one({"invite_link": invite_link})
+            web_invite_cleanup_collection.delete_one({"_id": invite_link})
+        except Exception as exc:
+            message = str(exc).lower()
+            if any(token in message for token in ("invite_hash_expired", "invite_link_invalid", "invite link is expired", "invite link is invalid")):
+                already_invalid += 1
+                web_active_links_collection.delete_one({"invite_link": invite_link})
+                web_invite_cleanup_collection.delete_one({"_id": invite_link})
+            else:
+                failed.append({"invite_link": invite_link, "error": str(exc)[:180]})
+                log.warning("Expired invite cleanup will retry for %s: %s", invite_link, exc)
+    return jsonify({"ok": not failed, "checked": len(records), "revoked": revoked, "already_invalid": already_invalid, "failed": failed[:20]}), (200 if not failed else 207)
+
 
 async def main():
     loop = asyncio.get_running_loop()
@@ -2587,7 +2883,10 @@ async def main():
     runtime_state["telegram"] = "stopping"
     await bot.session.close()
 
-threading.Thread(target=run_health_server, daemon=True).start()
+# Vercel Flask preset imports a top-level WSGI application named "app".
+# Polling remains available only for direct script execution on the old always-on host.
+app = health_app
 
 if __name__ == "__main__":
+    threading.Thread(target=run_health_server, daemon=True).start()
     asyncio.run(main())
