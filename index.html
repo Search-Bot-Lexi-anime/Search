@@ -1498,3 +1498,28 @@ body.lx-drawer-open{overflow:hidden!important;overscroll-behavior:none!important
 #lxSearchPage .lx-search{padding-top:6.3px!important;padding-bottom:6.65px!important}
 #lxSearchPage .lx-search input{padding-top:11.7px!important;padding-bottom:12.35px!important;min-height:0!important;box-sizing:content-box!important}
 </style>
+
+<style id="lexi-verified-layout-and-watch-fixes">
+/* Keep Browse headers fixed to the viewport, independent of page overflow containers. */
+#lxCategoriesPage .lx-browse-topbar,
+#lxCategoryCatalogPage .lx-browse-topbar{
+ position:fixed!important;top:0!important;left:0!important;right:0!important;
+ width:100%!important;height:62px!important;margin:0!important;
+ z-index:240!important;box-sizing:border-box!important;
+}
+#lxCategoriesPage,#lxCategoryCatalogPage{padding-top:62px!important;scroll-padding-top:62px!important}
+/* Reduce dead vertical gaps between Home and Browse rails consistently. */
+#carouselsContainer .lx-row{margin-top:10px!important;margin-bottom:16px!important}
+#lxCategoriesPage .lx-row{margin-top:10px!important;margin-bottom:16px!important}
+#lxCategoryRows .lx-category-row{margin-top:10px!important;margin-bottom:16px!important}
+/* Keep the anime-page action bar pinned above the Telegram Mini App safe area. */
+#animePageView .lx-detailcta{
+ position:fixed!important;left:0!important;right:0!important;bottom:0!important;
+ z-index:260!important;padding-bottom:calc(10px + env(safe-area-inset-bottom))!important;
+}
+/* The loading panel is above all page controls; only the panel stays sharp. */
+#timerModal{position:fixed!important;inset:0!important;z-index:999!important}
+#timerModal>.glass-panel{position:relative!important;z-index:1!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+#timerLoading{display:block}
+#timerLoading.hidden{display:none!important}
+</style>
