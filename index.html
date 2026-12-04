@@ -144,7 +144,8 @@
   const detail = document.getElementById('timerErrorText');
   if (detail) detail.textContent = err && err.message ? err.message : "We couldn't create the invite link. Please check the channel permissions.";
  }
-} function startCountdown(url, totalSeconds) { document.getElementById('timerLoading').classList.add('hidden'); document.getElementById('timerExpired').classList.add('hidden'); document.getElementById('timerActive').classList.remove('hidden'); document.getElementById('telegramDeepLink').href = url; let remaining = totalSeconds; const ring = document.getElementById('timerRing'); const text = document.getElementById('timerText'); function tick() { const m = String(Math.floor(remaining / 60)).padStart(2, '0'); const s = String(remaining % 60).padStart(2, '0'); text.textContent = `${m}:${s}`; ring.style.strokeDashoffset = CIRCUMFERENCE * (1 - remaining / totalSeconds); ring.style.stroke = remaining <= 15 ? '#E50914' : '#FF5E1A'; text.classList.toggle('text-crimson', remaining <= 15); text.classList.toggle('text-white', remaining > 15); } tick(); countdownInterval = setInterval(() => { remaining--; if (remaining <= 0) { clearInterval(countdownInterval); document.getElementById('timerActive').classList.add('hidden'); document.getElementById('timerExpired').classList.remove('hidden'); } else { tick(); } }, 1000); } function copyInviteLink() { if (!currentInviteUrl) return; navigator.clipboard.writeText(currentInviteUrl).then(() => { const btn = document.getElementById('copyLinkBtn'); btn.textContent = 'Copied successfully ✓'; setTimeout(() => { btn.textContent = 'Copy Invite Link'; }, 2000); }); } function closeTimerModal() { clearInterval(countdownInterval); const modal = document.getElementById('timerModal'); modal.classList.add('hidden'); modal.classList.remove('flex'); document.body.classList.remove('overflow-hidden'); } // ========================================================================= // 11. LIVE MONGODB SYNC (When DEMO_MODE is false) // ========================================================================= async function loadFromRenderBackend() { if (CONFIG.DEMO_MODE) return; try { const res = await fetch(`${CONFIG.API_BASE_URL}/api/animes`, { headers: { 'Accept': 'application/json' }, cache: 'no-store' }); if (!res.ok) throw new Error(`Catalogue API returned ${res.status}`); const payload = await res.json(); const rows = Array.isArray(payload) ? payload : (Array.isArray(payload?.animes) ? payload.animes : []); if (rows.length) { const hubs = rows.filter(r => r && r.is_hub); const animes = rows.filter(r => r && !r.is_hub && (r.anime_id || r.title)); if (hubs.length) HUB_LIST = hubs; if (animes.length) ANIME_CATALOG = animes.map(a => ({ ...a, anime_id: a.anime_id || slugify(a.title), categories: Array.isArray(a.categories) ? a.categories : [], genres: Array.isArray(a.genres) ? a.genres : [], gallery: Array.isArray(a.gallery) ? a.gallery : [], alt_titles: Array.isArray(a.alt_titles) ? a.alt_titles : [] })); } else { console.warn('Catalogue API returned no records; retaining the bundled catalogue.'); } if (!ANIME_CATALOG.length) throw new Error('No catalogue records are available'); applyCachedMeta(); renderHubsStrip(); renderHero(0); renderHomeCarousels(); handleRouteChange(); } catch (err) { console.error('Catalogue load failed; retaining bundled catalogue:', err); if (ANIME_CATALOG.length) { renderHubsStrip(); renderHero(0); renderHomeCarousels(); handleRouteChange(); } } } // =========================================================================
+} window.openDirectChannel = openDirectChannel;
+function startCountdown(url, totalSeconds) { document.getElementById('timerLoading').classList.add('hidden'); document.getElementById('timerExpired').classList.add('hidden'); document.getElementById('timerActive').classList.remove('hidden'); document.getElementById('telegramDeepLink').href = url; let remaining = totalSeconds; const ring = document.getElementById('timerRing'); const text = document.getElementById('timerText'); function tick() { const m = String(Math.floor(remaining / 60)).padStart(2, '0'); const s = String(remaining % 60).padStart(2, '0'); text.textContent = `${m}:${s}`; ring.style.strokeDashoffset = CIRCUMFERENCE * (1 - remaining / totalSeconds); ring.style.stroke = remaining <= 15 ? '#E50914' : '#FF5E1A'; text.classList.toggle('text-crimson', remaining <= 15); text.classList.toggle('text-white', remaining > 15); } tick(); countdownInterval = setInterval(() => { remaining--; if (remaining <= 0) { clearInterval(countdownInterval); document.getElementById('timerActive').classList.add('hidden'); document.getElementById('timerExpired').classList.remove('hidden'); } else { tick(); } }, 1000); } function copyInviteLink() { if (!currentInviteUrl) return; navigator.clipboard.writeText(currentInviteUrl).then(() => { const btn = document.getElementById('copyLinkBtn'); btn.textContent = 'Copied successfully ✓'; setTimeout(() => { btn.textContent = 'Copy Invite Link'; }, 2000); }); } function closeTimerModal() { clearInterval(countdownInterval); const modal = document.getElementById('timerModal'); modal.classList.add('hidden'); modal.classList.remove('flex'); document.body.classList.remove('overflow-hidden'); } // ========================================================================= // 11. LIVE MONGODB SYNC (When DEMO_MODE is false) // ========================================================================= async function loadFromRenderBackend() { if (CONFIG.DEMO_MODE) return; try { const res = await fetch(`${CONFIG.API_BASE_URL}/api/animes`, { headers: { 'Accept': 'application/json' }, cache: 'no-store' }); if (!res.ok) throw new Error(`Catalogue API returned ${res.status}`); const payload = await res.json(); const rows = Array.isArray(payload) ? payload : (Array.isArray(payload?.animes) ? payload.animes : []); if (rows.length) { const hubs = rows.filter(r => r && r.is_hub); const animes = rows.filter(r => r && !r.is_hub && (r.anime_id || r.title)); if (hubs.length) HUB_LIST = hubs; if (animes.length) ANIME_CATALOG = animes.map(a => ({ ...a, anime_id: a.anime_id || slugify(a.title), categories: Array.isArray(a.categories) ? a.categories : [], genres: Array.isArray(a.genres) ? a.genres : [], gallery: Array.isArray(a.gallery) ? a.gallery : [], alt_titles: Array.isArray(a.alt_titles) ? a.alt_titles : [] })); } else { console.warn('Catalogue API returned no records; retaining the bundled catalogue.'); } if (!ANIME_CATALOG.length) throw new Error('No catalogue records are available'); applyCachedMeta(); renderHubsStrip(); renderHero(0); renderHomeCarousels(); handleRouteChange(); } catch (err) { console.error('Catalogue load failed; retaining bundled catalogue:', err); if (ANIME_CATALOG.length) { renderHubsStrip(); renderHero(0); renderHomeCarousels(); handleRouteChange(); } } } // =========================================================================
  // 12. INITIALIZATION
  // =========================================================================
  document.addEventListener('DOMContentLoaded', function () {
@@ -542,7 +543,7 @@ header.glass-nav{display:none!important}
   originalPopulate(anime);
   const view=$('animePageView');view.querySelectorAll('p').forEach(p=>{if(/minute|expiry|invite link|auto-revoke/i.test(p.textContent))p.style.display='none'});view.querySelectorAll('.glass-panel').forEach(panel=>{if(/Link Security|60s Expiry|Instant Telegram Channel/i.test(panel.textContent))panel.style.display='none'});let hero=view.querySelector('.lx-detailhero');if(!hero){hero=document.createElement('div');hero.className='lx-detailhero';view.prepend(hero)}
   const heroImage=anime.banner_url||anime.poster_url||poster(anime);hero.innerHTML='<button class="lx-close" aria-label="Back" onclick="goBackToBrowse()">×</button><img src="'+esc(heroImage)+'" alt="'+esc(anime.title)+'">';
-  const cta=document.body.querySelector('.lx-detailcta')||document.createElement('div');cta.className='lx-detailcta is-active';cta.innerHTML='<button id="lxStartWatching" data-anime="'+esc(anime.anime_id)+'" data-watch="'+esc(anime.anime_id)+'">Start Watching</button><button class="lx-save" id="lxSaveAnime" aria-label="Save anime">♡</button>';if(!cta.parentNode)document.body.appendChild(cta);
+  const cta=document.body.querySelector('.lx-detailcta')||document.createElement('div');cta.className='lx-detailcta is-active';cta.innerHTML='<button id="lxStartWatching">Start Watching</button><button class="lx-save" id="lxSaveAnime" aria-label="Save anime">♡</button>';if(!cta.parentNode)document.body.appendChild(cta);
   $('lxStartWatching').onclick=()=>lxStartWatchingDirect(anime.anime_id,anime.title,$('lxStartWatching'));
   const saved=getSaved().includes(anime.anime_id);$('lxSaveAnime').textContent=saved?'♥':'♡';$('lxSaveAnime').onclick=()=>{let ids=getSaved();ids=ids.includes(anime.anime_id)?ids.filter(x=>x!==anime.anime_id):[...ids,anime.anime_id];setSaved(ids);$('lxSaveAnime').textContent=ids.includes(anime.anime_id)?'♥':'♡'};
   $('lxBottom').style.display='none';$('lxTopbar').style.display='none';
@@ -1536,53 +1537,7 @@ body.lx-drawer-open{overflow:hidden!important;overscroll-behavior:none!important
 #timerLoading{display:block}
 #timerLoading.hidden{display:none!important}
 </style>
-<script id="lexi-frontend-startwatch-unified">
-(function(){
- 'use strict';
- function init(){
-  var modal=document.getElementById('timerModal');
-  if(typeof openDirectChannel==='function')window.openDirectChannel=openDirectChannel;
-  function run(button,id,title){
-   if(!id||typeof window.openDirectChannel!=='function'){
-    console.error('[Lexi] Start Watching target or handler is unavailable.',{id:id,handler:typeof window.openDirectChannel});
-    return;
-   }
-   if(button){button.disabled=true;button.setAttribute('aria-busy','true');button.textContent='Start Watching';}
-   Promise.resolve(window.openDirectChannel(id,title||'Anime')).catch(function(error){
-    console.error('[Lexi] Start Watching request failed:',error);
-   }).finally(function(){
-    if(button){button.disabled=false;button.removeAttribute('aria-busy');button.textContent='Start Watching';}
-   });
-  }
-  document.addEventListener('click',function(event){
-   var target=event.target&&event.target.closest?event.target.closest('#lxFeatureWatch,#lxStartWatching,[data-watch],.lx-watchmini'):null;
-   if(!target)return;
-   var id=target.dataset.anime||target.dataset.watch;
-   var title='';
-   var record=(typeof ANIME_CATALOG!=='undefined'&&Array.isArray(ANIME_CATALOG))?ANIME_CATALOG.find(function(item){return String(item.anime_id)===String(id);}):null;
-   if(target.id==='lxStartWatching'){
-    /* The detail CTA already receives its anime ID in data-anime. Do not
-       replace it with window.activePageAnime (the app keeps that state lexical). */
-    title=record?record.title:'Anime';
-   }else if(target.id==='lxFeatureWatch'){
-    var featureTitle=document.getElementById('lxFeatureTitle');
-    title=featureTitle?featureTitle.textContent.trim():(record?record.title:'Anime');
-   }else{
-    title=record?record.title:'Anime';
-   }
-   if(!id)return;
-   event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();
-   run(target,id,title);
-  },true);
-  if(modal){
-   modal.addEventListener('click',function(event){
-    if(event.target===modal&&typeof closeTimerModal==='function')closeTimerModal();
-   });
-  }
- }
- if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
-})();
-</script>
+
 
 
 <style id="lexi-requested-frontend-fixes">
@@ -1626,35 +1581,4 @@ body:has(#homeView:not(.hidden)){padding-bottom:0!important}
 #animePageView .lx-detailhero:before{display:none!important}
 #animePageView .lx-detailhero img{display:block!important;max-height:42vh!important;object-fit:cover!important}
 </style>
-<script id="lexi-startwatch-click-guard">
-(function(){
- 'use strict';
- if(window.__lexiWatchClickGuardInstalled)return;
- window.__lexiWatchClickGuardInstalled=true;
- function getAnime(id){
-  const list=typeof ANIME_CATALOG!=='undefined'&&Array.isArray(ANIME_CATALOG)?ANIME_CATALOG:[];
-  return list.find(a=>String(a.anime_id)===String(id))||window.activePageAnime||null;
- }
- document.addEventListener('click',function(event){
-  const target=event.target instanceof Element?event.target:null;if(!target)return;
-  const button=target.closest('#lxStartWatching,.lx-watchmini,[data-watch]');if(!button)return;
-  event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();
-  const id=button.dataset.anime||button.dataset.watch||(window.activePageAnime&&window.activePageAnime.anime_id);
-  const anime=getAnime(id);
-  if(!anime){console.error('[Lexi] Start Watching has no matching anime id',id);return;}
-  document.querySelectorAll('.lx-detailcta').forEach(bar=>{if(!bar.contains(button))bar.remove();});
-  button.disabled=true;button.setAttribute('aria-busy','true');button.textContent='Start Watching';
-  try{
-   if(typeof window.openDirectChannel!=='function')throw new Error('Channel link handler is unavailable');
-   Promise.resolve(window.openDirectChannel(anime.anime_id,anime.title)).catch(error=>console.error('[Lexi] Channel link request failed',error)).finally(()=>{
-    if(button.isConnected){button.disabled=false;button.removeAttribute('aria-busy');button.textContent='Start Watching';}
-   });
-  }catch(error){
-   console.error('[Lexi] Start Watching click failed',error);
-   if(button.isConnected){button.disabled=false;button.removeAttribute('aria-busy');}
-  }
- },true);
- const sync=()=>{const anime=window.activePageAnime;if(!anime)return;document.querySelectorAll('.lx-detailcta #lxStartWatching').forEach(b=>b.dataset.anime=String(anime.anime_id));};
- new MutationObserver(sync).observe(document.body,{childList:true,subtree:true});sync();
-})();
-</script>
+
