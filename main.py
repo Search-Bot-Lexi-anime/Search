@@ -89,6 +89,8 @@ def web_home():
 
 @health_app.get("/manage")
 def web_manage_page():
+    if not verify_catalog_admin():
+        return jsonify({"error": "Owner authentication required"}), 403
     return send_from_directory(os.path.dirname(os.path.abspath(__file__)), "admin.html")
 
 def verify_catalog_admin() -> bool:
