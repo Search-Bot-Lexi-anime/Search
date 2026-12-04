@@ -1356,7 +1356,7 @@ body.lx-drawer-open{overflow:hidden!important;overscroll-behavior:none!important
   ANIME_CATALOG.forEach(anime=>{
    const categories=Array.isArray(anime.categories)?anime.categories:[];
    categories.forEach(raw=>{
-    const key=String(raw??'').toLowerCase().trim().replace(/\\s+/g,' ');
+    const key=String(raw??'').toLowerCase().trim().replace(/\s+/g,' ');
     if(!key||excluded.has(key))return;
     if(!entries.has(key))entries.set(key,[]);
     if(!entries.get(key).some(item=>String(item.anime_id)===String(anime.anime_id)))entries.get(key).push(anime);
