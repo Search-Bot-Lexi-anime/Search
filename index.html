@@ -814,24 +814,22 @@ header.glass-nav{display:none!important}
   lxFeatureIndex=(index+lxFeatureItems.length)%lxFeatureItems.length;
   const a=lxFeatureItems[lxFeatureIndex],bg=$('lxFeatureBg');
   if(bg){
-   const banner=a.banner_url&&/\/media\/anime\/banner\//i.test(a.banner_url)&&!/\/manga\//i.test(a.banner_url)?a.banner_url:'';
-   const poster=a.poster_url&&!/\/manga\//i.test(a.poster_url)?a.poster_url:'';
-   const url=banner||poster;
-   bg.classList.toggle('poster-mode',!banner&&!!poster);
+   // Use portrait anime cover artwork for the feature card, never a wide banner.
+   const poster=a.poster_url&&!/\/manga\//i.test(a.poster_url)&&!/\/banner\//i.test(a.poster_url)?a.poster_url:'';
+   const url=poster;
+   bg.classList.toggle('poster-mode',!!poster);
    bg.style.backgroundImage=url?'url("'+String(url).replace(/["\\]/g,'')+'")':'linear-gradient(145deg,'+(a.theme_color||'#222')+',#08090d)';
-   bg.style.backgroundPosition='center center';
+   bg.style.backgroundPosition='center 20%';
    bg.style.backgroundRepeat='no-repeat';
-   bg.style.backgroundSize=banner?'cover':'contain';
+   bg.style.backgroundSize='cover';
    bg.style.backgroundColor='#050505';
-   bg.style.backgroundPosition='center center';
-   if(!banner&&typeof enrichAnimeFromAniList==='function'){
+   if(!poster&&typeof enrichAnimeFromAniList==='function'){
     Promise.resolve(enrichAnimeFromAniList(a)).then(()=>{
      if(lxFeatureItems[lxFeatureIndex]===a){
-      const refreshedBanner=a.banner_url&&/\/media\/anime\/banner\//i.test(a.banner_url)?a.banner_url:'';
-      const refreshed=refreshedBanner||a.poster_url||'';
-      if(refreshed){bg.classList.toggle('poster-mode',!refreshedBanner);bg.style.backgroundSize=refreshedBanner?'cover':'contain';bg.style.backgroundColor='#050505';bg.style.backgroundPosition='center center';bg.style.backgroundImage='url("'+String(refreshed).replace(/["\\]/g,'')+'")';}
+      const refreshed=a.poster_url&&!/\/manga\//i.test(a.poster_url)&&!/\/banner\//i.test(a.poster_url)?a.poster_url:'';
+      if(refreshed){bg.classList.add('poster-mode');bg.style.backgroundSize='cover';bg.style.backgroundColor='#050505';bg.style.backgroundPosition='center 20%';bg.style.backgroundImage='url("'+String(refreshed).replace(/["\\]/g,'')+'")';}
      }
-    }).catch(error=>console.warn('[Lexi] Featured artwork enrichment failed:',a.title,error));
+    }).catch(error=>console.warn('[Lexi] Featured portrait artwork could not be loaded:',a.title,error));
    }
   }
   $('lxFeatureMeta').style.display='none';
@@ -941,7 +939,7 @@ header.glass-nav{display:none!important}
   const id=esc(a.anime_id);
   const score=Number(a.rating);
   const rating=Number.isFinite(score)&&score>0?score.toFixed(1):'—';
-  return '<article class="lx-card" role="link" tabindex="0" aria-label="Open '+esc(a.title)+'" data-anime="'+id+'" onclick="navigateToAnime(\''+id+'\')"><span class="lx-card-rating">★ '+rating+'</span><img data-lx-poster="'+id+'" loading="lazy" src="'+esc(imageUrl(a))+'" alt="'+esc(a.title)+'"><div class="lx-cardname">'+esc(a.title)+'</div><div class="lx-cardmeta">'+esc(a.year||'Anime')+' · '+esc((a.genres||a.categories||[]).slice(0,2).join(', ')||'Hindi Dub')+'</div></article>';
+  return '<article class="lx-card" role="link" tabindex="0" aria-label="Open '+esc(a.title)+'" data-anime="'+id+'" onclick="navigateToAnime(\''+id+'\')"><span class="lx-card-rating">★ '+rating+'</span><img data-lx-poster="'+id+'" loading="lazy" src="'+esc(imageUrl(a))+'" alt="'+esc(a.title)+'"><div class="lx-cardname">'+esc(a.title)+'</div><div class="lx-cardmeta">Hindi Dub</div></article>';
  };
  window.navigateToAnime=function(animeId){
   const id=String(animeId||'');
@@ -1139,7 +1137,7 @@ body.lx-drawer-open{overflow:hidden!important;overscroll-behavior:none!important
  const setSaved=ids=>{try{localStorage.setItem(savedKey,JSON.stringify(ids))}catch(_){}};
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const image=a=>a.poster_url||a.banner_url||'';
- const card=a=>{const score=Number(a.rating);const rating=Number.isFinite(score)&&score>0?score.toFixed(1):'—';return '<article class="lx-card" role="link" tabindex="0" data-anime="'+esc(a.anime_id)+'"><span class="lx-card-rating">★ '+rating+'</span><img data-lx-poster="'+esc(a.anime_id)+'" loading="lazy" src="'+esc(image(a))+'" alt="'+esc(a.title)+'"><div class="lx-cardname">'+esc(a.title)+'</div><div class="lx-cardmeta">'+esc(a.year||'Anime')+' · '+esc((a.genres||a.categories||[]).slice(0,2).join(' · '))+'</div></article>';};
+ const card=a=>{const score=Number(a.rating);const rating=Number.isFinite(score)&&score>0?score.toFixed(1):'—';return '<article class="lx-card" role="link" tabindex="0" data-anime="'+esc(a.anime_id)+'"><span class="lx-card-rating">★ '+rating+'</span><img data-lx-poster="'+esc(a.anime_id)+'" loading="lazy" src="'+esc(image(a))+'" alt="'+esc(a.title)+'"><div class="lx-cardname">'+esc(a.title)+'</div><div class="lx-cardmeta">Hindi Dub</div></article>';};
  function hidePages(){
   ['homeView','animePageView'].forEach(id=>$(id)?.classList.add('hidden'));
   ['lxCategoriesPage','lxCategoryCatalogPage','lxSavedPage','lxProfilePage','lxSearchPage'].forEach(id=>{if($(id))$(id).style.display='none'});
@@ -1163,7 +1161,7 @@ body.lx-drawer-open{overflow:hidden!important;overscroll-behavior:none!important
   all().forEach(anime=>{
    const categories=Array.isArray(anime.categories)?anime.categories:[];
    categories.forEach(raw=>{
-    const key=String(raw??'').toLowerCase().trim().replace(/\s+/g,' ');
+    const key=String(raw??'').toLowerCase().trim().replace(/\\s+/g,' ');
     if(!key||excluded.has(key))return;
     if(!entries.has(key))entries.set(key,[]);
     if(!entries.get(key).some(item=>String(item.anime_id)===String(anime.anime_id)))entries.get(key).push(anime);
@@ -1172,7 +1170,7 @@ body.lx-drawer-open{overflow:hidden!important;overscroll-behavior:none!important
   const groups=[...entries.entries()].filter(([,items])=>items.length).sort((a,b)=>(labels[a[0]]||a[0]).localeCompare(labels[b[0]]||b[0]));
   $('lxCategoryRows').innerHTML=groups.map(([key,items])=>{
    const name=labels[key]||key.split(/[-_ ]+/).map(word=>word.charAt(0).toUpperCase()+word.slice(1)).join(' ');
-   return '<section class="lx-category-row"><h3>'+esc(name)+' <span style="color:#888;font-size:12px;font-weight:500">('+items.length+')</span><button class="lx-seeall" type="button" aria-label="Open all '+esc(name)+' anime" data-open-category="'+esc(key)+'">›</button></h3><div class="lx-track">'+items.map(card).join('')+'</div></section>';
+   return '<section class="lx-row"><h2 class="lx-rowhead"><span>'+esc(name)+'</span><button class="lx-seeall" type="button" aria-label="Open all '+esc(name)+' anime" data-open-category="'+esc(key)+'">→</button></h2><div class="lx-track">'+items.map(card).join('')+'</div></section>';
   }).join('')||'<p style="color:#999">No catalogue categories are available.</p>';
   setTabActive('categories');window.scrollTo(0,0);
  }
@@ -1426,4 +1424,20 @@ body.lx-drawer-open{overflow:hidden!important;overscroll-behavior:none!important
 #lxFeaturedHero .lx-feature-manage{top:82px!important;right:14px!important;z-index:8!important}
 #carouselsContainer .lx-card-rating,#lxCategoriesPage .lx-card-rating,#lxCategoryCatalogPage .lx-card-rating,#lxSavedPage .lx-card-rating{position:absolute!important;top:7px!important;right:7px!important;z-index:4!important;padding:3px 6px!important;border-radius:5px!important;background:rgba(27,29,35,.94)!important;color:#f5c85b!important;font-size:10px!important;font-weight:800!important;line-height:1.2!important}
 #carouselsContainer .lx-card,#lxCategoriesPage .lx-card,#lxCategoryCatalogPage .lx-card,#lxSavedPage .lx-card{position:relative!important}
+</style>
+
+<style id="lexi-consistent-anime-cards-and-category-rows">
+/* Category rows use the same row heading, orange arrow and poster dimensions as Home. */
+#lxCategoriesPage .lx-row{width:100%!important;max-width:none!important;margin:20px 0 26px!important;padding:0!important;overflow:visible!important}
+#lxCategoriesPage .lx-rowhead{display:flex!important;align-items:center!important;justify-content:space-between!important;padding:0 14px!important;box-sizing:border-box!important;font-size:20px!important;font-weight:800!important;color:#fff!important;margin:0 0 13px!important}
+#lxCategoriesPage .lx-seeall{border:0!important;background:transparent!important;color:#ff650d!important;font-size:25px!important;font-weight:700!important;padding:0 2px 4px 12px!important;line-height:1!important}
+#lxCategoriesPage .lx-track{display:flex!important;gap:13px!important;width:100%!important;max-width:none!important;box-sizing:border-box!important;margin:0!important;padding:0 14px 10px!important;overflow-x:auto!important;overflow-y:hidden!important;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+#lxCategoriesPage .lx-card{flex:0 0 132px!important;width:132px!important;min-width:132px!important}
+@media(min-width:700px){#lxCategoriesPage .lx-card{flex:0 0 160px!important;width:160px!important;min-width:160px!important}}
+/* Full category lists keep the same fixed poster card size as Home carousels. */
+#lxCategoryCatalogGrid{display:flex!important;flex-wrap:wrap!important;align-items:flex-start!important;justify-content:flex-start!important;gap:18px 12px!important;padding:0 14px 20px!important;box-sizing:border-box!important}
+#lxCategoryCatalogGrid .lx-card{flex:0 0 132px!important;width:132px!important;min-width:132px!important}
+@media(min-width:700px){#lxCategoryCatalogGrid .lx-card{flex:0 0 160px!important;width:160px!important;min-width:160px!important}}
+#lxCategoryCatalogGrid .lx-card img{width:100%!important;aspect-ratio:9/16!important;object-fit:cover!important;object-position:center center!important}
+#lxFeaturedHero .lx-feature-bg,#lxFeaturedHero .lx-feature-bg.poster-mode{background-size:cover!important;background-position:center 20%!important;background-repeat:no-repeat!important;transform:none!important}
 </style>
