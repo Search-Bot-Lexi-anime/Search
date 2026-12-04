@@ -1204,7 +1204,7 @@ body.lx-drawer-open{overflow:hidden!important;overscroll-behavior:none!important
   $('pageWatchNowBtn').onclick=()=>window.openDirectChannel(anime.anime_id,anime.title);
   $('pageWatchNowBtn').style.display='none';$('shareBtn').style.display='none';
   const gallery=(anime.gallery||[]).map(x=>typeof x==='string'?{url:x,label:'Artwork'}:x).filter(x=>x&&x.url); if(anime.trailer?.id&&String(anime.trailer.site||'').toLowerCase()==='youtube'){const trailerThumb='https://img.youtube.com/vi/'+encodeURIComponent(anime.trailer.id)+'/maxresdefault.jpg';gallery.unshift({url:trailerThumb,label:'Official Trailer',trailerId:anime.trailer.id,trailerSite:'youtube'});}
-  if(anime.poster_url&&!gallery.some(x=>x.url===anime.poster_url))gallery.unshift({url:anime.poster_url,label:'Official Poster'});
+  if(anime.poster_url&&!gallery.some(x=>x.url===anime.poster_url))gallery.push({url:anime.poster_url,label:'Official Poster'});
   $('pageGallerySection').classList.toggle('hidden',!gallery.length);
   $('pageGalleryStrip').innerHTML=gallery.map(x=>'<button type="button" class="shrink-0 rounded-xl overflow-hidden bg-surface border border-white/10" data-gallery-url="'+esc(x.url)+'" '+(x.trailerId?'data-trailer-id="'+esc(x.trailerId)+'" data-trailer-site="youtube"':'')+'><img src="'+esc(x.url)+'" alt="'+esc(x.label||'Anime artwork')+'" style="width:100%;aspect-ratio:16/9;object-fit:cover"><span style="display:block;padding:8px;font-size:12px">'+esc(x.label||'Artwork')+'</span></button>').join('');
   const related=all().filter(a=>a.anime_id!==anime.anime_id&&(a.categories||[]).some(c=>(anime.categories||[]).includes(c))).slice(0,12);
