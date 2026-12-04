@@ -820,13 +820,15 @@ header.glass-nav{display:none!important}
    bg.style.backgroundImage=url?'url("'+String(url).replace(/["\\]/g,'')+'")':'linear-gradient(145deg,'+(a.theme_color||'#222')+',#08090d)';
    bg.style.backgroundPosition='center center';
    bg.style.backgroundRepeat='no-repeat';
-   bg.style.backgroundSize=banner?'cover':'contain';
+   bg.style.backgroundSize='contain';
+   bg.style.backgroundColor='#050505';
+   bg.style.backgroundPosition='center center';
    if(!url&&typeof enrichAnimeFromAniList==='function'){
     Promise.resolve(enrichAnimeFromAniList(a)).then(()=>{
      if(lxFeatureItems[lxFeatureIndex]===a){
       const refreshedBanner=a.banner_url&&/\/media\/anime\/banner\//i.test(a.banner_url)?a.banner_url:'';
       const refreshed=refreshedBanner||a.poster_url||'';
-      if(refreshed){bg.classList.toggle('poster-mode',!refreshedBanner);bg.style.backgroundSize=refreshedBanner?'cover':'contain';bg.style.backgroundPosition='center center';bg.style.backgroundImage='url("'+String(refreshed).replace(/["\\]/g,'')+'")';}
+      if(refreshed){bg.classList.toggle('poster-mode',!refreshedBanner);bg.style.backgroundSize='contain';bg.style.backgroundColor='#050505';bg.style.backgroundPosition='center center';bg.style.backgroundImage='url("'+String(refreshed).replace(/["\\]/g,'')+'")';}
      }
     }).catch(error=>console.warn('[Lexi] Featured artwork enrichment failed:',a.title,error));
    }
@@ -932,7 +934,9 @@ header.glass-nav{display:none!important}
  // Final interaction/layout corrections: keep carousel sizing and make every poster a real detail-page link.
  card=function(a){
   const id=esc(a.anime_id);
-  return '<article class="lx-card" role="link" tabindex="0" aria-label="Open '+esc(a.title)+'" data-anime="'+id+'" onclick="navigateToAnime(\''+id+'\')"><img data-lx-poster="'+id+'" loading="lazy" src="'+esc(imageUrl(a))+'" alt="'+esc(a.title)+'"><div class="lx-cardname">'+esc(a.title)+'</div><div class="lx-cardmeta">'+esc(a.year||'Anime')+' · Hindi Dub</div></article>';
+  const score=Number(a.rating);
+  const rating=Number.isFinite(score)&&score>0?score.toFixed(1):'—';
+  return '<article class="lx-card" role="link" tabindex="0" aria-label="Open '+esc(a.title)+'" data-anime="'+id+'" onclick="navigateToAnime(\''+id+'\')"><span class="lx-card-rating">★ '+rating+'</span><img data-lx-poster="'+id+'" loading="lazy" src="'+esc(imageUrl(a))+'" alt="'+esc(a.title)+'"><div class="lx-cardname">'+esc(a.title)+'</div><div class="lx-cardmeta">'+esc(a.year||'Anime')+' · '+esc((a.genres||a.categories||[]).slice(0,2).join(', ')||'Hindi Dub')+'</div></article>';
  };
  window.navigateToAnime=function(animeId){
   const id=String(animeId||'');
@@ -1385,4 +1389,12 @@ body.lx-drawer-open{overflow:hidden!important;overscroll-behavior:none!important
 #lxCategoriesPage .lx-category-row h3{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important}
 #lxCategoriesPage .lx-seeall{border:0!important;background:transparent!important;color:#ff650d!important;font-size:25px!important;font-weight:700!important;padding:0 2px 4px 12px!important;line-height:1!important}
 #lxTopbar{background:transparent!important;border-color:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+</style>
+
+<style id="lexi-hero-ratings-category-fix">
+#lxFeaturedHero .lx-feature-bg{background-size:contain!important;background-position:center center!important;background-repeat:no-repeat!important;background-color:#050505!important;transform:none!important}
+#lxFeaturedHero .lx-feature-bg.poster-mode{background-size:contain!important}
+#lxFeaturedHero .lx-feature-manage{top:82px!important;right:14px!important;z-index:8!important}
+#carouselsContainer .lx-card-rating,#lxCategoriesPage .lx-card-rating,#lxCategoryCatalogPage .lx-card-rating,#lxSavedPage .lx-card-rating{position:absolute!important;top:7px!important;right:7px!important;z-index:4!important;padding:3px 6px!important;border-radius:5px!important;background:rgba(27,29,35,.94)!important;color:#f5c85b!important;font-size:10px!important;font-weight:800!important;line-height:1.2!important}
+#carouselsContainer .lx-card,#lxCategoriesPage .lx-card,#lxCategoryCatalogPage .lx-card,#lxSavedPage .lx-card{position:relative!important}
 </style>
