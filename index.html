@@ -1653,14 +1653,20 @@ body>.lx-detailcta button:first-child,body>.lx-detailcta .lx-save{transform:none
  document.addEventListener('visibilitychange',scheduleHomeBar);
  scheduleHomeBar();
  document.addEventListener('click',function(event){
-  const button=event.target instanceof Element?event.target.closest('#lxFeatureWatch,#heroWatchBtn,.lx-watchmini,#lxStartWatching'):null;
-  if(!button)return;
-  const id=button.dataset.anime||button.dataset.watch||button.getAttribute('data-anime');
+  const target=event.target instanceof Element?event.target:null;
+  const button=target&&target.closest('#lxFeatureWatch,#heroWatchBtn,.lx-watchmini,#lxStartWatching');
+  if(!button||typeof window.openDirectChannel!=='function')return;
+  let id=button.dataset.anime||button.dataset.watch||button.getAttribute('data-anime')||'';
+  if(!id&&window.location.hash.startsWith('#/anime/')){
+   try{id=decodeURIComponent(window.location.hash.slice(8));}catch(_){id=window.location.hash.slice(8);}
+  }
   const catalogue=typeof ANIME_CATALOG!=='undefined'&&Array.isArray(ANIME_CATALOG)?ANIME_CATALOG:[];
   const anime=catalogue.find(item=>String(item.anime_id)===String(id));
-  if(!anime||typeof window.openDirectChannel!=='function')return;
+  if(!id&&typeof activePageAnime!=='undefined'&&activePageAnime)id=activePageAnime.anime_id;
+  if(!id)return;
+  const title=anime?.title||(typeof activePageAnime!=='undefined'&&activePageAnime?.title)||button.closest('.lx-ongoing')?.querySelector('strong')?.textContent||$('lxFeatureTitle')?.textContent||$('pageTitle')?.textContent||'Anime';
   event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();
-  window.openDirectChannel(anime.anime_id,anime.title).catch(error=>{
+  window.openDirectChannel(String(id),title).catch(error=>{
    console.error('[Lexi] Start Watching action failed:',error);
    const detail=$('timerErrorText');if(detail)detail.textContent=error&&error.message?error.message:'Unable to open this anime right now. Please try again.';
   });
@@ -1771,5 +1777,69 @@ body>.lx-detailcta button:first-child,body>.lx-detailcta .lx-save{transform:none
  document.addEventListener('visibilitychange',queueHeader);
  new MutationObserver(queueHeader).observe(document.getElementById('homeView')||document.body,{attributes:true,attributeFilter:['class']});
  queueHeader();
+})();
+</script>
+
+<style id="lexi-detail-spacing-final">
+/* Close the image leak at the hero/storyline boundary. */
+#animePageView{background:#000!important}
+#animePageView>div:first-child{
+ background:#000!important;
+ margin:0!important;
+ padding-bottom:0!important;
+}
+#animePageView>div:first-child:after{
+ content:""!important;
+ position:absolute!important;
+ z-index:20!important;
+ left:0!important;right:0!important;bottom:-1px!important;
+ height:150px!important;
+ pointer-events:none!important;
+ background:linear-gradient(to bottom,rgba(0,0,0,0),#000 76%,#000)!important;
+}
+#animePageView>div:nth-child(2){
+ position:relative!important;
+ z-index:21!important;
+ background:#000!important;
+ margin:0!important;
+ padding-top:0!important;
+}
+#animePageView>div:nth-child(2)>.grid:first-child{margin-top:0!important}
+#animePageView .relative.z-10.max-w-7xl>button{
+ display:grid!important;place-items:center!important;
+ align-content:center!important;justify-content:center!important;
+ width:42px!important;height:42px!important;min-width:42px!important;
+ padding:0!important;gap:0!important;margin:16px 0 24px!important;
+ border-radius:50%!important;font-size:0!important;line-height:0!important;
+}
+#animePageView .relative.z-10.max-w-7xl>button:before{
+ content:"←"!important;display:block!important;
+ font-family:Arial,sans-serif!important;font-size:23px!important;
+ font-weight:400!important;line-height:1!important;
+ transform:translate(-1px,-1px)!important;
+}
+#animePageView .relative.z-10.max-w-7xl>button svg{display:none!important}
+body>.lx-detailcta{
+ position:fixed!important;left:12px!important;right:12px!important;
+ bottom:4px!important;width:auto!important;
+ padding:7px 12px!important;margin:0!important;
+ border-radius:20px!important;overflow:hidden!important;
+ background:#050505!important;z-index:500!important;
+}
+body>.lx-detailcta button:first-child{height:52px!important;border-radius:26px!important}
+body>.lx-detailcta .lx-save{width:52px!important;height:52px!important;flex:0 0 52px!important}
+#timerModal{z-index:1200!important}
+</style>
+
+<script id="lexi-load-live-catalog-and-watch-final">
+(function(){
+ 'use strict';
+ function loadLiveCatalog(){
+  if(typeof loadFromRenderBackend==='function'){
+   loadFromRenderBackend().catch(error=>console.error('[Lexi] Live catalogue load failed:',error));
+  }
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',loadLiveCatalog,{once:true});
+ else loadLiveCatalog();
 })();
 </script>
