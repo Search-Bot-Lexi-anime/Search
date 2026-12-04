@@ -160,8 +160,8 @@ def web_catalog_selections():
         return jsonify({
             "ongoing_ids": settings.get("ongoing_ids", []),
             "trending_ids": settings.get("trending_ids", []),
-            "new_anime_ids": settings.get("new_anime_ids", []),
-            "top_pick_ids": settings.get("top_pick_ids", []),
+            "new_anime_ids": settings.get("new_anime_ids", [row["anime_id"] for row in web_catalog_collection.find({"is_hub": {"$ne": True}}, {"_id": 0, "anime_id": 1}).sort([("year", -1), ("title", 1)])]),
+            "top_pick_ids": settings.get("top_pick_ids", [row["anime_id"] for row in web_catalog_collection.find({"is_hub": {"$ne": True}}, {"_id": 0, "anime_id": 1}).sort([("rating", -1), ("title", 1)])]),
             "hero_ids": settings.get("hero_ids", []),
             "has_saved": True,
         })
