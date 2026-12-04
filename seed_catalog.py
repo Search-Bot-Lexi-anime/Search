@@ -29,32 +29,38 @@ query ($search: String, $type: MediaType) {
 """
 
 def lookup(title):
-    for media_type in ("ANIME", "MANGA"):
-        body = json.dumps({"query": QUERY, "variables": {"search": title, "type": media_type}}).encode()
-        req = urllib.request.Request(
-            "https://graphql.anilist.co", data=body,
-            headers={"Content-Type": "application/json", "Accept": "application/json",
-                     "User-Agent": "LexiAnimeCatalog/1.0"},
-        )
-        for attempt in range(3):
-            try:
-                with urllib.request.urlopen(req, timeout=20) as response:
-                    media = (json.loads(response.read().decode()).get("data") or {}).get("Media")
-                if media:
-                    return media
-                break
-            except urllib.error.HTTPError as exc:
-                if exc.code == 429 and attempt < 2:
-                    time.sleep(min(int(exc.headers.get("Retry-After", "5")), 30))
-                    continue
-                print(f"AniList HTTP {exc.code}: {title}")
-                break
-            except Exception as exc:
-                if attempt == 2:
-                    print(f"AniList error for {title}: {exc}")
-                else:
-                    time.sleep(2 * (attempt + 1))
-        time.sleep(0.35)
+    candidates = [str(title or "").strip()]
+    without_year = re.sub(r"\\b(?:19|20)\\d{2}\\b.*$", "", candidates[0]).strip()
+    without_suffix = re.sub(r"\\b(?:animated series|anime|tv series)\\b", "", candidates[0], flags=re.I).strip()
+    candidates.extend([without_year, without_suffix])
+    candidates = list(dict.fromkeys(value for value in candidates if value))
+    for search_title in candidates:
+        for media_type in ("ANIME", "MANGA"):
+            body = json.dumps({"query": QUERY, "variables": {"search": search_title, "type": media_type}}).encode()
+            req = urllib.request.Request(
+                "https://graphql.anilist.co", data=body,
+                headers={"Content-Type": "application/json", "Accept": "application/json",
+                         "User-Agent": "LexiAnimeCatalog/1.0"},
+            )
+            for attempt in range(3):
+                try:
+                    with urllib.request.urlopen(req, timeout=20) as response:
+                        media = (json.loads(response.read().decode()).get("data") or {}).get("Media")
+                    if media:
+                        return media
+                    break
+                except urllib.error.HTTPError as exc:
+                    if exc.code == 429 and attempt < 2:
+                        time.sleep(min(int(exc.headers.get("Retry-After", "5")), 30))
+                        continue
+                    print(f"AniList HTTP {exc.code}: {search_title}")
+                    break
+                except Exception as exc:
+                    if attempt == 2:
+                        print(f"AniList error for {search_title}: {exc}")
+                    else:
+                        time.sleep(2 * (attempt + 1))
+            time.sleep(0.35)
     return None
 
 def clean(value):
@@ -70,6 +76,12 @@ def main():
         {"is_hub": False, "$or": [
             {"metadata_seeded": {"$ne": True}},
             {"poster_url": {"$in": ["", None]}},
+            {"banner_url": {"$in": ["", None]}},
+            {"synopsis": {"$in": ["", None]}},
+            {"year": {"$in": ["", None, 0]}},
+            {"episodes": {"$in": ["", None]}},
+            {"studio": {"$in": ["", None]}},
+            {"genres": {"$in": [[], None]}},
         ]},
         {"_id": 0, "anime_id": 1, "title": 1, "anilist_query": 1,
          "year": 1, "genres": 1, "studio": 1, "status": 1},
@@ -106,8 +118,6 @@ def main():
             if trailer.get("id") and trailer.get("site"):
                 update["trailer"] = {"id": str(trailer["id"]), "site": str(trailer["site"]).lower()}
             gallery = []
-            if trailer.get("thumbnail"):
-                gallery.append({"url": trailer["thumbnail"], "label": "Official Trailer"})
             if update["banner_url"]:
                 gallery.append({"url": update["banner_url"], "label": "Official Key Banner"})
             for character in (media.get("characters") or {}).get("nodes") or []:
