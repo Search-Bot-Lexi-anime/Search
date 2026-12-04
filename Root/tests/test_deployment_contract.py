@@ -37,6 +37,9 @@ class DeploymentContractTests(unittest.TestCase):
         self.assertIn("/telegram/webhook", paths)
         self.assertIn("/api/set-webhook", paths)
         self.assertIn("/api/cleanup-links", paths)
+        self.assertIn("/miniapp", paths)
+        self.assertIn("WEB_APP_ENTRY_URL", SOURCE)
+        self.assertIn("continuing Mini App initialization", SOURCE)
 
     def test_invite_cleanup_uses_supported_api_and_durable_collection(self):
         self.assertIn('db["web_invite_cleanup"]', SOURCE)
