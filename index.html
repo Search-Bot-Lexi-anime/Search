@@ -1201,7 +1201,19 @@ body.lx-drawer-open{overflow:hidden!important;overscroll-behavior:none!important
   view.querySelectorAll('.lx-detailhero').forEach(n=>n.remove());
   document.querySelectorAll('.lx-detailcta').forEach(n=>n.remove());
   view.querySelectorAll('p').forEach(p=>{if(p.textContent.trim()==='Select Start Watching to open the official Telegram channel.')p.remove();});
-  $('pageBackdrop').style.backgroundImage=image(anime)?'url("'+image(anime).replace(/["\\]/g,'')+'")':'none';
+  const heroHost=view.firstElementChild;
+  if(heroHost){
+   const detailHero=document.createElement('div');
+   detailHero.className='lx-detailhero';
+   const artwork=image(anime)||poster(anime);
+   detailHero.innerHTML='<button type="button" class="lx-close" aria-label="Back" title="Back">‹</button><img src="'+esc(artwork)+'" alt="'+esc(anime.title||'Anime artwork')+'">';
+   const backButton=detailHero.querySelector('.lx-close');
+   backButton.addEventListener('click',()=>window.goBackToBrowse());
+   const heroImage=detailHero.querySelector('img');
+   heroImage.addEventListener('error',()=>{if(anime.poster_url&&heroImage.src!==anime.poster_url){heroImage.src=anime.poster_url;}else{heroImage.remove();}},{once:true});
+   heroHost.insertBefore(detailHero,heroHost.firstChild);
+  }
+  $('pageBackdrop').style.backgroundImage='none';
   $('pageBackdrop').style.backgroundSize='cover';$('pageBackdrop').style.backgroundPosition='center 22%';
   $('pagePosterBox').innerHTML=image(anime)?'<img src="'+esc(image(anime))+'" alt="'+esc(anime.title)+'">':'<div style="height:100%;display:grid;place-items:center;color:#aaa">Artwork unavailable</div>';
   $('pageTitle').textContent=anime.title||'Anime';
@@ -1221,8 +1233,7 @@ body.lx-drawer-open{overflow:hidden!important;overscroll-behavior:none!important
   const primaryGenres=(anime.genres||[]).map(g=>String(g).trim().toLowerCase()).filter(Boolean);
   const related=primaryGenres.length?all().filter(a=>String(a.anime_id)!==String(anime.anime_id)&&(a.genres||[]).some(g=>primaryGenres.includes(String(g).trim().toLowerCase()))).slice(0,12):[];
   $('relatedGrid').innerHTML=related.map(card).join('');
-  const hero=view.querySelector('.relative.w-full.min-h-\\[420px\\]');
-  const back=hero?.querySelector('button');
+  const back=view.querySelector('.lx-detailhero .lx-close');
   if(back){back.style.display='inline-flex';back.classList.add('lx-close');back.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>';back.style.display='grid';back.style.placeItems='center';back.style.alignContent='center';back.style.justifyContent='center';back.style.width='42px';back.style.height='42px';back.style.padding='0';back.style.margin='0';back.style.lineHeight='0';back.setAttribute('aria-label','Back');back.title='Back';back.onclick=()=>window.goBackToBrowse();}
   const cta=document.createElement('div');cta.className='lx-detailcta';
   cta.innerHTML='<button type="button" id="lxStartWatching" data-anime="'+esc(anime.anime_id)+'" aria-label="Start Watching"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg><span>Start Watching</span></button><button type="button" class="lx-save" id="lxSaveAnime" aria-label="Save anime"><svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h12v18l-6-4-6 4z"/></svg></button>';
@@ -2416,3 +2427,38 @@ body>.lx-detailcta .lx-save svg{display:block!important;width:23px!important;hei
  visibility:visible!important;
 }
 </style>
+
+
+<style id="lexi-detail-artwork-and-owner-visibility-final-20261204">
+#animePageView .lx-detailhero{display:block!important;position:relative!important;isolation:isolate!important;height:54vh!important;min-height:390px!important;max-height:600px!important;margin-top:54px!important;overflow:hidden!important;background:#000!important}
+#animePageView .lx-detailhero>img{display:block!important;position:absolute!important;top:-54px!important;left:0!important;width:100%!important;height:calc(100% + 54px)!important;object-fit:cover!important;object-position:center 18%!important}
+#animePageView .lx-detailhero:after{content:""!important;position:absolute!important;inset:0!important;z-index:1!important;pointer-events:none!important;background:linear-gradient(to bottom,rgba(0,0,0,.22) 0%,rgba(0,0,0,.08) 35%,rgba(0,0,0,.38) 72%,#000 100%)!important}
+#animePageView .lx-detailhero .lx-close{position:absolute!important;top:-48px!important;left:16px!important;z-index:3!important;width:42px!important;height:42px!important;padding:0!important;margin:0!important;display:grid!important;place-items:center!important;border:1px solid rgba(255,255,255,.2)!important;border-radius:50%!important;background:rgba(0,0,0,.55)!important;color:#fff!important}
+#animePageView #pageBackdrop{display:none!important}
+#lxOwnerManagePanel,#lxManage,#ownerManageLink{display:none!important;visibility:hidden!important}
+#lxOwnerManagePanel[data-lx-owner-verified="true"],#lxManage[data-lx-owner-verified="true"],#ownerManageLink[data-lx-owner-verified="true"]{display:block!important;visibility:visible!important}
+</style>
+<script id="lexi-single-owner-visibility-check-20261204">
+(function(){
+ 'use strict';
+ const ids=['lxOwnerManagePanel','lxManage','ownerManageLink'];
+ function hide(){ids.forEach(id=>{const node=document.getElementById(id);if(node){node.removeAttribute('data-lx-owner-verified');node.style.setProperty('display','none','important');node.style.setProperty('visibility','hidden','important');}});}
+ async function verify(){
+  hide();
+  const init=window.Telegram&&window.Telegram.WebApp&&window.Telegram.WebApp.initData;
+  if(!init)return false;
+  try{
+   const response=await fetch('/api/admin/access',{headers:{'X-Telegram-Init-Data':init},cache:'no-store'});
+   if(!response.ok)return false;
+   const result=await response.json();
+   if(result.is_owner!==true)return false;
+   ids.forEach(id=>{const node=document.getElementById(id);if(node){node.setAttribute('data-lx-owner-verified','true');node.style.removeProperty('display');node.style.removeProperty('visibility');}});
+   return true;
+  }catch(error){hide();console.warn('[Lexi] Owner-only catalogue controls hidden:',error);return false;}
+ }
+ window.syncLexiOwnerTools=verify;
+ document.addEventListener('DOMContentLoaded',verify,{once:true});
+ document.querySelectorAll('#lxBottom [data-lx-tab="profile"]').forEach(button=>button.addEventListener('click',verify));
+ window.addEventListener('pageshow',verify);
+})();
+</script>
