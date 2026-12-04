@@ -286,7 +286,17 @@ def admin_catalog_delete(anime_id):
     if not verify_catalog_admin():
         return jsonify({"error": "Owner authentication required"}), 403
     result = web_catalog_collection.delete_one({"anime_id": anime_id, "is_hub": {"$ne": True}})
-    return (jsonify({"ok": True}), 200) if result.deleted_count else (jsonify({"error": "Anime not found"}), 404)
+    if result.deleted_count:
+        db["web_catalog_settings"].update_one(
+            {"_id": "home_sections"},
+            {"$pull": {
+                "ongoing_ids": anime_id,
+                "trending_ids": anime_id,
+                "hero_ids": anime_id,
+            }},
+        )
+        return jsonify({"ok": True}), 200
+    return jsonify({"error": "Anime not found"}), 404
 
 @health_app.get("/health")
 def health():
