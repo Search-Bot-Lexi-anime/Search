@@ -1581,3 +1581,15 @@ body.lx-drawer-open{overflow:hidden!important;overscroll-behavior:none!important
 })();
 </script>
 
+
+<style id="lexi-requested-frontend-fixes">
+/* Remove the artificial scroll tail below the final Home section. */
+body{padding-bottom:0!important}
+#homeView,#carouselsContainer{padding-bottom:0!important;margin-bottom:0!important}
+#carouselsContainer>.lx-row:last-child{margin-bottom:0!important}
+/* Genre/category result pages do not need the extra Browse/Search header. */
+#lxCategoryCatalogPage .lx-browse-topbar{display:none!important}
+#lxCategoryCatalogPage{padding-top:0!important;scroll-padding-top:0!important}
+/* Keep the anime action bar pinned to the Mini App viewport. */
+.lx-detailcta{position:fixed!important;left:0!important;right:0!important;bottom:0!important;z-index:500!important;transform:none!important}
+</style>
