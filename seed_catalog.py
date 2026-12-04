@@ -160,7 +160,7 @@ def build_update(source, media, existing):
             image = (character.get("image") or {}).get("large")
             name = (character.get("name") or {}).get("full") or "Character Artwork"
             if image:
-                gallery.append({"url": image, "label": name})
+                gallery.append({"url": image, "label": name, "source": "anilist-character"})
         if gallery:
             update["gallery"] = gallery[:10]
     else:
@@ -233,6 +233,13 @@ def main():
         if match:
             source, media = match
             update = build_update(source, media, doc)
+            # AniList can return a valid title match without a synopsis. Keep its
+            # richer artwork/character data, but fill the missing English synopsis
+            # from Jikan when available.
+            if source == "anilist" and not clean(media.get("description")):
+                fallback = jikan_lookup(candidates)
+                if fallback and clean(fallback[1].get("synopsis")):
+                    update["synopsis"] = clean(fallback[1].get("synopsis"))[:1800]
             result = col.update_one({"anime_id": doc["anime_id"]}, {"$set": update})
             status = "UPDATED" if result.matched_count else "MISSING"
         else:
