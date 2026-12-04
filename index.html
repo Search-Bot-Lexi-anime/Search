@@ -1206,7 +1206,7 @@ body.lx-drawer-open{overflow:hidden!important;overscroll-behavior:none!important
   const back=hero?.querySelector('button');
   if(back){back.style.display='inline-flex';back.textContent='← Back to Browse';back.onclick=()=>window.goBackToBrowse();}
   const cta=document.createElement('div');cta.className='lx-detailcta';
-  cta.innerHTML='<button type="button" id="lxStartWatching">Start Watching</button><button type="button" class="lx-save" id="lxSaveAnime" aria-label="Save anime"><svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h12v18l-6-4-6 4z"/></svg></button>';
+  cta.innerHTML='<button type="button" id="lxStartWatching" data-anime="'+esc(anime.anime_id)+'">Start Watching</button><button type="button" class="lx-save" id="lxSaveAnime" aria-label="Save anime"><svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h12v18l-6-4-6 4z"/></svg></button>';
   view.appendChild(cta);
   const updateSave=()=>{const isSaved=getSaved().includes(anime.anime_id);const b=$('lxSaveAnime');b.setAttribute('aria-pressed',String(isSaved));b.style.background=isSaved?'#ff650d':'#101116';b.style.color=isSaved?'#111':'#ff650d';b.innerHTML='<svg viewBox="0 0 24 24" width="23" height="23" fill="'+(isSaved?'currentColor':'none')+'" stroke="currentColor" stroke-width="2"><path d="M6 3h12v18l-6-4-6 4z"/></svg>';};
   $('lxStartWatching').onclick=()=>window.openDirectChannel(anime.anime_id,anime.title);
