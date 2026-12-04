@@ -1136,6 +1136,7 @@ body.lx-drawer-open{overflow:hidden!important;overscroll-behavior:none!important
   ['homeView','animePageView'].forEach(id=>$(id)?.classList.add('hidden'));
   ['lxCategoriesPage','lxCategoryCatalogPage','lxSavedPage','lxProfilePage','lxSearchPage'].forEach(id=>{if($(id))$(id).style.display='none'});
   $('lxDrawer')?.classList.remove('open');document.body.classList.remove('lx-drawer-open');
+  document.querySelectorAll('.lx-detailcta').forEach(node=>node.remove());
  }
  function setTabActive(tab){
   document.querySelectorAll('#lxBottom [data-lx-tab]').forEach(b=>b.classList.toggle('active',b.dataset.lxTab===tab));
@@ -1184,7 +1185,9 @@ body.lx-drawer-open{overflow:hidden!important;overscroll-behavior:none!important
  }
  function renderDetail(anime){
   const view=$('animePageView');if(!view||!anime)return;
-  view.querySelectorAll('.lx-detailhero,.lx-detailcta').forEach(n=>n.remove());
+  view.querySelectorAll('.lx-detailhero').forEach(n=>n.remove());
+  document.querySelectorAll('.lx-detailcta').forEach(n=>n.remove());
+  view.querySelectorAll('p').forEach(p=>{if(p.textContent.trim()==='Select Start Watching to open the official Telegram channel.')p.remove();});
   $('pageBackdrop').style.backgroundImage=image(anime)?'url("'+image(anime).replace(/["\\]/g,'')+'")':'none';
   $('pageBackdrop').style.backgroundSize='cover';$('pageBackdrop').style.backgroundPosition='center 22%';
   $('pagePosterBox').innerHTML=image(anime)?'<img src="'+esc(image(anime))+'" alt="'+esc(anime.title)+'">':'<div style="height:100%;display:grid;place-items:center;color:#aaa">Artwork unavailable</div>';
@@ -1207,7 +1210,7 @@ body.lx-drawer-open{overflow:hidden!important;overscroll-behavior:none!important
   if(back){back.style.display='inline-flex';back.textContent='← Back to Browse';back.onclick=()=>window.goBackToBrowse();}
   const cta=document.createElement('div');cta.className='lx-detailcta';
   cta.innerHTML='<button type="button" id="lxStartWatching" data-anime="'+esc(anime.anime_id)+'">Start Watching</button><button type="button" class="lx-save" id="lxSaveAnime" aria-label="Save anime"><svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h12v18l-6-4-6 4z"/></svg></button>';
-  view.appendChild(cta);
+  document.body.appendChild(cta);
   const updateSave=()=>{const isSaved=getSaved().includes(anime.anime_id);const b=$('lxSaveAnime');b.setAttribute('aria-pressed',String(isSaved));b.style.background=isSaved?'#ff650d':'#101116';b.style.color=isSaved?'#111':'#ff650d';b.innerHTML='<svg viewBox="0 0 24 24" width="23" height="23" fill="'+(isSaved?'currentColor':'none')+'" stroke="currentColor" stroke-width="2"><path d="M6 3h12v18l-6-4-6 4z"/></svg>';};
   $('lxStartWatching').onclick=()=>window.openDirectChannel(anime.anime_id,anime.title);
   $('lxSaveAnime').onclick=()=>{const ids=getSaved(),next=ids.includes(anime.anime_id)?ids.filter(x=>x!==anime.anime_id):[...ids,anime.anime_id];setSaved(next);updateSave();};
