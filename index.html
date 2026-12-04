@@ -794,8 +794,7 @@ header.glass-nav{display:none!important}
  function lxSelectedFeatures(){
   const ids=window.lexiCatalogSelections?.hero_ids;
   if(!Array.isArray(ids))return [];
-  const byId=new Map(ANIME_CATALOG.filter(a=>a&&!/\\/manga\\//i.test((a.poster_url||'')+' '+(a.banner_url||''))).map(a=>[String(a.anime_id),a]));
-  return ids.map(id=>byId.get(String(id))).filter(Boolean).slice(0,10);
+  return ids.map(id=>ANIME_CATALOG.find(a=>String(a.anime_id)===String(id))).filter(a=>a&&!String(a.poster_url||'').includes('/manga/')&&!String(a.banner_url||'').includes('/manga/')).slice(0,10);
  }
  function lxRenderFeature(index){
   lxFeatureItems=lxSelectedFeatures();if(!lxFeatureItems.length){$('lxFeaturedHero').style.display='none';return;} $('lxFeaturedHero').style.display='block';
@@ -851,11 +850,14 @@ header.glass-nav{display:none!important}
  }
  renderHomeCarousels=function(){
   const container=$('carouselsContainer');if(!container)return;
-  const ongoing=ANIME_CATALOG.filter(isOngoing);
+  const selections=window.lexiCatalogSelections||{};
+  const byIds=(ids,fallback)=>Array.isArray(ids)?ids.map(id=>ANIME_CATALOG.find(a=>String(a.anime_id)===String(id))).filter(Boolean):fallback;
+  const ongoing=byIds(selections.ongoing_ids,ANIME_CATALOG.filter(isOngoing));
+  const trending=byIds(selections.trending_ids,ANIME_CATALOG.filter(a=>a.is_trending));
   const popular=[...ANIME_CATALOG].sort((a,b)=>(Number(b.rating)||0)-(Number(a.rating)||0)).slice(0,24);
   const sections=[
    lxRenderRow('Ongoing',ongoing,'ongoing',true),
-   lxRenderRow('Trending',lxSelectedFeatures(),'trending',false),
+   lxRenderRow('Trending',trending,'trending',false),
    lxRenderRow('Most Popular',popular,'popular',false),
    lxRenderRow('Action',ANIME_CATALOG.filter(a=>(a.categories||[]).includes('action')),'action',false),
    lxRenderRow('Isekai',ANIME_CATALOG.filter(a=>(a.categories||[]).includes('isekai')),'isekai',false),
@@ -869,8 +871,8 @@ header.glass-nav{display:none!important}
   $('lxFeaturedHero')?.classList.remove('hidden');lxRenderFeature(lxFeatureIndex);lxStartFeatureTimer();bindPosterLoading(container);
  };
  function lxCategoryItems(key){
-  if(key==='trending')return lxTrendingList();
-  if(key==='ongoing')return ANIME_CATALOG.filter(isOngoing);
+  if(key==='trending')return (window.lexiCatalogSelections?.trending_ids||[]).map(id=>ANIME_CATALOG.find(a=>String(a.anime_id)===String(id))).filter(Boolean);
+  if(key==='ongoing')return (window.lexiCatalogSelections?.ongoing_ids||[]).map(id=>ANIME_CATALOG.find(a=>String(a.anime_id)===String(id))).filter(Boolean);
   if(key==='popular')return [...ANIME_CATALOG].sort((a,b)=>(Number(b.rating)||0)-(Number(a.rating)||0)).slice(0,24);
   if(key==='catalog')return [...ANIME_CATALOG].sort((a,b)=>(a.title||'').localeCompare(b.title||''));
   return ANIME_CATALOG.filter(a=>Array.isArray(a.categories)&&a.categories.some(category=>String(category??'').toLowerCase().trim()===String(key??'').toLowerCase().trim()));
