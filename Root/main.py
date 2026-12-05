@@ -770,7 +770,7 @@ def web_get_anime_episodes(anime_id):
 
     cached = anime.get("episode_seasons")
     cached_at = anime.get("episode_guide_updated_at")
-    if isinstance(cached, list) and isinstance(cached_at, datetime) and anime.get("episode_stills_enriched") is True:
+    if isinstance(cached, list) and isinstance(cached_at, datetime) and anime.get("episode_stills_enriched_v2") is True:
         if cached_at.tzinfo is None:
             cached_at = cached_at.replace(tzinfo=timezone.utc)
         if (datetime.now(timezone.utc) - cached_at).total_seconds() < 30 * 86400:
@@ -868,8 +868,63 @@ def web_get_anime_episodes(anime_id):
                         "label": str(season_meta.get("name") or ("Season " + str(season_no)))[:80],
                         "episodes": episodes,
                     })
+            # Fill remaining gaps from TVmaze's episode-specific still archive.
+            # Match the show title conservatively, then map by season + episode number.
+            missing_stills = any(not episode.get("still_url") for season in seasons for episode in season.get("episodes", []))
+            if missing_stills and tmdb_id:
+                title_candidates = list(dict.fromkeys(
+                    value for value in [str(anime.get("title") or "").strip(),
+                                        str(anime.get("anilist_query") or "").strip(),
+                                        *(str(x).strip() for x in (anime.get("alt_titles") or []))]
+                    if value
+                ))
+                tvmaze_match = None
+                for candidate in title_candidates[:6]:
+                    try:
+                        tvmaze_results = _visual_http_json(
+                            "https://api.tvmaze.com/search/shows?" + urlencode({"q": candidate})
+                        )
+                    except Exception:
+                        continue
+                    ranked = []
+                    for row in (tvmaze_results[:10] if isinstance(tvmaze_results, list) else []):
+                        show = row.get("show") or {}
+                        names = [show.get("name"), show.get("originalName")]
+                        score = max([fuzz.ratio(candidate.casefold(), str(name).casefold())
+                                     for name in names if name] or [0])
+                        if score < 90 or not show.get("id"):
+                            continue
+                        anime_year = str(anime.get("year") or "")[:4]
+                        show_year = str(show.get("premiered") or "")[:4]
+                        if anime_year.isdigit() and show_year.isdigit() and abs(int(anime_year) - int(show_year)) > 3:
+                            continue
+                        ranked.append((score, show))
+                    if ranked:
+                        ranked.sort(key=lambda item: item[0], reverse=True)
+                        tvmaze_match = ranked[0][1]
+                        break
+                if tvmaze_match:
+                    try:
+                        tvmaze_episodes = _visual_http_json(
+                            "https://api.tvmaze.com/shows/" + str(int(tvmaze_match["id"])) + "/episodes?specials=0"
+                        )
+                        still_map = {}
+                        for tv_episode in (tvmaze_episodes if isinstance(tvmaze_episodes, list) else []):
+                            season_no = int(tv_episode.get("season") or 0)
+                            episode_no = int(tv_episode.get("number") or 0)
+                            image_data = tv_episode.get("image") or {}
+                            still = str(image_data.get("original") or image_data.get("medium") or "").strip()
+                            if season_no > 0 and episode_no > 0 and still.startswith("https://"):
+                                still_map[(season_no, episode_no)] = still
+                        for season in seasons:
+                            season_no = int(season.get("season_no") or 0)
+                            for episode in season.get("episodes", []):
+                                if not episode.get("still_url"):
+                                    episode["still_url"] = still_map.get((season_no, int(episode.get("episode_no") or 0)), "")
+                    except Exception:
+                        log.debug("TVmaze episode still fallback failed for anime=%s", anime_id, exc_info=True)
             if not seasons:
-                message = "Episode stills are not available from the image provider for this title yet."
+                message = "Episode stills are not available from the image providers for this title yet."
         else:
             message = "No verified animated TV match was found for episode metadata."
 
@@ -878,6 +933,7 @@ def web_get_anime_episodes(anime_id):
             "episode_guide_message": message,
             "episode_guide_updated_at": datetime.now(timezone.utc),
             "episode_stills_enriched": True,
+            "episode_stills_enriched_v2": True,
         }
         if tmdb_id:
             update["tmdb_id"] = int(tmdb_id)
