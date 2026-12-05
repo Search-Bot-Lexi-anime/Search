@@ -2129,7 +2129,7 @@ body>.lx-detailcta .lx-save svg{display:block!important;width:23px!important;hei
     if(retry) retry.onclick=()=>window.openDirectChannel(animeId,displayTitle);
     try{
       if(typeof CONFIG!=='undefined'&&CONFIG.DEMO_MODE) throw new Error('Live channel links are not enabled.');
-      timeoutId=window.setTimeout(()=>{timedOut=true;controller.abort();},20000);
+      timeoutId=window.setTimeout(()=>{timedOut=true;controller.abort();},35000);
       const response=await fetch('/api/get-channel-link',{
         method:'POST',
         headers:{'Content-Type':'application/json','Accept':'application/json'},
@@ -2158,7 +2158,7 @@ body>.lx-detailcta .lx-save svg{display:block!important;width:23px!important;hei
       if(version!==requestVersion) return;
       console.error('[Lexi] Start Watching request failed:',error);
       loading.classList.add('hidden');active.classList.add('hidden');expired.classList.remove('hidden');
-      if(detail) detail.textContent=timedOut?'The request took too long. Please try again.':(error&&error.message?error.message:'Unable to generate the Telegram invite link. Please try again.');
+      if(detail) detail.textContent=timedOut?'The invite service is taking longer than usual. Please retry once.':(error&&error.message?error.message:'Unable to generate the Telegram invite link. Please try again.');
     }finally{
       if(timeoutId!==null) window.clearTimeout(timeoutId);
       if(activeController===controller) activeController=null;
