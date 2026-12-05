@@ -21,7 +21,7 @@ from aiogram.client.default import DefaultBotProperties
 from aiogram.enums import ParseMode
 from aiogram.exceptions import TelegramForbiddenError, TelegramRetryAfter
 from aiogram.filters import Command, CommandStart
-from aiogram.types import BotCommand, BotCommandScopeChat, BotCommandScopeDefault, CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, Message, ReplyParameters, MenuButtonWebApp, WebAppInfo
+from aiogram.types import BotCommand, BotCommandScopeChat, BotCommandScopeDefault, CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, Message, ReplyParameters, MenuButtonWebApp, WebAppInfo, Update
 from flask import Flask, jsonify, request, send_from_directory
 from pymongo import MongoClient
 from rapidfuzz import fuzz
@@ -31,6 +31,8 @@ logging.basicConfig(level=logging.INFO)
 log = logging.getLogger("search-bot")
 
 BOT_TOKEN = os.getenv("BOT_TOKEN")
+WEBHOOK_SECRET = (os.getenv("WEBHOOK_SECRET") or "").strip()
+WEB_APP_URL = (os.getenv("WEB_APP_URL") or "").strip().rstrip("/")
 DATABASE_NAME = os.getenv("DATABASE_NAME", "Search")
 MONGODB_URI = os.getenv("MONGODB_URI")
 DATA_CHANNEL_RAW = os.getenv("DATA_CHANNEL")
@@ -72,6 +74,8 @@ web_invite_rate_limit: dict[str, float] = {}
 bot = Bot(BOT_TOKEN, default=DefaultBotProperties(parse_mode=ParseMode.HTML))
 dp = Dispatcher()
 health_app = Flask(__name__)
+app = health_app  # Vercel Flask entrypoint
+FRONTEND_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "Frontend"))
 runtime_state = {"database": "connecting", "telegram": "starting"}
 
 @health_app.after_request
@@ -85,12 +89,12 @@ bot_profile = None
 
 @health_app.get("/")
 def web_home():
-    return send_from_directory(os.path.dirname(os.path.abspath(__file__)), "index.html")
+    return send_from_directory(FRONTEND_DIR, "index.html")
 
 @health_app.get("/manage")
 def web_manage_page():
     # Serve the static owner workspace; every data API still validates signed Telegram initData.
-    return send_from_directory(os.path.dirname(os.path.abspath(__file__)), "admin.html")
+    return send_from_directory(FRONTEND_DIR, "admin.html")
 
 def verify_catalog_admin() -> bool:
     """Validate Telegram Mini App initData and restrict catalogue edits to owners."""
@@ -352,6 +356,19 @@ def admin_catalog_delete(anime_id):
 
 @health_app.get("/health")
 def health():
+    try:
+        mongo.admin.command("ping")
+        runtime_state["database"] = "connected"
+    except Exception:
+        runtime_state["database"] = "unavailable"
+        log.exception("Health check MongoDB ping failed")
+    try:
+        webhook_info = telegram_api_call("getWebhookInfo", {})
+        expected_url = f"{WEB_APP_URL}/telegram/webhook" if WEB_APP_URL else ""
+        runtime_state["telegram"] = "connected" if expected_url and webhook_info.get("url") == expected_url else "webhook_not_configured"
+    except Exception:
+        runtime_state["telegram"] = "unavailable"
+        log.exception("Health check Telegram webhook lookup failed")
     ready = runtime_state["database"] == "connected" and runtime_state["telegram"] == "connected"
     return {"status": "ok" if ready else "starting", "bot": "Search", "framework": "aiogram", "website": "Lexi Anime", **runtime_state}, (200 if ready else 503)
 
@@ -374,6 +391,75 @@ def telegram_api_call(method: str, payload: dict) -> dict:
     if not result.get("ok"):
         raise RuntimeError(result.get("description", f"Telegram {method} failed"))
     return result.get("result") or {}
+
+@health_app.post("/telegram/webhook")
+def telegram_webhook():
+    if not WEBHOOK_SECRET:
+        return jsonify({"error": "Telegram webhook secret is not configured"}), 503
+    supplied_secret = request.headers.get("X-Telegram-Bot-Api-Secret-Token", "")
+    if not hmac.compare_digest(supplied_secret, WEBHOOK_SECRET):
+        return jsonify({"error": "Unauthorized"}), 403
+    update_data = request.get_json(silent=True)
+    if not isinstance(update_data, dict):
+        return jsonify({"error": "Invalid Telegram update"}), 400
+
+    async def dispatch_update():
+        webhook_bot = Bot(BOT_TOKEN, default=DefaultBotProperties(parse_mode=ParseMode.HTML))
+        try:
+            update = Update.model_validate(update_data, context={"bot": webhook_bot})
+            await dp.feed_update(webhook_bot, update)
+        finally:
+            await webhook_bot.session.close()
+
+    try:
+        asyncio.run(dispatch_update())
+        return jsonify({"ok": True})
+    except Exception:
+        log.exception("Telegram webhook update processing failed")
+        return jsonify({"error": "Update processing failed"}), 500
+
+
+@health_app.post("/api/telegram/configure")
+def configure_telegram_webhook():
+    supplied_secret = request.headers.get("X-Setup-Secret", "")
+    if not WEBHOOK_SECRET or not hmac.compare_digest(supplied_secret, WEBHOOK_SECRET):
+        return jsonify({"error": "Unauthorized"}), 403
+    if not WEB_APP_URL.startswith("https://"):
+        return jsonify({"error": "WEB_APP_URL must be the HTTPS Vercel app URL"}), 500
+    if not re.fullmatch(r"[A-Za-z0-9_-]{1,256}", WEBHOOK_SECRET):
+        return jsonify({"error": "WEBHOOK_SECRET must contain only A-Z, a-z, 0-9, underscore or hyphen and be 1-256 characters"}), 500
+
+    webhook_url = f"{WEB_APP_URL}/telegram/webhook"
+    telegram_api_call("setWebhook", {
+        "url": webhook_url,
+        "secret_token": WEBHOOK_SECRET,
+        "allowed_updates": dp.resolve_used_update_types(),
+        "drop_pending_updates": False,
+    })
+    telegram_api_call("setChatMenuButton", {
+        "menu_button": {
+            "type": "web_app",
+            "text": "Index",
+            "web_app": {"url": WEB_APP_URL + "/"},
+        }
+    })
+    default_commands = [{"command": "start", "description": "Start the adventure"}]
+    telegram_api_call("setMyCommands", {"commands": default_commands})
+    owner_commands = default_commands + [
+        {"command": "settings", "description": "Open bot settings"},
+        {"command": "add", "description": "Add anime record"},
+        {"command": "show", "description": "Show anime records"},
+        {"command": "broadcast", "description": "Broadcast a message"},
+        {"command": "pbroadcast", "description": "Broadcast and pin a message"},
+    ]
+    for owner_id in OWNER_IDS:
+        telegram_api_call("setMyCommands", {
+            "commands": owner_commands,
+            "scope": {"type": "chat", "chat_id": int(owner_id)},
+        })
+    log.info("Telegram webhook configured: %s", webhook_url)
+    return jsonify({"ok": True, "webhook_url": webhook_url, "menu_button_url": WEB_APP_URL + "/"})
+
 
 def revoke_web_invite(chat_id: int, invite_link: str):
     try:
@@ -2587,7 +2673,6 @@ async def main():
     runtime_state["telegram"] = "stopping"
     await bot.session.close()
 
-threading.Thread(target=run_health_server, daemon=True).start()
-
 if __name__ == "__main__":
+    threading.Thread(target=run_health_server, daemon=True).start()
     asyncio.run(main())
