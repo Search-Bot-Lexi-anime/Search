@@ -509,27 +509,25 @@ def _refresh_anime_visual_assets(anime: dict) -> dict:
     api_key = (os.getenv("TMDB_API") or "").strip()
     if not api_key:
         raise RuntimeError("TMDB_API is not configured in Vercel")
-    title = str(anime.get("anilist_query") or anime.get("title") or "").strip()
-    if not title:
+    # Always search the actual catalogue title first. AniList's romanized
+    # query and alternate titles are additional aliases, never replacements.
+    primary_title = str(anime.get("title") or anime.get("anilist_query") or "").strip()
+    search_titles = list(dict.fromkeys(
+        value for value in [
+            primary_title,
+            str(anime.get("anilist_query") or "").strip(),
+            *(str(x).strip() for x in (anime.get("alt_titles") or [])),
+        ] if value
+    ))
+    if not search_titles:
         raise RuntimeError("Anime has no searchable title")
+    title = primary_title
     tmdb_root = "https://api.themoviedb.org/3"
     tmdb_headers = {"Authorization": "Bearer " + api_key} if api_key.startswith("eyJ") else {}
     tmdb_auth = {} if tmdb_headers else {"api_key": api_key}
-    tmdb_params = urlencode({**tmdb_auth, "query": title, "include_adult": "false"})
+    aliases = [value.casefold() for value in search_titles]
     matches = []
-    for kind in ("tv", "movie"):
-        try:
-            payload = _visual_http_json(f"{tmdb_root}/search/{kind}?{tmdb_params}", tmdb_headers)
-            for item in payload.get("results", [])[:8]:
-                candidate = str(item.get("name") or item.get("title") or "")
-                original = str(item.get("original_name") or item.get("original_title") or "")
-                score = max(fuzz.ratio(title.casefold(), candidate.casefold()), fuzz.ratio(title.casefold(), original.casefold()))
-                matches.append((score, kind, item))
-        except Exception:
-            log.exception("TMDB %s search failed for %s", kind, title)
-    # Never accept a fuzzy title-only match: unrelated live-action shows can win.
-    aliases = [str(x).strip().casefold() for x in (anime.get("alt_titles") or []) if str(x).strip()]
-    aliases.append(title.casefold())
+
     def anime_match_score(row):
         score, kind, item = row
         candidate = str(item.get("name") or item.get("title") or "").strip().casefold()
@@ -540,10 +538,35 @@ def _refresh_anime_visual_assets(anime: dict) -> dict:
         countries = set(item.get("origin_country") or [])
         animation = 16 in genre_ids
         japanese_or_chinese = language in ("ja", "zh") or bool(countries.intersection({"JP", "CN"}))
-        # Require a near-exact title plus animation evidence; no generic drama results.
         return alias_score, animation, japanese_or_chinese, float(item.get("popularity") or 0)
-    matches.sort(key=anime_match_score, reverse=True)
-    valid_matches = [row for row in matches if anime_match_score(row)[0] >= 88 and anime_match_score(row)[1] and anime_match_score(row)[2]]
+
+    valid_matches = []
+    # Try the canonical title first, then the AniList and alternate titles.
+    # Stop as soon as a verified Japanese/Chinese animation match is found.
+    for search_title in search_titles[:6]:
+        tmdb_params = urlencode({**tmdb_auth, "query": search_title, "include_adult": "false"})
+        for kind in ("tv", "movie"):
+            try:
+                payload = _visual_http_json(f"{tmdb_root}/search/{kind}?{tmdb_params}", tmdb_headers)
+                for item in payload.get("results", [])[:8]:
+                    candidate = str(item.get("name") or item.get("title") or "")
+                    original = str(item.get("original_name") or item.get("original_title") or "")
+                    score = max(
+                        fuzz.ratio(search_title.casefold(), candidate.casefold()),
+                        fuzz.ratio(search_title.casefold(), original.casefold()),
+                    )
+                    matches.append((score, kind, item))
+            except Exception:
+                log.exception("TMDB %s search failed for %s", kind, search_title)
+        matches.sort(key=anime_match_score, reverse=True)
+        valid_matches = [
+            row for row in matches
+            if anime_match_score(row)[0] >= 88
+            and anime_match_score(row)[1]
+            and anime_match_score(row)[2]
+        ]
+        if valid_matches:
+            break
     tmdb_id = None
     tmdb_kind = None
     tmdb_images = {"posters": [], "backdrops": [], "logos": []}
