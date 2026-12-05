@@ -74,6 +74,8 @@ async def revoke_expired_invite(payload: dict) -> None:
 
     revoke_at = record.get("revoke_at")
     if isinstance(revoke_at, datetime):
+        if revoke_at.tzinfo is None:
+            revoke_at = revoke_at.replace(tzinfo=timezone.utc)
         remaining = (revoke_at - datetime.now(timezone.utc)).total_seconds()
         if remaining > 0:
             raise RetryAfter(max(1, int(remaining) + 1))
