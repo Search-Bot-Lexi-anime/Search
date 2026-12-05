@@ -408,7 +408,7 @@ function startCountdown(url, totalSeconds) { document.getElementById('timerLoadi
   function cleanSynopsis(text){
    return String(text||'')
     .replace(/\b(?:Crunchyroll|Netfli\S*)\b/gi,'')
-    .replace(/(?:^|\n)\s*(?:source|sources|credits?|attribution)\s*[:：][\s\S]*$/i,'')
+    .replace(/(?:^|\s)(?:source|sources|credits?|attribution)\s*[:：][\s\S]*$/i,'')
     .replace(/\s+[|•—–]\s*(?:source|sources|credits?)\s*[:：][\s\S]*$/i,'')
     .replace(/\s+([,.;])/g,'$1').replace(/\s{2,}/g,' ').trim();
   }
@@ -1349,7 +1349,7 @@ body.lx-drawer-open{overflow:hidden!important;overscroll-behavior:none!important
  }
  function lxCleanSynopsis(text){
   return String(text||'')
-   .replace(/(?:^|\n)\s*(?:source|sources|credits?|attribution)\s*[:：][\s\S]*$/i,'')
+   .replace(/(?:^|\s)(?:source|sources|credits?|attribution)\s*[:：][\s\S]*$/i,'')
    .replace(/\s+[|•—–]\s*(?:source|sources|credits?)\s*[:：][\s\S]*$/i,'')
    .replace(/\s{2,}/g,' ').trim();
  }
