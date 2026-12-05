@@ -24,7 +24,7 @@ from aiogram.client.default import DefaultBotProperties
 from aiogram.enums import ParseMode
 from aiogram.exceptions import TelegramForbiddenError, TelegramRetryAfter
 from aiogram.filters import Command, CommandStart
-from aiogram.types import BufferedInputFile, BotCommand, BotCommandScopeChat, BotCommandScopeDefault, CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, Message, ReplyParameters, MenuButtonWebApp, WebAppInfo, Update
+from aiogram.types import BufferedInputFile, BotCommand, BotCommandScopeChat, BotCommandScopeDefault, CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, Message, ReplyParameters, MenuButtonWebApp, WebAppInfo, Update, KeyboardButton, KeyboardButtonRequestChat, ReplyKeyboardMarkup, ReplyKeyboardRemove, ChatAdministratorRights
 from flask import Flask, jsonify, request, send_from_directory
 from pymongo import MongoClient
 from rapidfuzz import fuzz
@@ -1728,6 +1728,7 @@ async def send_start_page(message: Message):
 
 pending: dict[int, dict] = {}
 pending_broadcast: dict[int, dict] = {}
+pending_share: dict[int, dict] = {}
 owner_ui_state: dict[int, dict] = {}
 
 async def cancel_broadcast_wait(user_id: int, notify: bool = False):
@@ -2829,6 +2830,91 @@ async def broadcast_message(source: Message, pin: bool = False) -> tuple[int, in
 
     return delivered, failed, pinned, pin_failed
 
+
+@dp.message(Command("share"))
+async def share_handler(message: Message):
+    if not is_private_chat(message.chat) or not message.from_user or not is_owner(message.from_user.id):
+        return
+    user_id = message.from_user.id
+    old = pending_share.pop(user_id, None)
+    if old and old.get("task") and not old["task"].done():
+        old["task"].cancel()
+    request_base = (int(time.time()) % 1_000_000_000) * 10 + (user_id % 10)
+    channel_request_id, group_request_id = request_base + 1, request_base + 2
+    panel = await bot.send_message(
+        chat_id=message.chat.id,
+        text="<b>Export All Saved Anime Search Results In any selected chats:</b>",
+        protect_content=content_protection(message.chat.id),
+    )
+    picker = await bot.send_message(
+        chat_id=message.chat.id, text="<i>Select a chat Below.👇</i>",
+        reply_markup=ReplyKeyboardMarkup(keyboard=[[
+            KeyboardButton(text=small_caps("Channel"), request_chat=KeyboardButtonRequestChat(
+                request_id=channel_request_id, chat_is_channel=True,
+                user_administrator_rights=ChatAdministratorRights(can_manage_chat=True))),
+            KeyboardButton(text=small_caps("Group"), request_chat=KeyboardButtonRequestChat(
+                request_id=group_request_id, chat_is_channel=False,
+                user_administrator_rights=ChatAdministratorRights(can_manage_chat=True))),
+        ]], resize_keyboard=True, one_time_keyboard=True,
+            input_field_placeholder="Select a destination chat"),
+    )
+    pending_share[user_id] = {
+        "chat_id": message.chat.id, "panel_message_id": panel.message_id,
+        "picker_message_id": picker.message_id,
+        "request_ids": {channel_request_id, group_request_id}, "stage": "selecting",
+    }
+    try:
+        await bot.delete_message(chat_id=message.chat.id, message_id=message.message_id)
+    except Exception:
+        log.debug("Could not delete /share command")
+
+
+async def run_share_export(session: dict, destination_chat_id: int):
+    panel_chat_id, panel_message_id = session["chat_id"], session["panel_message_id"]
+    records = await asyncio.to_thread(lambda: list(anime_collection.find(
+        {}, {"_id": 0, "id": 1}
+    ).sort([("id", 1)])))
+    total, sent, index, last_sent_at = len(records), 0, 0, 0.0
+    def status_text(status, count):
+        return ("<b>Export All Saved Anime Search Results In any selected chats:</b>\n\n"
+                f"<b><i>{status}</i></b>\n<i>{count} / {total} sent</i>")
+    await bot.edit_message_text(chat_id=panel_chat_id, message_id=panel_message_id,
+                                text=status_text("Processing...", 0))
+    while index < total:
+        record = records[index]
+        try:
+            delay = 3.1 - (time.monotonic() - last_sent_at)
+            if sent and delay > 0:
+                await asyncio.sleep(delay)
+            await bot.copy_message(
+                chat_id=destination_chat_id, from_chat_id=DATA_CHANNEL_ID,
+                message_id=int(record["id"]),
+                protect_content=content_protection(destination_chat_id))
+            last_sent_at = time.monotonic()
+            sent += 1
+            index += 1
+            if sent % 10 == 0 or sent == total:
+                await bot.edit_message_text(chat_id=panel_chat_id, message_id=panel_message_id,
+                                            text=status_text("Processing...", sent))
+        except TelegramRetryAfter as exc:
+            wait_seconds = max(1.0, float(exc.retry_after))
+            log.warning("Share export rate limited; waiting %.2f seconds at record %s/%s",
+                        wait_seconds, index + 1, total)
+            await asyncio.sleep(wait_seconds)
+        except asyncio.CancelledError:
+            raise
+        except Exception:
+            log.exception("Share export stopped at record %s/%s id=%s",
+                          index + 1, total, record.get("id"))
+            await bot.edit_message_text(
+                chat_id=panel_chat_id, message_id=panel_message_id,
+                text=status_text("Export paused — no records skipped. Fix destination and retry /share.", sent)
+                     + f"\n<i>Failed record ID: {escape(str(record.get('id')))}</i>")
+            return
+    await bot.edit_message_text(chat_id=panel_chat_id, message_id=panel_message_id,
+                                text=status_text("Completed successfully.", sent))
+
+
 @dp.channel_post()
 @dp.message()
 async def all_messages_handler(message: Message):
@@ -2846,6 +2932,42 @@ async def all_messages_handler(message: Message):
     if not message.from_user or message.from_user.is_bot:
         return
     user_id = message.from_user.id
+
+    share_session = pending_share.get(user_id)
+    if share_session and message.chat_shared:
+        shared = message.chat_shared
+        if shared.request_id not in share_session["request_ids"]:
+            return
+        try:
+            owner_member = await bot.get_chat_member(shared.chat_id, user_id)
+            if getattr(owner_member, "status", "") not in {"administrator", "creator"} or not getattr(owner_member, "can_manage_chat", False):
+                await bot.send_message(message.chat.id, "<i>You must be an administrator with can_manage_chat permission in that destination.</i>")
+                return
+            bot_member = await bot.get_chat_member(shared.chat_id, bot.id)
+            if getattr(bot_member, "status", "") not in {"administrator", "creator"}:
+                await bot.send_message(message.chat.id, "<i>Please add the bot as an administrator with posting permission, then use /share again.</i>")
+                return
+        except Exception:
+            log.exception("Could not validate shared destination chat permissions")
+            await bot.send_message(message.chat.id, "<i>Could not verify destination permissions. Check admin permissions and try again.</i>")
+            return
+        for mid in (message.message_id, share_session.get("picker_message_id")):
+            if mid:
+                try:
+                    await bot.delete_message(chat_id=message.chat.id, message_id=mid)
+                except Exception:
+                    log.debug("Could not remove /share picker notification")
+        try:
+            await bot.send_message(message.chat.id, " ", reply_markup=ReplyKeyboardRemove())
+        except Exception:
+            log.debug("Could not remove /share reply keyboard")
+        share_session["stage"] = "exporting"
+        try:
+            await run_share_export(share_session, shared.chat_id)
+        finally:
+            if pending_share.get(user_id) is share_session:
+                pending_share.pop(user_id, None)
+        return
 
     # A new command cancels an active input flow before the command can be mistaken for user input.
     if is_owner(user_id) and message.text and message.text.startswith("/") and (
@@ -3474,6 +3596,7 @@ async def main():
                 BotCommand(command="pbroadcast", description=small_caps("Broadcast and pin a message")),
                 BotCommand(command="exportassets", description=small_caps("Export all anime images as JPG archives")),
                 BotCommand(command="refreshassets", description=small_caps("Refresh verified anime artwork")),
+                BotCommand(command="share", description=small_caps("Export saved anime posts to a chat")),
             ]
             for owner_id in OWNER_IDS:
                 if shutdown_event.is_set():
