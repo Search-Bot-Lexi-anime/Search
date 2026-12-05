@@ -770,7 +770,7 @@ def web_get_anime_episodes(anime_id):
 
     cached = anime.get("episode_seasons")
     cached_at = anime.get("episode_guide_updated_at")
-    if isinstance(cached, list) and isinstance(cached_at, datetime):
+    if isinstance(cached, list) and isinstance(cached_at, datetime) and anime.get("episode_stills_enriched") is True:
         if cached_at.tzinfo is None:
             cached_at = cached_at.replace(tzinfo=timezone.utc)
         if (datetime.now(timezone.utc) - cached_at).total_seconds() < 30 * 86400:
@@ -830,6 +830,33 @@ def web_get_anime_episodes(anime_id):
                     if episode_no < 1:
                         continue
                     still_path = str(episode.get("still_path") or "").strip()
+                    # Some TMDB episode records have no primary still_path even though
+                    # alternate episode stills are available in the episode-images endpoint.
+                    if not still_path:
+                        try:
+                            image_params = urlencode({**tmdb_auth, "include_image_language": "en,null"})
+                            image_data = _visual_http_json(
+                                "https://api.themoviedb.org/3/tv/" + str(int(tmdb_id)) +
+                                "/season/" + str(season_no) + "/episode/" + str(episode_no) +
+                                "/images?" + image_params,
+                                tmdb_headers
+                            )
+                            alternatives = image_data.get("stills") or []
+                            if alternatives:
+                                alternatives.sort(
+                                    key=lambda item: (
+                                        float(item.get("vote_average") or 0),
+                                        int(item.get("width") or 0),
+                                        int(item.get("height") or 0)
+                                    ),
+                                    reverse=True
+                                )
+                                still_path = str(alternatives[0].get("file_path") or "").strip()
+                        except Exception:
+                            log.debug(
+                                "No alternate episode still returned by TMDB anime=%s S%sE%s",
+                                anime_id, season_no, episode_no
+                            )
                     episodes.append({
                         "episode_no": episode_no,
                         "title": str(episode.get("name") or ("Episode " + str(episode_no)))[:180],
@@ -850,6 +877,7 @@ def web_get_anime_episodes(anime_id):
             "episode_seasons": seasons,
             "episode_guide_message": message,
             "episode_guide_updated_at": datetime.now(timezone.utc),
+            "episode_stills_enriched": True,
         }
         if tmdb_id:
             update["tmdb_id"] = int(tmdb_id)
