@@ -1024,6 +1024,17 @@ def web_get_anime_episodes(anime_id):
                     )
                 if not candidate:
                     continue
+                candidate_is_season_specific = season_no > 1
+                if season_no > 1 and candidate:
+                    attrs = candidate.get("attributes") or {}
+                    names = [attrs.get("canonicalTitle")] + list((attrs.get("titles") or {}).values())
+                    normalized_names = " ".join(_episode_key(name) for name in names if name)
+                    markers = (
+                        f"season{season_no}", f"{season_no}ndseason",
+                        f"{season_no}rdseason", f"{season_no}thseason",
+                        f"part{season_no}"
+                    )
+                    candidate_is_season_specific = any(marker in normalized_names for marker in markers)
 
                 kitsu_id = str(candidate.get("id") or "").strip()
                 if not kitsu_id:
@@ -1031,6 +1042,7 @@ def web_get_anime_episodes(anime_id):
                 if kitsu_id not in provider_cache:
                     az_map = {}
                     kitsu_by_number = {}
+                    kitsu_by_season_number = {}
                     kitsu_by_date = {}
                     try:
                         ani_zip = _visual_http_json(
@@ -1076,6 +1088,9 @@ def web_get_anime_episodes(anime_id):
                                 air_date = str(attrs.get("airdate") or "")[:10]
                                 if number:
                                     kitsu_by_number[number] = str(thumb)
+                                    season_value = int(attrs.get("seasonNumber") or 0)
+                                    if season_value:
+                                        kitsu_by_season_number[(season_value, number)] = str(thumb)
                                 if air_date:
                                     kitsu_by_date[air_date] = str(thumb)
                             next_url = (page_data.get("links") or {}).get("next")
@@ -1092,10 +1107,13 @@ def web_get_anime_episodes(anime_id):
                     provider_cache[kitsu_id] = {
                         "ani_zip": az_map,
                         "kitsu_number": kitsu_by_number,
+                        "kitsu_season_number": kitsu_by_season_number,
                         "by_date": kitsu_by_date,
                     }
 
                 assets = provider_cache[kitsu_id]
+                candidate = dict(candidate)
+                candidate["season_specific"] = candidate_is_season_specific
                 for episode in (season.get("episodes") or []):
                     if episode.get("still_url"):
                         continue
@@ -1110,10 +1128,9 @@ def web_get_anime_episodes(anime_id):
                     if season_no == 1:
                         still = assets["ani_zip"].get((1, episode_no), "")
                     else:
-                        still = (
-                            assets["ani_zip"].get((season_no, episode_no), "") or
-                            assets["ani_zip"].get((1, episode_no), "")
-                        )
+                        still = assets["ani_zip"].get((season_no, episode_no), "")
+                        if candidate.get("season_specific"):
+                            still = still or assets["ani_zip"].get((1, episode_no), "")
                     if still:
                         source = "AniZip"
                     if not still and air_date:
@@ -1121,7 +1138,9 @@ def web_get_anime_episodes(anime_id):
                         if still:
                             source = "AniZip/Kitsu"
                     if not still and episode_no:
-                        still = assets["kitsu_number"].get(episode_no, "")
+                        still = assets["kitsu_season_number"].get((season_no, episode_no), "")
+                        if not still and (season_no == 1 or candidate.get("season_specific")):
+                            still = assets["kitsu_number"].get(episode_no, "")
                         if still:
                             source = "Kitsu"
                     if still:
