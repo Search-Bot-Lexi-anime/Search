@@ -3,6 +3,17 @@
   "functions": {
     "main.py": {
       "maxDuration": 60
+    },
+    "api/revoke_invite_queue.py": {
+      "maxDuration": 60,
+      "experimentalTriggers": [
+        {
+          "type": "queue/v2beta",
+          "topic": "telegram-invite-revoke",
+          "retryAfterSeconds": 60,
+          "initialDelaySeconds": 0
+        }
+      ]
     }
   }
 }

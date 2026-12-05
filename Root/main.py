@@ -9,13 +9,11 @@ import math
 import os
 import re
 import signal
-import subprocess
-import sys
 import threading
 import time
 import urllib.error
 import urllib.request
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from html import escape, unescape
 from urllib.parse import parse_qsl, urlencode, urlparse, parse_qs, unquote
 
@@ -27,6 +25,7 @@ from aiogram.filters import Command, CommandStart
 from aiogram.types import BufferedInputFile, BotCommand, BotCommandScopeChat, BotCommandScopeDefault, CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, Message, ReplyParameters, MenuButtonWebApp, WebAppInfo, Update, KeyboardButton, KeyboardButtonRequestChat, ReplyKeyboardMarkup, ReplyKeyboardRemove, ChatAdministratorRights
 from flask import Flask, jsonify, request, send_from_directory
 from pymongo import MongoClient
+from pymongo.errors import DuplicateKeyError
 from rapidfuzz import fuzz
 from about import about_text
 
@@ -69,10 +68,9 @@ bot_settings_collection = db["bot_settings"]
 owner_ui_collection = db["owner_ui"]
 web_catalog_collection = db["web_anime_catalog"]
 web_active_links_collection = db["web_active_links"]
-
-# Process-local lock and rate-limit timestamps for Mini App invite requests.
-web_invite_rate_lock = threading.Lock()
-web_invite_rate_limit: dict[str, float] = {}
+web_invite_rate_limits_collection = db["web_invite_rate_limits"]
+webhook_updates_collection = db["telegram_webhook_updates"]
+owner_sessions_collection = db["owner_sessions"]
 
 bot = Bot(BOT_TOKEN, default=DefaultBotProperties(parse_mode=ParseMode.HTML))
 dp = Dispatcher()
@@ -186,7 +184,14 @@ def admin_catalog_payload(payload: dict, existing: dict | None = None) -> dict:
         except (TypeError, ValueError): raise ValueError("Telegram channel ID must be numeric")
         season_one = next((x for x in seasons if int(x.get("season_no", 0)) == 1), None)
         if season_one: season_one["telegram_channel_id"] = channel
-        else: seasons.insert(0, {"season_no": 1, "label": "Season 1", "telegram_channel_id": channel})
+        else: seasons.insert(0, {"season_no": 1, "label": str(payload.get("season_label") or "Season 1")[:80], "telegram_channel_id": channel})
+    season_label = str(payload.get("season_label") or "").strip()[:80]
+    if season_label:
+        season_one = next((x for x in seasons if int(x.get("season_no", 0)) == 1), None)
+        if season_one:
+            season_one["label"] = season_label
+        else:
+            seasons.insert(0, {"season_no": 1, "label": season_label})
     ongoing = bool(payload.get("is_ongoing"))
     if ongoing and "ongoing" not in categories: categories.append("ongoing")
     status = str(payload.get("status") or (existing or {}).get("status") or "FINISHED")[:40]
@@ -210,7 +215,7 @@ def admin_catalog_payload(payload: dict, existing: dict | None = None) -> dict:
         "age_rating": str(payload.get("age_rating") or "")[:40], "theme_color": str(payload.get("theme_color") or "")[:20],
         "trailer_url": clean_url("trailer_url"), "is_ongoing": ongoing, "is_trending": bool(payload.get("is_trending")),
         "genres": genres, "categories": categories, "synopsis": str(payload.get("synopsis") or "")[:5000],
-        "seasons": seasons, "metadata_seeded": True, "updated_at": datetime.now(timezone.utc),
+        "seasons": seasons, "updated_at": datetime.now(timezone.utc),
     }
 
 @health_app.get("/api/admin/access")
@@ -358,6 +363,8 @@ def admin_catalog_delete(anime_id):
                 "ongoing_ids": anime_id,
                 "trending_ids": anime_id,
                 "hero_ids": anime_id,
+                "new_anime_ids": anime_id,
+                "top_pick_ids": anime_id,
             }},
         )
         return jsonify({"ok": True}), 200
@@ -431,6 +438,40 @@ def _get_webhook_loop():
             thread.start()
         return _webhook_loop
 
+
+def claim_telegram_webhook_update(update_id: int) -> bool:
+    now = datetime.now(timezone.utc)
+    lease_until = now + timedelta(seconds=90)
+    try:
+        webhook_updates_collection.create_index("created_at", expireAfterSeconds=7 * 86400, name="telegram_webhook_updates_ttl")
+    except Exception:
+        log.debug("Could not ensure webhook idempotency TTL index", exc_info=True)
+    try:
+        result = webhook_updates_collection.update_one(
+            {"_id": update_id},
+            {"$setOnInsert": {"status": "processing", "created_at": now, "lease_until": lease_until}},
+            upsert=True,
+        )
+    except DuplicateKeyError:
+        result = None
+    if result is not None and result.upserted_id is not None:
+        return True
+    existing = webhook_updates_collection.find_one({"_id": update_id}) or {}
+    if existing.get("status") == "processed":
+        return False
+    lease = existing.get("lease_until")
+    if existing.get("status") == "processing" and isinstance(lease, datetime):
+        if lease.tzinfo is None:
+            lease = lease.replace(tzinfo=timezone.utc)
+        if lease > now:
+            return False
+    result = webhook_updates_collection.update_one(
+        {"_id": update_id, "$or": [{"status": "failed"}, {"lease_until": {"$lte": now}}, {"lease_until": {"$exists": False}}]},
+        {"$set": {"status": "processing", "lease_until": lease_until, "last_error": None}},
+    )
+    return result.modified_count == 1
+
+
 @health_app.post("/telegram/webhook")
 def telegram_webhook():
     if not WEBHOOK_SECRET:
@@ -442,14 +483,40 @@ def telegram_webhook():
     if not isinstance(update_data, dict):
         return jsonify({"error": "Invalid Telegram update"}), 400
 
-    async def dispatch_update():
-        update = Update.model_validate(update_data, context={"bot": bot})
-        await dp.feed_update(bot, update)
+    try:
+        update_id = int(update_data.get("update_id"))
+    except (TypeError, ValueError):
+        return jsonify({"error": "Telegram update_id is required"}), 400
+    try:
+        claimed = claim_telegram_webhook_update(update_id)
+    except Exception:
+        log.exception("Could not claim Telegram webhook update")
+        return jsonify({"error": "Webhook idempotency storage unavailable"}), 503
+    if not claimed:
+        return jsonify({"ok": True, "duplicate": True})
 
+    async def dispatch_update():
+        try:
+            update = Update.model_validate(update_data, context={"bot": bot})
+            await dp.feed_update(bot, update)
+            await asyncio.to_thread(
+                webhook_updates_collection.update_one, {"_id": update_id},
+                {"$set": {"status": "processed", "processed_at": datetime.now(timezone.utc)},
+                 "$unset": {"lease_until": "", "last_error": ""}},
+            )
+        except Exception as exc:
+            await asyncio.to_thread(
+                webhook_updates_collection.update_one, {"_id": update_id},
+                {"$set": {"status": "failed", "last_error": str(exc)[:500], "lease_until": datetime.now(timezone.utc)}},
+            )
+            raise
     try:
         future = asyncio.run_coroutine_threadsafe(dispatch_update(), _get_webhook_loop())
         future.result(timeout=50)
         return jsonify({"ok": True})
+    except TimeoutError:
+        log.exception("Telegram webhook update exceeded the synchronous request budget")
+        return jsonify({"error": "Update processing timed out"}), 504
     except Exception:
         log.exception("Telegram webhook update processing failed")
         return jsonify({"error": "Update processing failed"}), 500
@@ -513,9 +580,11 @@ def revoke_web_invite(chat_id: int, invite_link: str):
         log.exception("Could not revoke Lexi Anime invite link; it will be retried")
 
 
-def _visual_http_json(url: str, headers: dict | None = None) -> dict:
+
+
+def _visual_http_json(url: str, headers: dict | None = None, timeout: float = 14) -> dict:
     req = urllib.request.Request(url, headers={"User-Agent": "LexiAnimeCatalog/1.0", "Accept": "application/json", **(headers or {})})
-    with urllib.request.urlopen(req, timeout=14) as response:
+    with urllib.request.urlopen(req, timeout=timeout) as response:
         return json.loads(response.read().decode("utf-8"))
 
 
@@ -773,6 +842,14 @@ def admin_catalog_visuals_update(anime_id):
 
 @health_app.get("/api/animes/<anime_id>/episodes")
 def web_get_anime_episodes(anime_id):
+    episode_deadline = time.monotonic() + 24
+
+    def _episode_http_json(url, headers=None):
+        remaining = episode_deadline - time.monotonic()
+        if remaining <= 0.25:
+            raise TimeoutError("Episode provider time budget exhausted")
+        return _visual_http_json(url, headers, timeout=max(1, min(4, remaining)))
+
     anime = web_catalog_collection.find_one({"anime_id": anime_id, "is_hub": {"$ne": True}})
     if not anime:
         return jsonify({"error": "Anime not found"}), 404
@@ -802,9 +879,9 @@ def web_get_anime_episodes(anime_id):
                 if value
             ))
             matches = []
-            for search_title in search_titles[:6]:
+            for search_title in search_titles[:3]:
                 params = urlencode({**tmdb_auth, "query": search_title, "include_adult": "false"})
-                result = _visual_http_json("https://api.themoviedb.org/3/search/tv?" + params, tmdb_headers)
+                result = _episode_http_json("https://api.themoviedb.org/3/search/tv?" + params, tmdb_headers)
                 for item in result.get("results", [])[:10]:
                     names = [item.get("name"), item.get("original_name")]
                     score = max([fuzz.ratio(search_title.casefold(), str(name).casefold())
@@ -820,31 +897,35 @@ def web_get_anime_episodes(anime_id):
         seasons = []
         message = ""
         if tmdb_id:
-            details = _visual_http_json(
+            details = _episode_http_json(
                 "https://api.themoviedb.org/3/tv/" + str(int(tmdb_id)) + "?" + urlencode(tmdb_auth),
                 tmdb_headers
             )
-            for season_meta in details.get("seasons", [])[:30]:
+            for season_meta in details.get("seasons", [])[:10]:
+                if time.monotonic() >= episode_deadline:
+                    break
                 season_no = int(season_meta.get("season_number") or 0)
                 if season_no < 1:
                     continue
-                season_data = _visual_http_json(
+                season_data = _episode_http_json(
                     "https://api.themoviedb.org/3/tv/" + str(int(tmdb_id)) + "/season/" +
                     str(season_no) + "?" + urlencode(tmdb_auth),
                     tmdb_headers
                 )
                 episodes = []
-                for episode in (season_data.get("episodes") or [])[:500]:
+                alternate_image_budget = 6
+                for episode in (season_data.get("episodes") or [])[:100]:
                     episode_no = int(episode.get("episode_number") or 0)
                     if episode_no < 1:
                         continue
                     still_path = str(episode.get("still_path") or "").strip()
                     # Some TMDB episode records have no primary still_path even though
                     # alternate episode stills are available in the episode-images endpoint.
-                    if not still_path:
+                    if not still_path and alternate_image_budget > 0 and time.monotonic() < episode_deadline:
+                        alternate_image_budget -= 1
                         try:
                             image_params = urlencode({**tmdb_auth, "include_image_language": "en,null"})
-                            image_data = _visual_http_json(
+                            image_data = _episode_http_json(
                                 "https://api.themoviedb.org/3/tv/" + str(int(tmdb_id)) +
                                 "/season/" + str(season_no) + "/episode/" + str(episode_no) +
                                 "/images?" + image_params,
@@ -890,9 +971,9 @@ def web_get_anime_episodes(anime_id):
                     if value
                 ))
                 tvmaze_match = None
-                for candidate in title_candidates[:6]:
+                for candidate in title_candidates[:3]:
                     try:
-                        tvmaze_results = _visual_http_json(
+                        tvmaze_results = _episode_http_json(
                             "https://api.tvmaze.com/search/shows?" + urlencode({"q": candidate})
                         )
                     except Exception:
@@ -916,7 +997,7 @@ def web_get_anime_episodes(anime_id):
                         break
                 if tvmaze_match:
                     try:
-                        tvmaze_episodes = _visual_http_json(
+                        tvmaze_episodes = _episode_http_json(
                             "https://api.tvmaze.com/shows/" + str(int(tvmaze_match["id"])) + "/episodes?specials=0"
                         )
                         still_map = {}
@@ -955,7 +1036,7 @@ def web_get_anime_episodes(anime_id):
             def _kitsu_search(query):
                 try:
                     params = urlencode({"filter[text]": query, "page[limit]": "10"})
-                    data = _visual_http_json(
+                    data = _episode_http_json(
                         "https://kitsu.io/api/edge/anime?" + params,
                         {"Accept": "application/vnd.api+json"}
                     )
@@ -1001,7 +1082,7 @@ def web_get_anime_episodes(anime_id):
                     return best
                 return None
 
-            for season in seasons:
+            for season in seasons[:3]:
                 season_no = int(season.get("season_no") or 1)
                 expected_names = title_candidates
                 if season_no == 1:
@@ -1019,7 +1100,7 @@ def web_get_anime_episodes(anime_id):
                     search_queries = [base_title + " " + suffix for suffix in suffixes]
 
                 candidate = None
-                for query in search_queries:
+                for query in search_queries[:2]:
                     expected = title_candidates if season_no == 1 else [query]
                     candidate = _kitsu_candidate(query, expected, season_no)
                     if candidate:
@@ -1054,7 +1135,7 @@ def web_get_anime_episodes(anime_id):
                     kitsu_by_season_number = {}
                     kitsu_by_date = {}
                     try:
-                        ani_zip = _visual_http_json(
+                        ani_zip = _episode_http_json(
                             "https://api.ani.zip/mappings?kitsu_id=" + urlencode({"id": kitsu_id}).split("=", 1)[1]
                         )
                         for item in (ani_zip.get("episodes") or {}).values():
@@ -1083,8 +1164,8 @@ def web_get_anime_episodes(anime_id):
                             for _, ep in missing_stills
                         )
                         pages = 0
-                        while next_url and pages < 20:
-                            page_data = _visual_http_json(
+                        while next_url and pages < 4:
+                            page_data = _episode_http_json(
                                 next_url, {"Accept": "application/vnd.api+json"}
                             )
                             rows = page_data.get("data") or []
@@ -1193,6 +1274,46 @@ def web_get_animes():
     response.headers["Cache-Control"] = "no-store"
     return response
 
+
+def _telegram_init_data_user_id(raw: str) -> str | None:
+    if not raw:
+        return None
+    try:
+        values = dict(parse_qsl(raw, keep_blank_values=True))
+        supplied_hash = values.pop("hash", "")
+        auth_date = int(values.get("auth_date", "0"))
+        now = int(time.time())
+        if not supplied_hash or auth_date > now + 60 or now - auth_date > 86400:
+            return None
+        check_string = "\n".join(f"{key}={value}" for key, value in sorted(values.items()))
+        secret_key = hmac.new(b"WebAppData", BOT_TOKEN.encode(), hashlib.sha256).digest()
+        calculated = hmac.new(secret_key, check_string.encode(), hashlib.sha256).hexdigest()
+        if not hmac.compare_digest(calculated, supplied_hash):
+            return None
+        user_id = str(json.loads(values.get("user", "{}")).get("id", "")).strip()
+        return user_id if user_id.isdigit() else None
+    except Exception:
+        return None
+
+
+def check_web_invite_rate_limit(max_requests: int = 30) -> tuple[bool, int]:
+    telegram_user = _telegram_init_data_user_id(request.headers.get("X-Telegram-Init-Data", ""))
+    client_ip = (request.headers.get("X-Real-IP") or request.remote_addr or "unknown").strip()[:128]
+    identity = "telegram:" + telegram_user if telegram_user else "ip:" + client_ip
+    now = time.time()
+    window = int(now // 60)
+    bucket_id = hashlib.sha256(f"{identity}:{window}".encode()).hexdigest()
+    expires_at = datetime.fromtimestamp((window + 2) * 60, timezone.utc)
+    try:
+        web_invite_rate_limits_collection.update_one(
+            {"_id": bucket_id}, {"$inc": {"count": 1}, "$setOnInsert": {"expires_at": expires_at}}, upsert=True
+        )
+    except DuplicateKeyError:
+        web_invite_rate_limits_collection.update_one({"_id": bucket_id}, {"$inc": {"count": 1}}, upsert=False)
+    count_doc = web_invite_rate_limits_collection.find_one({"_id": bucket_id}, {"count": 1})
+    return int((count_doc or {}).get("count", 0)) <= max_requests, max(1, int((window + 1) * 60 - now))
+
+
 @health_app.post("/api/get-channel-link")
 def web_create_channel_link():
     payload = request.get_json(silent=True) or {}
@@ -1205,6 +1326,16 @@ def web_create_channel_link():
     if not anime_id:
         return jsonify({"error": "Anime ID is required"}), 400
 
+    try:
+        web_invite_rate_limits_collection.create_index("expires_at", expireAfterSeconds=0, name="web_invite_rate_limit_ttl")
+    except Exception:
+        log.debug("Could not ensure invite rate-limit TTL index", exc_info=True)
+    allowed, retry_after = check_web_invite_rate_limit()
+    if not allowed:
+        response = jsonify({"error": "Too many invite requests. Please wait before trying again.", "retry_after": retry_after})
+        response.headers["Retry-After"] = str(retry_after)
+        return response, 429
+
     anime = web_catalog_collection.find_one({"anime_id": anime_id})
     if not anime:
         log.warning("Mini App invite rejected: anime_id=%s reason=not_found", anime_id)
@@ -1214,9 +1345,8 @@ def web_create_channel_link():
         log.warning("Mini App invite rejected: anime_id=%s season_no=%s reason=channel_not_configured", anime_id, season_no)
         return jsonify({"error": "Channel is not configured for this anime"}), 404
 
-    # Do not throttle by shared client IP: Telegram Mini App users often share
-    # carrier/NAT addresses, and a one-second global limit caused false 429s.
-    # Telegram's own createChatInviteLink limits remain authoritative.
+    # MongoDB rate limiting uses verified Mini App user IDs; browser fallback
+    # is scoped by client IP.
     chat_id = int(season["telegram_channel_id"])
     try:
         # Public and private chats use the same normal single-use invite.
@@ -1238,18 +1368,28 @@ def web_create_channel_link():
         invite_link = str(invite.get("invite_link") or "").strip()
         if not invite_link.startswith("https://t.me/"):
             raise RuntimeError("Telegram did not return a valid invite URL")
-        web_active_links_collection.insert_one({
+        link_record = web_active_links_collection.insert_one({
             "invite_link": invite_link,
             "chat_id": chat_id,
             "anime_id": anime_id,
             "season_no": season_no,
             "created_at": created_at_dt,
-            "expires_at": datetime.fromtimestamp(revoke_at, timezone.utc),
+            "revoke_at": datetime.fromtimestamp(revoke_at, timezone.utc),
+            "expires_at": datetime.fromtimestamp(revoke_at + 7 * 86400, timezone.utc),
         })
-        # Telegram enforces the expiry; revoke it explicitly at the same deadline too.
-        timer = threading.Timer(max(0, revoke_at - time.time()), revoke_web_invite, args=(chat_id, invite_link))
-        timer.daemon = True
-        timer.start()
+        try:
+            from vercel.queue import send as vercel_queue_send
+            asyncio.run(vercel_queue_send(
+                "telegram-invite-revoke",
+                {"link_id": str(link_record.inserted_id)},
+                idempotency_key=f"revoke-invite-{link_record.inserted_id}",
+                retention=timedelta(days=7),
+                delay=timedelta(seconds=max(0, int(revoke_at - time.time()))),
+            ))
+        except Exception:
+            log.exception("Durable invite revocation queue could not accept the job")
+            revoke_web_invite(chat_id, invite_link)
+            return jsonify({"error": "Invite scheduling is temporarily unavailable. Please retry."}), 503
         log.info(
             "Mini App invite generated: anime_id=%s season_no=%s elapsed_ms=%s",
             anime_id, season_no, int((time.time() - created_at) * 1000)
@@ -1262,12 +1402,6 @@ def web_create_channel_link():
             "error": "Invite link could not be generated.",
             "detail": str(exc)[:240],
         }), 502
-
-def run_catalog_seed(seed_path: str):
-    try:
-        subprocess.run([sys.executable, seed_path], check=True, timeout=1800)
-    except Exception:
-        log.exception("Web catalogue metadata enrichment did not complete")
 
 def run_health_server():
     health_app.run(host="0.0.0.0", port=int(os.getenv("PORT", "10000")), use_reloader=False)
@@ -1735,10 +1869,131 @@ async def send_start_page(message: Message):
     )
 
 
-pending: dict[int, dict] = {}
-pending_broadcast: dict[int, dict] = {}
-pending_share: dict[int, dict] = {}
+
+class PersistentSessionMap(dict):
+    """Per-owner interaction sessions survive stateless webhook invocations."""
+    def __init__(self, namespace: str):
+        super().__init__()
+        self.namespace = namespace
+
+    def _doc_id(self, key):
+        return f"{self.namespace}:{key}"
+
+    def _restore(self, data):
+        value = dict(data or {})
+        if self.namespace == "share" and isinstance(value.get("request_ids"), list):
+            value["request_ids"] = set(value["request_ids"])
+        return value
+
+    def _clean(self, value):
+        if isinstance(value, dict):
+            return {str(k): self._clean(v) for k, v in value.items()
+                    if k != "task" and not isinstance(v, asyncio.Task)}
+        if isinstance(value, (list, tuple, set)):
+            return [self._clean(v) for v in value]
+        if value is None or isinstance(value, (str, int, float, bool, datetime)):
+            return value
+        return None
+
+    def _save(self, key, value):
+        now = datetime.now(timezone.utc)
+        expires_at = value.get("expires_at")
+        if not isinstance(expires_at, datetime):
+            expires_at = now + timedelta(hours=24)
+            value["expires_at"] = expires_at
+        owner_sessions_collection.update_one(
+            {"_id": self._doc_id(key)},
+            {"$set": {"data": self._clean(value), "expires_at": expires_at, "updated_at": now}},
+            upsert=True,
+        )
+
+    def __getitem__(self, key):
+        if not dict.__contains__(self, key):
+            doc = owner_sessions_collection.find_one({"_id": self._doc_id(key)})
+            if not doc:
+                raise KeyError(key)
+            dict.__setitem__(self, key, self._restore(doc.get("data")))
+        value = dict.__getitem__(self, key)
+        expires_at = value.get("expires_at")
+        if isinstance(expires_at, datetime):
+            if expires_at.tzinfo is None:
+                expires_at = expires_at.replace(tzinfo=timezone.utc)
+            if expires_at <= datetime.now(timezone.utc):
+                dict.pop(self, key, None)
+                owner_sessions_collection.delete_one({"_id": self._doc_id(key)})
+                raise KeyError(key)
+        return value
+
+    def __contains__(self, key):
+        if not dict.__contains__(self, key):
+            doc = owner_sessions_collection.find_one({"_id": self._doc_id(key)})
+            if not doc:
+                return False
+            dict.__setitem__(self, key, self._restore(doc.get("data")))
+        try:
+            self[key]
+            return True
+        except KeyError:
+            return False
+
+    def get(self, key, default=None):
+        return self[key] if key in self else default
+
+    def __setitem__(self, key, value):
+        dict.__setitem__(self, key, value)
+        self._save(key, value)
+
+    def pop(self, key, default=None):
+        try:
+            value = self[key]
+        except KeyError:
+            return default
+        dict.pop(self, key, None)
+        owner_sessions_collection.delete_one({"_id": self._doc_id(key)})
+        return value
+
+    def clear_key(self, key):
+        dict.pop(self, key, None)
+
+    def flush_key(self, key):
+        if dict.__contains__(self, key):
+            self._save(key, dict.__getitem__(self, key))
+
+
+pending: dict[int, dict] = PersistentSessionMap("pending")
+pending_broadcast: dict[int, dict] = PersistentSessionMap("broadcast")
+pending_share: dict[int, dict] = PersistentSessionMap("share")
 owner_ui_state: dict[int, dict] = {}
+
+_owner_session_locks: dict[int, asyncio.Lock] = {}
+
+
+def _update_owner_id(event) -> int | None:
+    for field in ("message", "edited_message", "callback_query", "chat_member",
+                  "chat_join_request", "my_chat_member", "inline_query", "chosen_inline_result"):
+        item = getattr(event, field, None)
+        user = getattr(item, "from_user", None) if item else None
+        if user and getattr(user, "id", None):
+            return int(user.id)
+    return None
+
+
+async def persist_owner_sessions_middleware(handler, event, data):
+    user_id = _update_owner_id(event)
+    if user_id is None:
+        return await handler(event, data)
+    lock = _owner_session_locks.setdefault(user_id, asyncio.Lock())
+    async with lock:
+        for store in (pending, pending_broadcast, pending_share):
+            store.clear_key(user_id)
+        try:
+            return await handler(event, data)
+        finally:
+            for store in (pending, pending_broadcast, pending_share):
+                await asyncio.to_thread(store.flush_key, user_id)
+
+
+dp.update.outer_middleware.register(persist_owner_sessions_middleware)
 
 async def cancel_broadcast_wait(user_id: int, notify: bool = False):
     session = pending_broadcast.pop(user_id, None)
@@ -1898,13 +2153,15 @@ async def cleanup_owner_ui(user_id: int, keep: tuple[int, int] | None = None):
 
 async def start_broadcast_wait(user_id: int, chat_id: int, pin: bool, panel_message_id: int):
     await cancel_owner_process(user_id)
-    session = {"chat_id": chat_id, "pin": pin, "panel_message_id": panel_message_id}
+    session = {"chat_id": chat_id, "pin": pin, "panel_message_id": panel_message_id,
+               "expires_at": datetime.now(timezone.utc) + timedelta(seconds=30)}
     pending_broadcast[user_id] = session
 
     async def expire():
         try:
             await asyncio.sleep(30)
-            if pending_broadcast.get(user_id) is session:
+            current_session = pending_broadcast.get(user_id)
+            if not current_session or current_session.get("panel_message_id") == panel_message_id:
                 pending_broadcast.pop(user_id, None)
                 try:
                     await bot.edit_message_text(
@@ -2097,29 +2354,6 @@ async def refresh_assets_handler(message: Message):
 async def export_assets_handler(message: Message):
     if not is_private_chat(message.chat) or not message.from_user or not is_owner(message.from_user.id):
         return
-
-    # Telegram retries webhook updates when a long-running export exceeds the
-    # webhook response window. Claim this exact command atomically before any
-    # messages/files are sent, so retries cannot restart the full export loop.
-    command_claim = f"exportassets_command:{message.chat.id}:{message.message_id}"
-    try:
-        claim = await asyncio.to_thread(
-            bot_settings_collection.update_one,
-            {"_id": command_claim},
-            {"$setOnInsert": {"created_at": time.time(), "user_id": message.from_user.id}},
-            upsert=True,
-        )
-        if claim.upserted_id is None:
-            log.info(
-                "Ignoring duplicate /exportassets update chat=%s message=%s",
-                message.chat.id, message.message_id,
-            )
-            return
-    except Exception:
-        log.exception("Could not claim /exportassets command idempotency key")
-        # Fail closed: a storage failure must never trigger a duplicate bulk export.
-        return
-
     status = await message.answer("Preparing original-quality anime assets. I’ll send one ZIP per anime.")
     records = await asyncio.to_thread(lambda: list(web_catalog_collection.find(
         {}, {"_id": 0, "anime_id": 1, "title": 1, "poster_url": 1, "banner_url": 1, "logo_url": 1, "gallery": 1}
@@ -2912,6 +3146,7 @@ async def share_handler(message: Message):
         "picker_message_id": None,
         "request_ids": {channel_request_id, group_request_id},
         "stage": "opening_picker",
+        "expires_at": datetime.now(timezone.utc) + timedelta(minutes=15),
     }
     try:
         picker = await bot.send_message(
@@ -3669,33 +3904,6 @@ async def main():
             # Keep the existing web_active_links_ttl TTL index. Recreating the same
             # expires_at key without expireAfterSeconds causes MongoDB IndexOptionsConflict.
             # The TTL index is already responsible for automatic expiry of invite records.
-            # Seed the independent web catalogue once on first deployment.
-            # Existing bot collections (anime/users/settings) are never touched.
-            if os.getenv("SEED_WEB_CATALOG", "true").strip().lower() in {"1", "true", "yes", "on"}:
-                catalog_count = await asyncio.to_thread(web_catalog_collection.count_documents, {})
-                pending_metadata = await asyncio.to_thread(
-                    web_catalog_collection.count_documents,
-                    {"is_hub": {"$ne": True}, "$or": [
-                        {"metadata_seeded": {"$ne": True}},
-                        {"poster_url": {"$in": ["", None]}},
-                        {"synopsis": {"$in": ["", None]}},
-                        {"synopsis": {"$regex": "available in the catalogue", "$options": "i"}},
-                        {"year": {"$in": ["", None, 0]}},
-                        {"episodes": {"$in": ["", None, "Full Series"]}},
-                        {"studio": {"$in": ["", None, "Lexi Archive"]}},
-                        {"genres": {"$in": [[], None]}},
-                        {"synopsis": {"$regex": "(\\.\\.\\.|…)\\s*$"}},
-                    ]},
-                )
-                if pending_metadata > 0:
-                    seed_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "seed_catalog.py")
-                    log.info("Web catalogue needs metadata; starting background AniList enrichment")
-                    threading.Thread(
-                        target=run_catalog_seed,
-                        args=(seed_path,),
-                        daemon=True,
-                        name="lexi-catalog-seed",
-                    ).start()
             runtime_state["database"] = "connected"
             log.info("MongoDB connection established; database=%s", DATABASE_NAME)
             break
