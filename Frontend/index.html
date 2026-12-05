@@ -2909,8 +2909,10 @@ img{background-color:#17181f}
   const bars=[...document.querySelectorAll('.lx-detailcta')];
   bars.forEach((bar,index)=>{
    if(index>0){bar.remove();return;}
-   bar.style.setProperty('display',detailActive?'flex':'none','important');
-   bar.setAttribute('aria-hidden',String(!detailActive));
+   const displayValue=detailActive?'flex':'none';
+   if(bar.style.getPropertyValue('display')!==displayValue||bar.style.getPropertyPriority('display')!=='important')bar.style.setProperty('display',displayValue,'important');
+   const hiddenValue=String(!detailActive);
+   if(bar.getAttribute('aria-hidden')!==hiddenValue)bar.setAttribute('aria-hidden',hiddenValue);
   });
   const nowHome=visible(home),nowDetail=visible(detail);
   if(nowHome&&!lastHome)enter(home);
