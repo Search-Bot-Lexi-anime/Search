@@ -762,6 +762,105 @@ def admin_catalog_visuals_update(anime_id):
     return jsonify({"ok": True, "anime_id": anime_id, "visual_count": len(visuals)})
 
 
+@health_app.get("/api/animes/<anime_id>/episodes")
+def web_get_anime_episodes(anime_id):
+    anime = web_catalog_collection.find_one({"anime_id": anime_id, "is_hub": {"$ne": True}})
+    if not anime:
+        return jsonify({"error": "Anime not found"}), 404
+
+    cached = anime.get("episode_seasons")
+    cached_at = anime.get("episode_guide_updated_at")
+    if isinstance(cached, list) and isinstance(cached_at, datetime):
+        if cached_at.tzinfo is None:
+            cached_at = cached_at.replace(tzinfo=timezone.utc)
+        if (datetime.now(timezone.utc) - cached_at).total_seconds() < 30 * 86400:
+            return jsonify({"ok": True, "anime_id": anime_id, "seasons": cached,
+                            "message": anime.get("episode_guide_message", "")})
+
+    api_key = (os.getenv("TMDB_API") or "").strip()
+    if not api_key:
+        return jsonify({"error": "Episode image provider is not configured"}), 503
+    tmdb_headers = {"Authorization": "Bearer " + api_key} if api_key.startswith("eyJ") else {}
+    tmdb_auth = {} if tmdb_headers else {"api_key": api_key}
+    tmdb_id = anime.get("tmdb_id") if anime.get("tmdb_media_type") == "tv" else None
+
+    try:
+        if not tmdb_id:
+            primary_title = str(anime.get("title") or "").strip()
+            search_titles = list(dict.fromkeys(
+                value for value in [primary_title, str(anime.get("anilist_query") or "").strip(),
+                                    *(str(x).strip() for x in (anime.get("alt_titles") or []))]
+                if value
+            ))
+            matches = []
+            for search_title in search_titles[:6]:
+                params = urlencode({**tmdb_auth, "query": search_title, "include_adult": "false"})
+                result = _visual_http_json("https://api.themoviedb.org/3/search/tv?" + params, tmdb_headers)
+                for item in result.get("results", [])[:10]:
+                    names = [item.get("name"), item.get("original_name")]
+                    score = max([fuzz.ratio(search_title.casefold(), str(name).casefold())
+                                 for name in names if name] or [0])
+                    if score >= 88 and 16 in (item.get("genre_ids") or []):
+                        matches.append((score, float(item.get("popularity") or 0), item))
+                if matches:
+                    break
+            if matches:
+                matches.sort(key=lambda row: (row[0], row[1]), reverse=True)
+                tmdb_id = matches[0][2].get("id")
+
+        seasons = []
+        message = ""
+        if tmdb_id:
+            details = _visual_http_json(
+                "https://api.themoviedb.org/3/tv/" + str(int(tmdb_id)) + "?" + urlencode(tmdb_auth),
+                tmdb_headers
+            )
+            for season_meta in details.get("seasons", [])[:30]:
+                season_no = int(season_meta.get("season_number") or 0)
+                if season_no < 1:
+                    continue
+                season_data = _visual_http_json(
+                    "https://api.themoviedb.org/3/tv/" + str(int(tmdb_id)) + "/season/" +
+                    str(season_no) + "?" + urlencode(tmdb_auth),
+                    tmdb_headers
+                )
+                episodes = []
+                for episode in (season_data.get("episodes") or [])[:500]:
+                    episode_no = int(episode.get("episode_number") or 0)
+                    if episode_no < 1:
+                        continue
+                    still_path = str(episode.get("still_path") or "").strip()
+                    episodes.append({
+                        "episode_no": episode_no,
+                        "title": str(episode.get("name") or ("Episode " + str(episode_no)))[:180],
+                        "still_url": ("https://image.tmdb.org/t/p/w1280/" + still_path.lstrip("/")) if still_path else "",
+                    })
+                if episodes:
+                    seasons.append({
+                        "season_no": season_no,
+                        "label": str(season_meta.get("name") or ("Season " + str(season_no)))[:80],
+                        "episodes": episodes,
+                    })
+            if not seasons:
+                message = "Episode stills are not available from the image provider for this title yet."
+        else:
+            message = "No verified animated TV match was found for episode metadata."
+
+        update = {
+            "episode_seasons": seasons,
+            "episode_guide_message": message,
+            "episode_guide_updated_at": datetime.now(timezone.utc),
+        }
+        if tmdb_id:
+            update["tmdb_id"] = int(tmdb_id)
+            update["tmdb_media_type"] = "tv"
+        web_catalog_collection.update_one({"anime_id": anime_id}, {"$set": update})
+        return jsonify({"ok": True, "anime_id": anime_id, "seasons": seasons, "message": message})
+    except Exception:
+        log.exception("Episode guide lookup failed for %s", anime_id)
+        return jsonify({"error": "Episode guide provider request failed"}), 502
+
+
 @health_app.get("/api/animes")
 def web_get_animes():
     query = (request.args.get("q") or "").strip()
