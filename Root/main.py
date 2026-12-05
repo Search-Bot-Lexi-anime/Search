@@ -15,7 +15,9 @@ import threading
 import time
 import urllib.error
 import urllib.request
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
+
+from vercel.queue import send as vercel_queue_send
 from html import escape, unescape
 from urllib.parse import parse_qsl, urlencode, urlparse, parse_qs, unquote
 
@@ -1229,7 +1231,7 @@ def web_create_channel_link():
         # Telegram requires an integer Unix timestamp; ceil prevents an early expiry.
         telegram_expires_at = math.ceil(created_at + 60)
         revoke_at = created_at + 65
-        invite_payload = {"chat_id": chat_id, "name": f"Lexi_{anime_id[:15]}_S{season_no}"[:32], "expire_date": telegram_expires_at}
+        invite_payload = {"chat_id": chat_id, "expire_date": telegram_expires_at}
         # Use a single-use invite for both public and private channels so
         # Start Watching opens the channel directly instead of leaving users
         # waiting in a join-request approval flow.
@@ -1244,12 +1246,34 @@ def web_create_channel_link():
             "anime_id": anime_id,
             "season_no": season_no,
             "created_at": created_at_dt,
-            "expires_at": datetime.fromtimestamp(revoke_at, timezone.utc),
+            "revoke_at": datetime.fromtimestamp(revoke_at, timezone.utc),
+            # Keep the record longer than Vercel Queues' maximum retry window.
+            # The existing expires_at TTL index must not delete it before retries finish.
+            "expires_at": datetime.fromtimestamp(created_at + 8 * 24 * 60 * 60, timezone.utc),
         })
-        # Telegram enforces the expiry; revoke it explicitly at the same deadline too.
-        timer = threading.Timer(max(0, revoke_at - time.time()), revoke_web_invite, args=(chat_id, invite_link))
-        timer.daemon = True
-        timer.start()
+        if os.getenv("VERCEL"):
+            try:
+                queue_delay = max(0, math.ceil(revoke_at - time.time()))
+                queue_message_id = asyncio.run(vercel_queue_send(
+                    "lexi-invite-revoke",
+                    {"invite_link": invite_link},
+                    idempotency_key=hashlib.sha256(invite_link.encode("utf-8")).hexdigest(),
+                    retention=timedelta(days=7),
+                    delay=timedelta(seconds=queue_delay),
+                ))
+                log.info(
+                    "Durable invite revoke queued: chat_id=%s message_id=%s delay_seconds=%s",
+                    chat_id, queue_message_id, queue_delay
+                )
+            except Exception:
+                log.exception("Could not enqueue durable invite revoke; attempting immediate revoke")
+                revoke_web_invite(chat_id, invite_link)
+                raise
+        else:
+            # Preserve the existing non-Vercel process behavior.
+            timer = threading.Timer(max(0, revoke_at - time.time()), revoke_web_invite, args=(chat_id, invite_link))
+            timer.daemon = True
+            timer.start()
         log.info(
             "Mini App invite generated: anime_id=%s season_no=%s elapsed_ms=%s",
             anime_id, season_no, int((time.time() - created_at) * 1000)
@@ -3571,7 +3595,10 @@ async def revoke_expired_web_invites_loop():
         try:
             now = datetime.now(timezone.utc)
             records = await asyncio.to_thread(lambda: list(web_active_links_collection.find(
-                {"expires_at": {"$lte": now}}, {"_id": 0, "chat_id": 1, "invite_link": 1}
+                {"$or": [
+                    {"revoke_at": {"$lte": now}},
+                    {"revoke_at": {"$exists": False}, "expires_at": {"$lte": now}},
+                ]}, {"_id": 0, "chat_id": 1, "invite_link": 1}
             ).limit(100)))
             for record in records:
                 try:
@@ -3643,9 +3670,8 @@ async def main():
             await asyncio.to_thread(anime_collection.create_index, [("id", 1)], name="anime_id_idx")
             await asyncio.to_thread(anime_collection.create_index, [("key", 1)], name="anime_key_idx")
             await asyncio.to_thread(web_catalog_collection.create_index, [("anime_id", 1)], unique=True, name="web_anime_id_unique")
-            # Keep the existing web_active_links_ttl TTL index. Recreating the same
-            # expires_at key without expireAfterSeconds causes MongoDB IndexOptionsConflict.
-            # The TTL index is already responsible for automatic expiry of invite records.
+            # Keep the existing web_active_links expiry index unchanged. Invite records
+            # retain expires_at beyond the queue retry window; revoke_at drives revocation.
             # Seed the independent web catalogue once on first deployment.
             # Existing bot collections (anime/users/settings) are never touched.
             if os.getenv("SEED_WEB_CATALOG", "true").strip().lower() in {"1", "true", "yes", "on"}:
