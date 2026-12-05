@@ -485,6 +485,34 @@ def revoke_web_invite(chat_id: int, invite_link: str):
     except Exception:
         log.exception("Could not revoke Lexi Anime invite link; it will be retried")
 
+@health_app.put("/api/admin/catalog/<anime_id>/visuals")
+def admin_catalog_visuals_update(anime_id):
+    if not verify_catalog_admin():
+        return jsonify({"error": "Owner authentication required"}), 403
+    payload = request.get_json(silent=True) or {}
+    raw_gallery = payload.get("gallery", [])
+    if not isinstance(raw_gallery, list):
+        return jsonify({"error": "gallery must be a list"}), 400
+    visuals = []
+    seen = set()
+    for item in raw_gallery[:40]:
+        if isinstance(item, str): item = {"url": item, "label": "Anime Visual"}
+        if not isinstance(item, dict): continue
+        url = str(item.get("url") or item.get("image_url") or "").strip()
+        if not url.startswith(("https://", "http://")) or url in seen: continue
+        seen.add(url)
+        visuals.append({"url": url, "label": str(item.get("label") or "Anime Visual")[:120], "source": str(item.get("source") or "catalog-visual")[:80]})
+    if len(visuals) < 10:
+        return jsonify({"error": "At least 10 unique image URLs are required", "visual_count": len(visuals)}), 422
+    result = web_catalog_collection.update_one(
+        {"anime_id": anime_id, "is_hub": {"$ne": True}},
+        {"$set": {"gallery": visuals, "visuals_updated_at": datetime.now(timezone.utc)}}
+    )
+    if not result.matched_count:
+        return jsonify({"error": "Anime not found"}), 404
+    return jsonify({"ok": True, "anime_id": anime_id, "visual_count": len(visuals)})
+
+
 @health_app.get("/api/animes")
 def web_get_animes():
     query = (request.args.get("q") or "").strip()
