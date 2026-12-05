@@ -2327,7 +2327,15 @@ body>.lx-detailcta .lx-save svg{display:block!important;width:23px!important;hei
   const link=$('telegramDeepLink');
   if(link){link.removeAttribute('aria-disabled');link.href='#';link.textContent='Open Telegram Channel';link.onclick=null;}
   if(detail)detail.textContent='Creating your secure Telegram link…';
-  timeout=window.setTimeout(()=>{timedOut=true;requestController.abort();},18000);
+  // The final recovery handler owns retries too; the earlier handler that used
+  // to attach this click callback is replaced before the page becomes interactive.
+  const retry=$('retryLinkBtn');
+  if(retry)retry.onclick=event=>{
+   event.preventDefault();
+   event.stopPropagation();
+   window.openDirectChannel(animeId,displayTitle);
+  };
+  timeout=window.setTimeout(()=>{timedOut=true;requestController.abort();},35000);
   try{
    const response=await fetch('/api/get-channel-link',{
     method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},
