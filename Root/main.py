@@ -2909,8 +2909,8 @@ async def share_handler(message: Message):
                 chat_id=message.chat.id,
                 message_id=panel.message_id,
                 text="<b>Export All Saved Anime Search Results</b> <i>In any selected chats:</i>\n\n"
-                     "<i>Destination picker could not be opened.</i>\\n"
-                     f"<code>{escape(str(exc)[:700])}</code>\\n"
+                     "<i>Destination picker could not be opened.</i>\n"
+                     f"<code>{escape(str(exc)[:700])}</code>\n"
                      "<i>Requires aiogram 3.3.0+ for Telegram Bot API 7.0 request_chat support. Restart the polling worker after dependency update, then retry /share.</i>",
             )
         except Exception:
