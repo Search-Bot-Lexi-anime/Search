@@ -657,30 +657,46 @@ header.glass-nav{display:none!important}
  };
  window.handleRouteChange=function(){if(window.location.hash.startsWith('#/anime/')){originalRoute()}else{showHome()}};
  const oldLoad=window.loadFromRenderBackend;
+ async function applyLexiCatalogue(rows,hubs){
+  ANIME_CATALOG=rows.map(a=>({...a,anime_id:a.anime_id||slugify(a.title),categories:Array.isArray(a.categories)?a.categories:[],genres:Array.isArray(a.genres)?a.genres:[],alt_titles:Array.isArray(a.alt_titles)?a.alt_titles:[]}));
+  if(Array.isArray(hubs)&&hubs.length)HUB_LIST=hubs;
+  renderHubsStrip();renderHero(0);renderHomeCarousels();restartHeroTimer();
+  if(typeof window.handleRouteChange==='function')window.handleRouteChange();
+  bindPosterLoading(document);
+ }
  async function loadLexiCatalog(){
-  const container=$('carouselsContainer');
-  if(container)container.classList.remove('hidden');
+  const container=$('carouselsContainer');if(container)container.classList.remove('hidden');
+  let cached=null;
+  try{
+   cached=JSON.parse(localStorage.getItem('lexi_catalogue_snapshot_v2')||'null');
+   if(cached&&Array.isArray(cached.animes)&&cached.animes.length){
+    applyLexiCatalogue(cached.animes,cached.hubs);
+    if(cached.selections)window.lexiCatalogSelections=cached.selections;
+    renderHomeCarousels();
+   }
+  }catch(cacheError){console.warn('Catalogue snapshot unavailable:',cacheError);}
   try{
    const response=await fetch('/api/animes?limit=500',{headers:{'Accept':'application/json'},cache:'no-store'});
    if(!response.ok)throw new Error('Catalogue API '+response.status);
    const payload=await response.json();
    const rows=Array.isArray(payload)?payload:(Array.isArray(payload.animes)?payload.animes:[]);
    const animeRows=rows.filter(x=>x&&!x.is_hub&&(x.anime_id||x.title));
-   if(animeRows.length){ANIME_CATALOG=animeRows.map(a=>({...a,anime_id:a.anime_id||slugify(a.title),categories:Array.isArray(a.categories)?a.categories:[],genres:Array.isArray(a.genres)?a.genres:[],alt_titles:Array.isArray(a.alt_titles)?a.alt_titles:[]}));}
-   try{const selectionResponse=await fetch('/api/catalog-selections',{headers:{'Accept':'application/json'},cache:'no-store'});if(selectionResponse.ok){const selections=await selectionResponse.json();if(!selections.has_saved){try{const legacyHero=JSON.parse(localStorage.getItem('lexi_featured_anime_ids_v1')||'null');if(Array.isArray(legacyHero))selections.hero_ids=legacyHero.map(String).slice(0,10);}catch(_){}}window.lexiCatalogSelections=selections;}}catch(selectionError){console.warn('Home section selections could not be loaded:',selectionError);}
+   const hubs=rows.filter(x=>x&&x.is_hub);
    if(!animeRows.length)throw new Error('MongoDB returned no anime catalogue records');
-   renderHubsStrip();
-   renderHero(0);
-   renderHomeCarousels();
-   restartHeroTimer();
-   if(typeof window.handleRouteChange==='function')window.handleRouteChange();
-   bindPosterLoading(document);
+   applyLexiCatalogue(animeRows,hubs);
+   try{
+    const selectionResponse=await fetch('/api/catalog-selections',{headers:{'Accept':'application/json'},cache:'no-store'});
+    if(selectionResponse.ok){
+     const selections=await selectionResponse.json();
+     if(!selections.has_saved){try{const legacyHero=JSON.parse(localStorage.getItem('lexi_featured_anime_ids_v1')||'null');if(Array.isArray(legacyHero))selections.hero_ids=legacyHero.map(String).slice(0,10);}catch(_){}}
+     window.lexiCatalogSelections=selections;renderHomeCarousels();
+    }
+   }catch(selectionError){console.warn('Home section selections could not be loaded:',selectionError);}
+   try{localStorage.setItem('lexi_catalogue_snapshot_v2',JSON.stringify({savedAt:Date.now(),animes:animeRows,hubs,selections:window.lexiCatalogSelections||null}));}catch(cacheWriteError){console.warn('Could not save catalogue snapshot:',cacheWriteError);}
    console.info('Lexi catalogue ready:',ANIME_CATALOG.length,'anime records');
   }catch(error){
-   console.error('Lexi catalogue API failed; MongoDB catalogue could not be loaded:',error);
-   const target=$('carouselsContainer');
-   if(target){target.innerHTML='<section class="lx-row"><h2 class="lx-rowhead">Anime Catalogue</h2><p style="color:#aaa;padding:18px 12px">Catalogue is temporarily unavailable. Please try again.</p></section>';target.classList.remove('hidden');}
-   throw error;
+   console.error('Lexi catalogue refresh failed; keeping the last rendered catalogue:',error);
+   if(!ANIME_CATALOG.length)throw error;
   }
  }
  document.addEventListener('DOMContentLoaded',()=>{const manage=$('ownerManageLink');if(manage&&!manage.classList.contains('hidden')&&$('lxManage'))$('lxManage').style.display='block';});
@@ -701,51 +717,19 @@ header.glass-nav{display:none!important}
   return false;
  }
  function bindPosterLoading(root=document){
-  const Observer=window.IntersectionObserver;
-  if(typeof Observer!=='function') {
-   // Rendering must never depend on IntersectionObserver support in Telegram WebViews.
-   // Cards already have a safe fallback image; enrich a bounded first batch only.
-   Array.from(root.querySelectorAll('img[data-lx-poster]')).slice(0,24).forEach(img=>loadPoster(img));
-   return;
-  }
-  if(!window.__lxPosterObserver) window.__lxPosterObserver=new Observer(entries=>{
-   entries.forEach(entry=>{if(entry.isIntersecting){window.__lxPosterObserver.unobserve(entry.target);loadPoster(entry.target);}});
-  },{rootMargin:'300px'});
-  root.querySelectorAll('img[data-lx-poster]').forEach(img=>{if(!posterWatch.has(img)){posterWatch.add(img);window.__lxPosterObserver.observe(img);}});
- }
- async function loadPoster(img){
-  const id=img.dataset.lxPoster;
-  const anime=ANIME_CATALOG.find(a=>String(a.anime_id)===String(id));
-  if(!anime||img.dataset.lxPosterLoadStarted==='1')return;
-  img.dataset.lxPosterLoadStarted='1';
-  const installFallback=target=>{
-   target.onerror=()=>{
-    if(!useOriginalImageAfterProxyFailure(target)){
-     target.onerror=null;
-     target.classList.add('lx-artwork-failed');
-     target.alt='';
+  // Poster URLs are already set by the MongoDB card renderer. Never re-enrich
+  // or reassign their src during scroll; that restarts image decoding.
+  root.querySelectorAll('img[data-lx-poster]').forEach(img=>{
+   if(img.dataset.lxStableImageBound==='1')return;
+   img.dataset.lxStableImageBound='1';img.decoding='async';
+   img.onerror=()=>{
+    if(!useOriginalImageAfterProxyFailure(img)){
+     img.onerror=null;img.classList.add('lx-artwork-failed');img.alt='';
     }
    };
-  };
-  installFallback(img);
-  const current=img.getAttribute('src')||'';
-  const currentIsReal=current&&current!==fallbackPoster&&!current.startsWith('data:image/svg+xml');
-  if(currentIsReal){
-   // A valid poster is already rendered by the card template. Never reassign its
-   // src after intersection: doing so restarts decoding and causes black flashes.
-   return;
-  }
-  if(typeof enrichAnimeFromAniList==='function'){
-   try{await enrichAnimeFromAniList(anime);}catch(e){console.warn('Poster lookup failed:',anime.title,e);}
-  }
-  const next=imageUrl(anime);
-  if(!next||next===fallbackPoster)return;
-  const targets=document.querySelectorAll('img[data-lx-poster="'+CSS.escape(String(id))+'"]');
-  targets.forEach(target=>{
-   installFallback(target);
-   if((target.getAttribute('src')||'')!==next)target.src=next;
   });
  }
+ function loadPoster(img){bindPosterLoading(img.parentElement||document);}
  card=function(a){
   const id=esc(a.anime_id),rating=Number(a.rating),ratingText=Number.isFinite(rating)&&rating>0?rating.toFixed(1):'—';
   return '<article class="lx-card" role="link" tabindex="0" aria-label="Open '+esc(a.title)+'" data-anime="'+id+'" onclick="window.navigateToAnime(\''+id+'\')"><span class="lx-card-rating">★ '+ratingText+'</span><img data-lx-poster="'+id+'" loading="lazy" src="'+esc(imageUrl(a))+'" alt="'+esc(a.title)+'"><div class="lx-cardname">'+esc(a.title)+'</div><div class="lx-cardmeta">'+esc(a.year||'Anime')+' · Hindi Dub</div></article>';
@@ -857,16 +841,9 @@ header.glass-nav{display:none!important}
  const bootLexiCatalog=async()=>{
   const manage=$('ownerManageLink');
   if(manage&&!manage.classList.contains('hidden')&&$('lxManage'))$('lxManage').style.display='block';
-  const container=$('carouselsContainer');
-  if(container){
-   container.classList.remove('hidden');
-   container.innerHTML='<section class="lx-row"><h2 class="lx-rowhead">Anime Catalogue</h2><p style="color:#aaa;padding:18px 12px">Loading latest catalogue…</p></section>';
-  }
-  try{
-   await loadLexiCatalog();
-  }catch(error){
-   console.error('Unified catalogue bootstrap failed:',error);
-  }
+  const container=$('carouselsContainer');if(container)container.classList.remove('hidden');
+  try{await loadLexiCatalog();}
+  catch(error){console.error('Unified catalogue bootstrap failed:',error);}
  };
  if(document.readyState==='loading'){
   document.addEventListener('DOMContentLoaded',bootLexiCatalog,{once:true});
@@ -2834,4 +2811,15 @@ body>.lx-detailcta .lx-save svg{display:block!important;width:23px!important;hei
     flex-basis:160px!important;width:160px!important;min-width:160px!important;max-width:160px!important;
   }
 }
+</style>
+
+<style id="lexi-stable-images-cache-and-ongoing-layout-fix">
+#carouselsContainer .lx-track>.lx-card,
+#carouselsContainer .lx-track>.lx-ongoing{contain:layout!important;transform:none!important;backface-visibility:visible!important}
+#carouselsContainer .lx-track>.lx-card img,
+#carouselsContainer .lx-track>.lx-ongoing img{backface-visibility:visible!important;-webkit-backface-visibility:visible!important;transform:none!important}
+#carouselsContainer .lx-track>.lx-ongoing{display:flex!important;flex-flow:row nowrap!important;align-items:center!important;gap:12px!important;flex:0 0 270px!important;width:270px!important;min-width:270px!important;max-width:320px!important}
+#carouselsContainer .lx-track>.lx-ongoing>img[data-lx-poster]{display:block!important;flex:0 0 72px!important;width:72px!important;height:112px!important;min-width:72px!important;max-width:72px!important;min-height:112px!important;max-height:112px!important;aspect-ratio:9/14!important;object-fit:cover!important;object-position:center!important;border-radius:5px!important}
+#carouselsContainer .lx-track>.lx-ongoing>.lx-ongoing-info{flex:1 1 0!important;min-width:0!important;width:auto!important}
+#carouselsContainer .lx-track>.lx-ongoing .lx-watchmini{max-width:100%!important}
 </style>
