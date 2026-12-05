@@ -1376,6 +1376,8 @@ body.lx-drawer-open{overflow:hidden!important;overscroll-behavior:none!important
   const hero=view.querySelector('.relative.w-full.min-h-\\[420px\\]');
   const back=hero?.querySelector('button');
   if(back){back.style.display='inline-flex';back.classList.add('lx-close');back.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>';back.style.display='grid';back.style.placeItems='center';back.style.alignContent='center';back.style.justifyContent='center';back.style.width='42px';back.style.height='42px';back.style.padding='0';back.style.margin='0';back.style.lineHeight='0';back.setAttribute('aria-label','Back');back.title='Back';back.onclick=()=>window.goBackToBrowse();}
+  // renderDetail can run again after asynchronous AniList enrichment; keep exactly one page-owned CTA.
+  document.querySelectorAll('.lx-detailcta').forEach(node=>node.remove());
   const cta=document.createElement('div');cta.className='lx-detailcta';
   cta.innerHTML='<button type="button" id="lxStartWatching" data-anime="'+esc(anime.anime_id)+'" aria-label="Start Watching"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg><span>Start Watching</span></button><button type="button" class="lx-save" id="lxSaveAnime" aria-label="Save anime"><svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h12v18l-6-4-6 4z"/></svg></button>';
   document.body.appendChild(cta);
