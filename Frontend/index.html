@@ -645,9 +645,20 @@ header.glass-nav{display:none!important}
  document.addEventListener('DOMContentLoaded',()=>{setTimeout(()=>{const manage=$('ownerManageLink');if(manage&&!manage.classList.contains('hidden'))$('lxManage').style.display='block';renderHomeCarousels();},250)});
 
  // Unified catalogue renderer: keep every view on the same in-memory catalogue.
- const fallbackPoster='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 640"><rect width="360" height="640" fill="#17181f"/><text x="180" y="300" fill="#F47521" font-family="Arial" font-size="30" font-weight="bold" text-anchor="middle">LEXI ANIME</text></svg>');
+ const fallbackPoster='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 640"><rect width="360" height="640" fill="#17181f"/><text x="180" y="300" fill="#9CA3AF" font-family="Arial" font-size="22" font-weight="bold" text-anchor="middle">ARTWORK UNAVAILABLE</text></svg>');
  const imageUrl=a=>{if(!a)return fallbackPoster;const url=String(a.poster_url||'');return url&&!/\/manga\//i.test(url)&&!/\/banner\//i.test(url)?url:fallbackPoster;};
  const posterWatch=new WeakSet();
+ function useOriginalImageAfterProxyFailure(img){
+  if(img.dataset.lxOriginalFallback==='1')return false;
+  try{
+   const failed=new URL(img.src,window.location.href);
+   if(failed.hostname==='wsrv.nl'){
+    const original=failed.searchParams.get('url');
+    if(original){img.dataset.lxOriginalFallback='1';img.src=original;return true;}
+   }
+  }catch(error){}
+  return false;
+ }
  function bindPosterLoading(root=document){
   const Observer=window.IntersectionObserver;
   if(typeof Observer!=='function') {
@@ -669,9 +680,9 @@ header.glass-nav{display:none!important}
    try{await enrichAnimeFromAniList(anime);}catch(e){console.warn('Poster lookup failed:',anime.title,e);}
   }
   img.src=imageUrl(anime);
-  img.onerror=()=>{img.onerror=null;img.src=fallbackPoster;};
+  img.onerror=()=>{if(!useOriginalImageAfterProxyFailure(img)){img.onerror=null;img.src=fallbackPoster;}};
   document.querySelectorAll('img[data-lx-poster="'+CSS.escape(String(id))+'"]').forEach(other=>{
-   if(other!==img){other.src=imageUrl(anime);other.onerror=()=>{other.onerror=null;other.src=fallbackPoster;};}
+   if(other!==img){other.src=imageUrl(anime);other.onerror=()=>{if(!useOriginalImageAfterProxyFailure(other)){other.onerror=null;other.src=fallbackPoster;}};}
   });
  }
  card=function(a){
