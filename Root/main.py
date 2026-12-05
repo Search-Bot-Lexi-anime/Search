@@ -1,5 +1,7 @@
 import asyncio
 import hashlib
+import io
+import zipfile
 import hmac
 import json
 import logging
@@ -14,14 +16,14 @@ import urllib.error
 import urllib.request
 from datetime import datetime, timezone
 from html import escape, unescape
-from urllib.parse import parse_qsl, urlencode
+from urllib.parse import parse_qsl, urlencode, urlparse, parse_qs, unquote
 
 from aiogram import Bot, Dispatcher, F
 from aiogram.client.default import DefaultBotProperties
 from aiogram.enums import ParseMode
 from aiogram.exceptions import TelegramForbiddenError, TelegramRetryAfter
 from aiogram.filters import Command, CommandStart
-from aiogram.types import BotCommand, BotCommandScopeChat, BotCommandScopeDefault, CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, Message, ReplyParameters, MenuButtonWebApp, WebAppInfo, Update
+from aiogram.types import BufferedInputFile, BotCommand, BotCommandScopeChat, BotCommandScopeDefault, CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, Message, ReplyParameters, MenuButtonWebApp, WebAppInfo, Update
 from flask import Flask, jsonify, request, send_from_directory
 from pymongo import MongoClient
 from rapidfuzz import fuzz
@@ -772,8 +774,12 @@ def web_create_channel_link():
             {"anime_id": anime_id, "seasons.season_no": season_no},
             {"$set": {"seasons.$.chat_type": chat_type}},
         )
-        expires_at = int(time.time()) + 60
-        invite_payload = {"chat_id": chat_id, "name": f"Lexi_{anime_id[:15]}_S{season_no}"[:32], "expire_date": expires_at}
+        # Telegram enforces the 60-second validity; our worker explicitly revokes
+        # the invite at +65 seconds (and the expiry sweeper covers restarts).
+        created_at = int(time.time())
+        telegram_expires_at = created_at + 60
+        revoke_at = created_at + 65
+        invite_payload = {"chat_id": chat_id, "name": f"Lexi_{anime_id[:15]}_S{season_no}"[:32], "expire_date": telegram_expires_at}
         # Use a single-use invite for both public and private channels so
         # Start Watching opens the channel directly instead of leaving users
         # waiting in a join-request approval flow.
@@ -788,14 +794,14 @@ def web_create_channel_link():
             "anime_id": anime_id,
             "season_no": season_no,
             "created_at": datetime.now(timezone.utc),
-            "expires_at": datetime.fromtimestamp(expires_at, timezone.utc),
+            "expires_at": datetime.fromtimestamp(revoke_at, timezone.utc),
         })
         # Telegram enforces the expiry; revoke it explicitly at the same deadline too.
-        timer = threading.Timer(max(0, expires_at - time.time()), revoke_web_invite, args=(chat_id, invite_link))
+        timer = threading.Timer(max(0, revoke_at - time.time()), revoke_web_invite, args=(chat_id, invite_link))
         timer.daemon = True
         timer.start()
         log.info("Mini App invite generated: anime_id=%s season_no=%s", anime_id, season_no)
-        return jsonify({"invite_link": invite_link, "expires_in": 60})
+        return jsonify({"invite_link": invite_link, "expires_in": 60, "revoke_after": 65})
     except Exception as exc:
         log.exception("Could not create Lexi Anime invite link for %s", anime_id)
         # Return a concise actionable reason to the Mini App without exposing secrets.
@@ -1557,6 +1563,115 @@ async def start_handler(message: Message):
             await bot.delete_message(chat_id=message.chat.id, message_id=message.message_id)
         except Exception:
             log.debug("Could not delete /start request")
+
+def _original_asset_url(asset_url: str) -> str:
+    """Unwrap wsrv.nl proxies so exports download the original provider image."""
+    value = str(asset_url or "").strip()
+    if not value:
+        return ""
+    parsed = urlparse(value)
+    if parsed.netloc.lower().endswith("wsrv.nl"):
+        wrapped = parse_qs(parsed.query).get("url", [""])[0]
+        if wrapped:
+            value = unquote(wrapped)
+    return value
+
+
+def _download_asset_as_jpeg(asset_url: str) -> bytes:
+    """Download an image at source quality and encode a real JPEG file."""
+    from PIL import Image
+    source_url = _original_asset_url(asset_url)
+    if not source_url.startswith(("https://", "http://")):
+        raise ValueError("Unsupported image URL")
+    req = urllib.request.Request(source_url, headers={"User-Agent": "LexiAnimeAssetExporter/1.0"})
+    with urllib.request.urlopen(req, timeout=30) as response:
+        raw = response.read(30 * 1024 * 1024 + 1)
+    if len(raw) > 30 * 1024 * 1024:
+        raise ValueError("Image exceeds 30 MB export limit")
+    with Image.open(io.BytesIO(raw)) as image:
+        if image.mode not in ("RGB", "L"):
+            if "A" in image.getbands():
+                background = Image.new("RGB", image.size, "white")
+                background.paste(image.convert("RGBA"), mask=image.convert("RGBA").getchannel("A"))
+                image = background
+            else:
+                image = image.convert("RGB")
+        elif image.mode == "L":
+            image = image.convert("RGB")
+        output = io.BytesIO()
+        image.save(output, format="JPEG", quality=100, subsampling=0, optimize=False)
+        return output.getvalue()
+
+
+@dp.message(Command("exportassets"))
+async def export_assets_handler(message: Message):
+    if not is_private_chat(message.chat) or not message.from_user or not is_owner(message.from_user.id):
+        return
+    status = await message.answer("Preparing original-quality anime assets. I’ll send one ZIP per anime.")
+    records = await asyncio.to_thread(lambda: list(web_catalog_collection.find(
+        {}, {"_id": 0, "anime_id": 1, "title": 1, "poster_url": 1, "banner_url": 1, "gallery": 1}
+    ).sort("title", 1)))
+    if not records:
+        await status.edit_text("No anime assets were found in the catalogue.")
+        return
+    sent = 0
+    failed = []
+    for index, anime in enumerate(records, start=1):
+        title = str(anime.get("title") or anime.get("anime_id") or f"Anime {index}")
+        safe_name = re.sub(r"[^A-Za-z0-9._ -]+", "", title).strip(" .")[:70] or f"Anime_{index:03d}"
+        archive = io.BytesIO()
+        manifest = []
+        used_urls = set()
+        with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_STORED) as bundle:
+            assets = [
+                ("Poster.jpg", anime.get("poster_url")),
+                ("Banner.jpg", anime.get("banner_url")),
+            ]
+            visuals = []
+            for item in anime.get("gallery") or []:
+                if isinstance(item, dict):
+                    visuals.append((str(item.get("label") or "Visual"), item.get("url")))
+                elif isinstance(item, str):
+                    visuals.append(("Visual", item))
+            visual_index = 0
+            for label, asset_url in assets + [(label, url) for label, url in visuals]:
+                if not asset_url:
+                    continue
+                source = _original_asset_url(str(asset_url))
+                if source in used_urls:
+                    continue
+                used_urls.add(source)
+                try:
+                    jpg = await asyncio.to_thread(_download_asset_as_jpeg, str(asset_url))
+                    if label == "Poster":
+                        path = "Poster.jpg"
+                    elif label == "Banner":
+                        path = "Banner.jpg"
+                    else:
+                        visual_index += 1
+                        path = f"Visuals/Visual_{visual_index:02d}.jpg"
+                    bundle.writestr(path, jpg)
+                    manifest.append(f"{path}\t{label}\t{source}")
+                except Exception as exc:
+                    manifest.append(f"SKIPPED\t{label}\t{source}\t{str(exc)[:160]}")
+            bundle.writestr("ASSET_MANIFEST.txt", "\n".join(manifest) or "No downloadable image assets found.")
+        archive.seek(0)
+        try:
+            await bot.send_document(
+                chat_id=message.chat.id,
+                document=BufferedInputFile(archive.getvalue(), filename=f"{safe_name}.zip"),
+                caption=f"{title} — original-quality JPG assets ({index}/{len(records)})",
+            )
+            sent += 1
+            await asyncio.sleep(0.6)
+        except Exception:
+            failed.append(title)
+            log.exception("Could not send asset export for %s", title)
+    summary = f"Asset export finished. Sent {sent}/{len(records)} anime ZIP files."
+    if failed:
+        summary += "\nFailed: " + ", ".join(failed[:20])
+    await status.edit_text(summary)
+
 
 @dp.message(Command("settings"))
 @dp.message(Command("commands"))
