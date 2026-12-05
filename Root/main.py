@@ -1679,7 +1679,7 @@ async def export_assets_handler(message: Message):
         return
     status = await message.answer("Preparing original-quality anime assets. I’ll send one ZIP per anime.")
     records = await asyncio.to_thread(lambda: list(web_catalog_collection.find(
-        {}, {"_id": 0, "anime_id": 1, "title": 1, "poster_url": 1, "banner_url": 1, "gallery": 1}
+        {}, {"_id": 0, "anime_id": 1, "title": 1, "poster_url": 1, "banner_url": 1, "logo_url": 1, "gallery": 1}
     ).sort("title", 1)))
     if not records:
         await status.edit_text("No anime assets were found in the catalogue.")
@@ -1696,6 +1696,7 @@ async def export_assets_handler(message: Message):
             assets = [
                 ("Poster", anime.get("poster_url")),
                 ("Banner", anime.get("banner_url")),
+                ("Logo", anime.get("logo_url")),
             ]
             visuals = []
             for item in anime.get("gallery") or []:
