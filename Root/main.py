@@ -468,6 +468,8 @@ def configure_telegram_webhook():
         {"command": "show", "description": "Show anime records"},
         {"command": "broadcast", "description": "Broadcast a message"},
         {"command": "pbroadcast", "description": "Broadcast and pin a message"},
+        {"command": "exportassets", "description": "Export anime images as JPG archives"},
+        {"command": "refreshassets", "description": "Refresh verified anime artwork"},
     ]
     for owner_id in OWNER_IDS:
         telegram_api_call("setMyCommands", {
@@ -635,25 +637,26 @@ def _refresh_anime_visual_assets(anime: dict) -> dict:
         except Exception:
             log.info("Kitsu fallback unavailable for %s", title, exc_info=True)
 
-        try:
-            jikan_search = _visual_http_json("https://api.jikan.moe/v4/anime?" + urlencode({"q": title, "limit": 5}))
-            jikan_items = jikan_search.get("data") or []
-            if jikan_items:
-                def jikan_score(item):
-                    names = [item.get("title"), item.get("title_english"), item.get("title_japanese"), *(item.get("titles") or [])]
-                    return max([fuzz.ratio(alias, str(name.get("title") if isinstance(name, dict) else name).casefold()) for alias in aliases for name in names if name] or [0])
-                best = max(jikan_items, key=jikan_score)
-                mal_id = best.get("mal_id") if jikan_score(best) >= 88 else None
-                if mal_id:
-                    pictures = _visual_http_json(f"https://api.jikan.moe/v4/anime/{int(mal_id)}/pictures").get("data") or []
-                    for picture in pictures:
-                        image = picture.get("webp") or picture.get("jpg") or {}
-                        jikan_image = image.get("large_image_url") or image.get("image_url")
-                        add(jikan_image, "Anime Key Visual", "jikan")
-                        if not poster_url and jikan_image:
-                            poster_url = jikan_image
-        except Exception:
-            log.info("Jikan fallback unavailable for %s", title, exc_info=True)
+        if len(visuals) < 10:
+            try:
+                jikan_search = _visual_http_json("https://api.jikan.moe/v4/anime?" + urlencode({"q": title, "limit": 5}))
+                jikan_items = jikan_search.get("data") or []
+                if jikan_items:
+                    def jikan_score(item):
+                        names = [item.get("title"), item.get("title_english"), item.get("title_japanese"), *(item.get("titles") or [])]
+                        return max([fuzz.ratio(alias, str(name.get("title") if isinstance(name, dict) else name).casefold()) for alias in aliases for name in names if name] or [0])
+                    best = max(jikan_items, key=jikan_score)
+                    mal_id = best.get("mal_id") if jikan_score(best) >= 88 else None
+                    if mal_id:
+                        pictures = _visual_http_json(f"https://api.jikan.moe/v4/anime/{int(mal_id)}/pictures").get("data") or []
+                        for picture in pictures:
+                            image = picture.get("webp") or picture.get("jpg") or {}
+                            jikan_image = image.get("large_image_url") or image.get("image_url")
+                            add(jikan_image, "Anime Key Visual", "jikan")
+                            if not poster_url and jikan_image:
+                                poster_url = jikan_image
+            except Exception:
+                log.info("Jikan fallback unavailable for %s", title, exc_info=True)
 
 
     # Save every verified asset even when a title has fewer than 10 source images.
