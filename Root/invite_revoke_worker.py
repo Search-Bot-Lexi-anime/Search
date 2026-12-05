@@ -53,6 +53,8 @@ def _telegram_revoke(chat_id: int, invite_link: str) -> None:
             if exc.code == 429 and retry_after:
                 raise RetryAfter(int(retry_after)) from exc
             description = error_payload.get("description") or f"Telegram revoke failed (HTTP {exc.code})"
+        except RetryAfter:
+            raise
         except Exception:
             description = f"Telegram revoke failed (HTTP {exc.code})"
         raise RuntimeError(description) from exc
