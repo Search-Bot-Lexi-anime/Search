@@ -2863,3 +2863,22 @@ img{background-color:#17181f}
   }
 })();
 </script>
+
+<style id="lexi-scroll-poster-repaint-fix-20261205">
+/* Avoid WebView compositor backface/paint-layer eviction while vertical scrolling catalogue posters. */
+#carouselsContainer .lx-track>.lx-card img,
+#carouselsContainer .lx-track>.lx-ongoing img,
+#lxCategoriesPage .lx-track>.lx-card img,
+#lxCategoryCatalogPage .lx-track>.lx-card img{
+ content-visibility:visible!important;
+ backface-visibility:visible!important;
+ -webkit-backface-visibility:visible!important;
+ transform:none!important;
+ opacity:1!important;
+}
+#carouselsContainer .lx-track>.lx-card,
+#carouselsContainer .lx-track>.lx-ongoing{
+ contain:layout!important;
+ transform:none!important;
+}
+</style>
