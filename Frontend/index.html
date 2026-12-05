@@ -101,7 +101,7 @@
 <section id="pageEpisodesSection" class="space-y-3.5">
  <div class="flex items-center justify-between gap-3">
   <h2 class="font-display font-bold text-lg sm:text-xl text-white flex items-center gap-2"><span class="w-1 h-5 rounded-full bg-crunchy"></span> Episode Guide</h2>
-  <span class="text-xs text-gray-400">Scenes from episodes</span>
+  
  </div>
  <div id="pageEpisodeSeasons" class="flex gap-2 overflow-x-auto no-scrollbar pb-1" role="tablist" aria-label="Anime seasons"></div>
  <div id="pageEpisodeStatus" class="text-xs text-gray-400"></div>
@@ -1314,8 +1314,7 @@ body.lx-drawer-open{overflow:hidden!important;overscroll-behavior:none!important
   bar.innerHTML=seasons.map((item,i)=>'<button type="button" role="tab" aria-selected="'+(i===selected?'true':'false')+'" data-episode-season="'+i+'" class="shrink-0 rounded-full px-4 py-2 text-xs font-bold border '+(i===selected?'border-orange-400 bg-orange-500 text-black':'border-white/15 bg-white/5 text-gray-200')+'">'+esc(item.label||('Season '+item.season_no))+'</button>').join('');
   bar.onclick=event=>{const button=event.target.closest('[data-episode-season]');if(button)lxRenderEpisodeSeason(guide,Number(button.dataset.episodeSeason));};
   const episodes=Array.isArray(season.episodes)?season.episodes:[];
-  const withImages=episodes.filter(ep=>ep.still_url);
-  status.textContent=episodes.length?(withImages.length+' episode scenes · '+episodes.length+' episodes'):'No episode stills are listed for this season.';
+  status.textContent=episodes.length?(episodes.length+' episodes'):'No episode stills are listed for this season.';
   list.innerHTML=episodes.map(ep=>{
    const title=String(ep.title||('Episode '+ep.episode_no));
    const caption='S'+season.season_no+'.E'+ep.episode_no+' ∙ '+title;
