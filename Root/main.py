@@ -409,6 +409,22 @@ def telegram_api_call(method: str, payload: dict) -> dict:
         raise RuntimeError(result.get("description", f"Telegram {method} failed"))
     return result.get("result") or {}
 
+# Vercel may reuse a Python worker across webhook invocations. Keep one event
+# loop alive for the process so aiogram's shared Bot session is never bound to a
+# loop that asyncio.run() closes after the first update.
+_webhook_loop = None
+_webhook_loop_lock = threading.Lock()
+
+def _get_webhook_loop():
+    global _webhook_loop
+    with _webhook_loop_lock:
+        if _webhook_loop is None or not _webhook_loop.is_running():
+            _webhook_loop = asyncio.new_event_loop()
+            loop = _webhook_loop
+            thread = threading.Thread(target=loop.run_forever, name="telegram-webhook-loop", daemon=True)
+            thread.start()
+        return _webhook_loop
+
 @health_app.post("/telegram/webhook")
 def telegram_webhook():
     if not WEBHOOK_SECRET:
@@ -421,15 +437,12 @@ def telegram_webhook():
         return jsonify({"error": "Invalid Telegram update"}), 400
 
     async def dispatch_update():
-        webhook_bot = Bot(BOT_TOKEN, default=DefaultBotProperties(parse_mode=ParseMode.HTML))
-        try:
-            update = Update.model_validate(update_data, context={"bot": webhook_bot})
-            await dp.feed_update(webhook_bot, update)
-        finally:
-            await webhook_bot.session.close()
+        update = Update.model_validate(update_data, context={"bot": bot})
+        await dp.feed_update(bot, update)
 
     try:
-        asyncio.run(dispatch_update())
+        future = asyncio.run_coroutine_threadsafe(dispatch_update(), _get_webhook_loop())
+        future.result(timeout=50)
         return jsonify({"ok": True})
     except Exception:
         log.exception("Telegram webhook update processing failed")
@@ -789,14 +802,9 @@ def web_create_channel_link():
         log.warning("Mini App invite rejected: anime_id=%s season_no=%s reason=channel_not_configured", anime_id, season_no)
         return jsonify({"error": "Channel is not configured for this anime"}), 404
 
-    client_ip = request.headers.get("X-Forwarded-For", request.remote_addr or "unknown").split(",")[0].strip()
-    now = time.time()
-    with web_invite_rate_lock:
-        last_hit = web_invite_rate_limit.get(client_ip, 0)
-        if now - last_hit < 1:
-            log.warning("Mini App invite rate limited: anime_id=%s", anime_id)
-            return jsonify({"error": "Please wait a moment before requesting another link.", "detail": "Wait 1 second, then tap Start Watching again."}), 429
-        web_invite_rate_limit[client_ip] = now
+    # Do not throttle by shared client IP: Telegram Mini App users often share
+    # carrier/NAT addresses, and a one-second global limit caused false 429s.
+    # Telegram's own createChatInviteLink limits remain authoritative.
     chat_id = int(season["telegram_channel_id"])
     try:
         # Public and private chats use the same normal single-use invite.
