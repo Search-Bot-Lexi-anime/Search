@@ -2874,6 +2874,9 @@ async def run_share_export(session: dict, destination_chat_id: int):
     records = await asyncio.to_thread(lambda: list(anime_collection.find(
         {}, {"_id": 0, "id": 1}
     ).sort([("id", 1)])))
+    button_cfg = await asyncio.to_thread(get_result_button_settings)
+    for record in records:
+        record["_result_cfg"] = button_cfg
     total, sent, index, last_sent_at = len(records), 0, 0, 0.0
     def status_text(status, count):
         return ("<b>Export All Saved Anime Search Results In any selected chats:</b>\n\n"
@@ -2889,6 +2892,7 @@ async def run_share_export(session: dict, destination_chat_id: int):
             await bot.copy_message(
                 chat_id=destination_chat_id, from_chat_id=DATA_CHANNEL_ID,
                 message_id=int(record["id"]),
+                reply_markup=result_keyboard_for_anime(record),
                 protect_content=content_protection(destination_chat_id))
             last_sent_at = time.monotonic()
             sent += 1
@@ -2940,7 +2944,7 @@ async def all_messages_handler(message: Message):
             return
         try:
             owner_member = await bot.get_chat_member(shared.chat_id, user_id)
-            if getattr(owner_member, "status", "") not in {"administrator", "creator"} or not getattr(owner_member, "can_manage_chat", False):
+            if getattr(owner_member, "status", "") not in {"administrator", "creator"} or (getattr(owner_member, "status", "") != "creator" and not getattr(owner_member, "can_manage_chat", False)):
                 await bot.send_message(message.chat.id, "<i>You must be an administrator with can_manage_chat permission in that destination.</i>")
                 return
             bot_member = await bot.get_chat_member(shared.chat_id, bot.id)
