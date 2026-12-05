@@ -1349,8 +1349,8 @@ body.lx-drawer-open{overflow:hidden!important;overscroll-behavior:none!important
  }
  function lxCleanSynopsis(text){
   return String(text||'')
-   .replace(/(?:^|\n)\s*(?:source|sources|credits?|attribution)\s*[:：][\s\\S]*$/i,'')
-   .replace(/\s+[|•—–]\s*(?:source|sources|credits?)\s*[:：][\s\\S]*$/i,'')
+   .replace(/(?:^|\n)\s*(?:source|sources|credits?|attribution)\s*[:：][\s\S]*$/i,'')
+   .replace(/\s+[|•—–]\s*(?:source|sources|credits?)\s*[:：][\s\S]*$/i,'')
    .replace(/\s{2,}/g,' ').trim();
  }
  function lxCleanEpisodeMeta(view){
