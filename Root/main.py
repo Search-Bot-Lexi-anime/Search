@@ -5,6 +5,7 @@ import zipfile
 import hmac
 import json
 import logging
+import math
 import os
 import re
 import signal
@@ -586,10 +587,12 @@ def _refresh_anime_visual_assets(anime: dict) -> dict:
 
     visuals = []
     seen = set()
+    visual_sources = set()
     def add(url, label, source):
         url = str(url or "").strip()
         if url.startswith("https://") and url not in seen:
             seen.add(url)
+            visual_sources.add(source)
             visuals.append({"url": url, "label": str(label or "Anime Visual")[:120], "source": source})
 
     if poster_url:
@@ -603,52 +606,55 @@ def _refresh_anime_visual_assets(anime: dict) -> dict:
     if logo_url:
         add(logo_url, "Title Logo", "tmdb")
 
-    # Standby sources: Kitsu original assets, then Jikan/MAL high-size pictures.
-    try:
-        kitsu_url = "https://kitsu.io/api/edge/anime?" + urlencode({"filter[text]": title, "page[limit]": 5})
-        kitsu_data = _visual_http_json(kitsu_url, {"Accept": "application/vnd.api+json"})
-        kitsu_items = kitsu_data.get("data") or []
-        def kitsu_score(item):
-            attrs = item.get("attributes") or {}
-            titles = attrs.get("titles") or {}
-            names = [attrs.get("canonicalTitle") or "", *titles.values()]
-            return max([fuzz.ratio(alias, str(name).casefold()) for alias in aliases for name in names if name] or [0])
-        kitsu_items = sorted(kitsu_items, key=kitsu_score, reverse=True)
-        kitsu_items = [item for item in kitsu_items if kitsu_score(item) >= 88]
-        if kitsu_items:
-            attrs = kitsu_items[0].get("attributes") or {}
-            poster = attrs.get("posterImage") or {}
-            cover = attrs.get("coverImage") or {}
-            kitsu_poster = poster.get("original") or poster.get("large") or poster.get("medium")
-            kitsu_cover = cover.get("original") or cover.get("large") or cover.get("small")
-            add(kitsu_poster, "Official Poster", "kitsu")
-            add(kitsu_cover, "Wide Anime Visual", "kitsu")
-            if not poster_url and kitsu_poster:
-                poster_url = kitsu_poster
-            if not banner_url and kitsu_cover:
-                banner_url = kitsu_cover
-    except Exception:
-        log.info("Kitsu fallback unavailable for %s", title, exc_info=True)
+    # Kitsu and Jikan are strict fallbacks: never mix their artwork into a
+    # TMDB-complete gallery. Use them only to fill a genuine TMDB shortfall.
+    if len(visuals) < 10:
+        try:
+            kitsu_url = "https://kitsu.io/api/edge/anime?" + urlencode({"filter[text]": title, "page[limit]": 5})
+            kitsu_data = _visual_http_json(kitsu_url, {"Accept": "application/vnd.api+json"})
+            kitsu_items = kitsu_data.get("data") or []
+            def kitsu_score(item):
+                attrs = item.get("attributes") or {}
+                titles = attrs.get("titles") or {}
+                names = [attrs.get("canonicalTitle") or "", *titles.values()]
+                return max([fuzz.ratio(alias, str(name).casefold()) for alias in aliases for name in names if name] or [0])
+            kitsu_items = sorted(kitsu_items, key=kitsu_score, reverse=True)
+            kitsu_items = [item for item in kitsu_items if kitsu_score(item) >= 88]
+            if kitsu_items:
+                attrs = kitsu_items[0].get("attributes") or {}
+                poster = attrs.get("posterImage") or {}
+                cover = attrs.get("coverImage") or {}
+                kitsu_poster = poster.get("original") or poster.get("large") or poster.get("medium")
+                kitsu_cover = cover.get("original") or cover.get("large") or cover.get("small")
+                add(kitsu_poster, "Official Poster", "kitsu")
+                add(kitsu_cover, "Wide Anime Visual", "kitsu")
+                if not poster_url and kitsu_poster:
+                    poster_url = kitsu_poster
+                if not banner_url and kitsu_cover:
+                    banner_url = kitsu_cover
+        except Exception:
+            log.info("Kitsu fallback unavailable for %s", title, exc_info=True)
 
-    try:
-        jikan_search = _visual_http_json("https://api.jikan.moe/v4/anime?" + urlencode({"q": title, "limit": 5}))
-        jikan_items = jikan_search.get("data") or []
-        if jikan_items:
-            def jikan_score(item):
-                names = [item.get("title"), item.get("title_english"), item.get("title_japanese"), *(item.get("titles") or [])]
-                return max([fuzz.ratio(alias, str(name.get("title") if isinstance(name, dict) else name).casefold()) for alias in aliases for name in names if name] or [0])
-            best = max(jikan_items, key=jikan_score)
-            mal_id = best.get("mal_id") if jikan_score(best) >= 88 else None
-            if mal_id:
-                pictures = _visual_http_json(f"https://api.jikan.moe/v4/anime/{int(mal_id)}/pictures").get("data") or []
-                for picture in pictures:
-                    image = picture.get("webp") or picture.get("jpg") or {}
-                    jikan_image = image.get("large_image_url") or image.get("image_url")
-                    add(jikan_image, "Anime Key Visual", "jikan")
-                    if not poster_url and jikan_image:
-                        poster_url = jikan_image
-    except Exception:
-        log.info("Jikan fallback unavailable for %s", title, exc_info=True)
+        try:
+            jikan_search = _visual_http_json("https://api.jikan.moe/v4/anime?" + urlencode({"q": title, "limit": 5}))
+            jikan_items = jikan_search.get("data") or []
+            if jikan_items:
+                def jikan_score(item):
+                    names = [item.get("title"), item.get("title_english"), item.get("title_japanese"), *(item.get("titles") or [])]
+                    return max([fuzz.ratio(alias, str(name.get("title") if isinstance(name, dict) else name).casefold()) for alias in aliases for name in names if name] or [0])
+                best = max(jikan_items, key=jikan_score)
+                mal_id = best.get("mal_id") if jikan_score(best) >= 88 else None
+                if mal_id:
+                    pictures = _visual_http_json(f"https://api.jikan.moe/v4/anime/{int(mal_id)}/pictures").get("data") or []
+                    for picture in pictures:
+                        image = picture.get("webp") or picture.get("jpg") or {}
+                        jikan_image = image.get("large_image_url") or image.get("image_url")
+                        add(jikan_image, "Anime Key Visual", "jikan")
+                        if not poster_url and jikan_image:
+                            poster_url = jikan_image
+        except Exception:
+            log.info("Jikan fallback unavailable for %s", title, exc_info=True)
+
 
     # Save every verified asset even when a title has fewer than 10 source images.
     # A hard minimum here previously discarded otherwise valid TMDB posters/backdrops,
@@ -662,7 +668,7 @@ def _refresh_anime_visual_assets(anime: dict) -> dict:
         "gallery": visuals[:40],
         "visual_count": len(visuals[:40]),
         "visual_target_met": len(visuals) >= 10,
-        "visual_source": "tmdb+kitsu+jikan",
+        "visual_source": "+".join(source for source in ("tmdb", "kitsu", "jikan") if source in visual_sources) or "none",
         "tmdb_id": tmdb_id,
         "tmdb_media_type": tmdb_kind,
         "visuals_updated_at": datetime.now(timezone.utc),
@@ -776,8 +782,10 @@ def web_create_channel_link():
         )
         # Telegram enforces the 60-second validity; our worker explicitly revokes
         # the invite at +65 seconds (and the expiry sweeper covers restarts).
-        created_at = int(time.time())
-        telegram_expires_at = created_at + 60
+        created_at_dt = datetime.now(timezone.utc)
+        created_at = created_at_dt.timestamp()
+        # Telegram requires an integer Unix timestamp; ceil prevents an early expiry.
+        telegram_expires_at = math.ceil(created_at + 60)
         revoke_at = created_at + 65
         invite_payload = {"chat_id": chat_id, "name": f"Lexi_{anime_id[:15]}_S{season_no}"[:32], "expire_date": telegram_expires_at}
         # Use a single-use invite for both public and private channels so
@@ -793,7 +801,7 @@ def web_create_channel_link():
             "chat_id": chat_id,
             "anime_id": anime_id,
             "season_no": season_no,
-            "created_at": datetime.now(timezone.utc),
+            "created_at": created_at_dt,
             "expires_at": datetime.fromtimestamp(revoke_at, timezone.utc),
         })
         # Telegram enforces the expiry; revoke it explicitly at the same deadline too.
