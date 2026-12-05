@@ -2097,6 +2097,29 @@ async def refresh_assets_handler(message: Message):
 async def export_assets_handler(message: Message):
     if not is_private_chat(message.chat) or not message.from_user or not is_owner(message.from_user.id):
         return
+
+    # Telegram retries webhook updates when a long-running export exceeds the
+    # webhook response window. Claim this exact command atomically before any
+    # messages/files are sent, so retries cannot restart the full export loop.
+    command_claim = f"exportassets_command:{message.chat.id}:{message.message_id}"
+    try:
+        claim = await asyncio.to_thread(
+            bot_settings_collection.update_one,
+            {"_id": command_claim},
+            {"$setOnInsert": {"created_at": time.time(), "user_id": message.from_user.id}},
+            upsert=True,
+        )
+        if claim.upserted_id is None:
+            log.info(
+                "Ignoring duplicate /exportassets update chat=%s message=%s",
+                message.chat.id, message.message_id,
+            )
+            return
+    except Exception:
+        log.exception("Could not claim /exportassets command idempotency key")
+        # Fail closed: a storage failure must never trigger a duplicate bulk export.
+        return
+
     status = await message.answer("Preparing original-quality anime assets. I’ll send one ZIP per anime.")
     records = await asyncio.to_thread(lambda: list(web_catalog_collection.find(
         {}, {"_id": 0, "anime_id": 1, "title": 1, "poster_url": 1, "banner_url": 1, "logo_url": 1, "gallery": 1}
