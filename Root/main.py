@@ -493,7 +493,14 @@ def telegram_webhook():
         log.exception("Could not claim Telegram webhook update")
         return jsonify({"error": "Webhook idempotency storage unavailable"}), 503
     if not claimed:
-        return jsonify({"ok": True, "duplicate": True})
+        existing_update = webhook_updates_collection.find_one({"_id": update_id}) or {}
+        if existing_update.get("status") == "processed":
+            return jsonify({"ok": True, "duplicate": True})
+        # Do not acknowledge an in-flight update: Telegram must retry if the
+        # original serverless invocation dies before marking it processed.
+        response = jsonify({"error": "Update is still being processed"})
+        response.headers["Retry-After"] = "2"
+        return response, 503
 
     async def dispatch_update():
         try:
