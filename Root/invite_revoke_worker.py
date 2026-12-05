@@ -49,6 +49,9 @@ def _telegram_revoke(chat_id: int, invite_link: str) -> None:
     except urllib.error.HTTPError as exc:
         try:
             error_payload = json.loads(exc.read().decode("utf-8"))
+            retry_after = (error_payload.get("parameters") or {}).get("retry_after")
+            if exc.code == 429 and retry_after:
+                raise RetryAfter(int(retry_after)) from exc
             description = error_payload.get("description") or f"Telegram revoke failed (HTTP {exc.code})"
         except Exception:
             description = f"Telegram revoke failed (HTTP {exc.code})"
@@ -59,7 +62,7 @@ def _telegram_revoke(chat_id: int, invite_link: str) -> None:
 
 
 @subscribe(topic="lexi-invite-revoke", retry_after=30)
-async def revoke_expired_invite(payload: dict) -> None:
+async def revoke_expired_invite(payload: dict[str, str]) -> None:
     """Revoke a one-use invite after its scheduled 65-second lifetime."""
     invite_link = str(payload.get("invite_link") or "").strip()
     if not invite_link.startswith("https://t.me/"):
