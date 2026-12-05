@@ -635,7 +635,7 @@ def admin_catalog_refresh_visuals(anime_id):
         assets = _refresh_anime_visual_assets(anime)
         web_catalog_collection.update_one({"anime_id": anime_id}, {"$set": assets})
         return jsonify({"ok": True, "anime_id": anime_id, "poster_url": assets["poster_url"],
-                        "banner_url": assets["banner_url"], "visual_count": len(assets["gallery"]),
+                        "banner_url": assets["banner_url"], "visual_count": len(assets["gallery"]), "gallery": assets["gallery"],
                         "source": assets["visual_source"], "tmdb_id": assets["tmdb_id"]})
     except ValueError as exc:
         return jsonify({"ok": False, "error": str(exc), "anime_id": anime_id}), 422
