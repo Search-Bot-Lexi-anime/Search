@@ -799,13 +799,9 @@ def web_create_channel_link():
         web_invite_rate_limit[client_ip] = now
     chat_id = int(season["telegram_channel_id"])
     try:
-        # Determine access type from Telegram live, not a stale imported chat_type field.
-        chat_info = telegram_api_call("getChat", {"chat_id": chat_id})
-        chat_type = "public" if chat_info.get("username") else "private"
-        web_catalog_collection.update_one(
-            {"anime_id": anime_id, "seasons.season_no": season_no},
-            {"$set": {"seasons.$.chat_type": chat_type}},
-        )
+        # Public and private chats use the same normal single-use invite.
+        # Do not call getChat or write chat_type on every tap: this added a
+        # second Telegram round-trip and an unnecessary MongoDB write.
         # Telegram enforces the 60-second validity; our worker explicitly revokes
         # the invite at +65 seconds (and the expiry sweeper covers restarts).
         created_at_dt = datetime.now(timezone.utc)
@@ -834,7 +830,10 @@ def web_create_channel_link():
         timer = threading.Timer(max(0, revoke_at - time.time()), revoke_web_invite, args=(chat_id, invite_link))
         timer.daemon = True
         timer.start()
-        log.info("Mini App invite generated: anime_id=%s season_no=%s", anime_id, season_no)
+        log.info(
+            "Mini App invite generated: anime_id=%s season_no=%s elapsed_ms=%s",
+            anime_id, season_no, int((time.time() - created_at) * 1000)
+        )
         return jsonify({"invite_link": invite_link, "expires_in": 60, "revoke_after": 65})
     except Exception as exc:
         log.exception("Could not create Lexi Anime invite link for %s", anime_id)
