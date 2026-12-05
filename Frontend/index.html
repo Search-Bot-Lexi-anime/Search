@@ -261,14 +261,8 @@ function startCountdown(url, totalSeconds) { document.getElementById('timerLoadi
      });
    }
 
-   applyCachedMeta();
    updateFilterButtonsUI();
-   renderHubsStrip();
-   renderHero(0);
-   renderHomeCarousels();
-   restartHeroTimer();
-   handleRouteChange();
-   // Catalogue is fetched once by the unified Lexi loader below.
+   // Do not render catalogue content until the single live MongoDB request completes.
    window.addEventListener('hashchange', handleRouteChange);
 
    document.querySelectorAll('.filter-btn').forEach(function (button) {
@@ -674,12 +668,22 @@ header.glass-nav{display:none!important}
    const animeRows=rows.filter(x=>x&&!x.is_hub&&(x.anime_id||x.title));
    if(animeRows.length){ANIME_CATALOG=animeRows.map(a=>({...a,anime_id:a.anime_id||slugify(a.title),categories:Array.isArray(a.categories)?a.categories:[],genres:Array.isArray(a.genres)?a.genres:[],alt_titles:Array.isArray(a.alt_titles)?a.alt_titles:[]}));}
    try{const selectionResponse=await fetch('/api/catalog-selections',{headers:{'Accept':'application/json'},cache:'no-store'});if(selectionResponse.ok){const selections=await selectionResponse.json();if(!selections.has_saved){try{const legacyHero=JSON.parse(localStorage.getItem('lexi_featured_anime_ids_v1')||'null');if(Array.isArray(legacyHero))selections.hero_ids=legacyHero.map(String).slice(0,10);}catch(_){}}window.lexiCatalogSelections=selections;}}catch(selectionError){console.warn('Home section selections could not be loaded:',selectionError);}
+   if(!animeRows.length)throw new Error('MongoDB returned no anime catalogue records');
+   renderHubsStrip();
+   renderHero(0);
    renderHomeCarousels();
-   refreshAllCatalogVisuals();
+   restartHeroTimer();
+   if(typeof window.handleRouteChange==='function')window.handleRouteChange();
+   bindPosterLoading(document);
    console.info('Lexi catalogue ready:',ANIME_CATALOG.length,'anime records');
-  }catch(error){console.error('Lexi catalogue API failed; MongoDB catalogue could not be loaded:',error);renderHomeCarousels();}
+  }catch(error){
+   console.error('Lexi catalogue API failed; MongoDB catalogue could not be loaded:',error);
+   const target=$('carouselsContainer');
+   if(target){target.innerHTML='<section class="lx-row"><h2 class="lx-rowhead">Anime Catalogue</h2><p style="color:#aaa;padding:18px 12px">Catalogue is temporarily unavailable. Please try again.</p></section>';target.classList.remove('hidden');}
+   throw error;
+  }
  }
- document.addEventListener('DOMContentLoaded',()=>{setTimeout(()=>{const manage=$('ownerManageLink');if(manage&&!manage.classList.contains('hidden'))$('lxManage').style.display='block';renderHomeCarousels();},250)});
+ document.addEventListener('DOMContentLoaded',()=>{const manage=$('ownerManageLink');if(manage&&!manage.classList.contains('hidden')&&$('lxManage'))$('lxManage').style.display='block';});
 
  // Unified catalogue renderer: keep every view on the same in-memory catalogue.
  const fallbackPoster='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 640"><rect width="360" height="640" fill="#17181f"/><text x="180" y="300" fill="#9CA3AF" font-family="Arial" font-size="22" font-weight="bold" text-anchor="middle">ARTWORK UNAVAILABLE</text></svg>');
@@ -833,32 +837,15 @@ header.glass-nav{display:none!important}
  const bootLexiCatalog=async()=>{
   const manage=$('ownerManageLink');
   if(manage&&!manage.classList.contains('hidden')&&$('lxManage'))$('lxManage').style.display='block';
-  // Isolate the first paint from the network bootstrap: a card/poster renderer
-  // exception must not prevent the catalogue API request from ever starting.
-  try{
-   applyCachedMeta();
-   renderHomeCarousels();
-  }catch(error){
-   console.error('Initial catalogue render failed; continuing API bootstrap:',error);
+  const container=$('carouselsContainer');
+  if(container){
+   container.classList.remove('hidden');
+   container.innerHTML='<section class="lx-row"><h2 class="lx-rowhead">Anime Catalogue</h2><p style="color:#aaa;padding:18px 12px">Loading latest catalogue…</p></section>';
   }
   try{
    await loadLexiCatalog();
-   applyCachedMeta();
-   renderHomeCarousels();
-   bindPosterLoading(document);
   }catch(error){
    console.error('Unified catalogue bootstrap failed:',error);
-   try{
-    renderHomeCarousels();
-    bindPosterLoading(document);
-   }catch(renderError){
-    console.error('Catalogue fallback renderer failed:',renderError);
-    const container=$('carouselsContainer');
-    if(container){
-     container.innerHTML='<section class="lx-row"><h2 class="lx-rowhead">Anime Catalogue</h2><p style="color:#aaa;padding:12px 0">Catalogue is temporarily unavailable. Please refresh.</p></section>';
-     container.classList.remove('hidden');
-    }
-   }
   }
  };
  if(document.readyState==='loading'){
@@ -1991,18 +1978,7 @@ body>.lx-detailcta .lx-save{width:52px!important;height:52px!important;flex:0 0 
 #timerModal{z-index:1200!important}
 </style>
 
-<script id="lexi-load-live-catalog-and-watch-final">
-(function(){
- 'use strict';
- function loadLiveCatalog(){
-  if(typeof loadFromRenderBackend==='function'){
-   loadFromRenderBackend().catch(error=>console.error('[Lexi] Live catalogue load failed:',error));
-  }
- }
- if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',loadLiveCatalog,{once:true});
- else loadLiveCatalog();
-})();
-</script>
+<!-- Legacy duplicate live-catalogue loader removed: bootLexiCatalog is the only catalogue bootstrap. -->
 
 <style id="lexi-storyline-seam-and-back-icon-v3">
 #animePageView{background:#000!important}
