@@ -2662,3 +2662,60 @@ body>.lx-detailcta .lx-save svg{display:block!important;width:23px!important;hei
  transform:none!important;
 }
 </style>
+
+
+<style id="lexi-responsive-banner-image-fill-20261205">
+/* Image-only fix: make both banner containers define their own responsive height,
+   then force the artwork to cover every pixel without stretching or blank bands. */
+
+/* Home featured banner */
+#lxFeaturedHero{
+  width:100%!important;
+  height:clamp(500px,78vh,820px)!important;
+  height:clamp(500px,78svh,820px)!important;
+  min-height:500px!important;
+  max-height:820px!important;
+  overflow:hidden!important;
+}
+#lxFeaturedHero .lx-feature-bg{
+  position:absolute!important;
+  inset:0!important;
+  width:100%!important;
+  height:100%!important;
+  background-size:cover!important;
+  background-position:center center!important;
+  background-repeat:no-repeat!important;
+  transform:none!important;
+}
+#lxFeaturedHero .lx-feature-bg.poster-mode{
+  background-size:cover!important;
+}
+
+/* Anime detail banner */
+#animePageView > .lx-detailhero{
+  display:block!important;
+  position:relative!important;
+  width:100%!important;
+  height:clamp(400px,58vh,620px)!important;
+  height:clamp(400px,58svh,620px)!important;
+  min-height:400px!important;
+  max-height:620px!important;
+  aspect-ratio:auto!important;
+  margin-top:-64px!important;
+  margin-bottom:0!important;
+  overflow:hidden!important;
+  background:#000!important;
+}
+#animePageView > .lx-detailhero > img{
+  display:block!important;
+  position:absolute!important;
+  inset:0!important;
+  width:100%!important;
+  height:100%!important;
+  min-height:0!important;
+  max-height:none!important;
+  object-fit:cover!important;
+  object-position:center 24%!important;
+  transform:none!important;
+}
+</style>
