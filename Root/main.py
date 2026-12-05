@@ -540,7 +540,7 @@ def _refresh_anime_visual_assets(anime: dict) -> dict:
         # Require a near-exact title plus animation evidence; no generic drama results.
         return alias_score, animation, japanese_or_chinese, float(item.get("popularity") or 0)
     matches.sort(key=anime_match_score, reverse=True)
-    valid_matches = [row for row in matches if anime_match_score(row)[0] >= 88 and anime_match_score(row)[1]]
+    valid_matches = [row for row in matches if anime_match_score(row)[0] >= 88 and anime_match_score(row)[1] and anime_match_score(row)[2]]
     tmdb_id = None
     tmdb_kind = None
     tmdb_images = {"posters": [], "backdrops": [], "logos": []}
@@ -612,7 +612,7 @@ def _refresh_anime_visual_assets(anime: dict) -> dict:
             attrs = item.get("attributes") or {}
             titles = attrs.get("titles") or {}
             names = [attrs.get("canonicalTitle") or "", *titles.values()]
-            return max([fuzz.ratio(title.casefold(), str(name).casefold()) for name in names if name] or [0])
+            return max([fuzz.ratio(alias, str(name).casefold()) for alias in aliases for name in names if name] or [0])
         kitsu_items = sorted(kitsu_items, key=kitsu_score, reverse=True)
         kitsu_items = [item for item in kitsu_items if kitsu_score(item) >= 88]
         if kitsu_items:
@@ -636,7 +636,7 @@ def _refresh_anime_visual_assets(anime: dict) -> dict:
         if jikan_items:
             def jikan_score(item):
                 names = [item.get("title"), item.get("title_english"), item.get("title_japanese"), *(item.get("titles") or [])]
-                return max([fuzz.ratio(title.casefold(), str(name.get("title") if isinstance(name, dict) else name).casefold()) for name in names if name] or [0])
+                return max([fuzz.ratio(alias, str(name.get("title") if isinstance(name, dict) else name).casefold()) for alias in aliases for name in names if name] or [0])
             best = max(jikan_items, key=jikan_score)
             mal_id = best.get("mal_id") if jikan_score(best) >= 88 else None
             if mal_id:
@@ -1601,6 +1601,42 @@ def _download_asset_as_jpeg(asset_url: str) -> bytes:
         output = io.BytesIO()
         image.save(output, format="JPEG", quality=100, subsampling=0, optimize=False)
         return output.getvalue()
+
+
+@dp.message(Command("refreshassets"))
+async def refresh_assets_handler(message: Message):
+    if not is_private_chat(message.chat) or not message.from_user or not is_owner(message.from_user.id):
+        return
+    status = await message.answer("Starting title-verified artwork refresh for the anime catalogue. This may take several minutes.")
+    records = await asyncio.to_thread(lambda: list(web_catalog_collection.find(
+        {"is_hub": {"$ne": True}}, {"_id": 0, "anime_id": 1, "title": 1, "anilist_query": 1, "alt_titles": 1, "year": 1}
+    ).sort("title", 1)))
+    updated = 0
+    failed = []
+    under_target = []
+    for index, anime in enumerate(records, start=1):
+        anime_id = str(anime.get("anime_id") or "")
+        try:
+            assets = await asyncio.to_thread(_refresh_anime_visual_assets, anime)
+            await asyncio.to_thread(web_catalog_collection.update_one, {"anime_id": anime_id}, {"$set": assets})
+            updated += 1
+            if len(assets.get("gallery") or []) < 10:
+                under_target.append(f"{anime.get('title', anime_id)} ({len(assets.get('gallery') or [])})")
+        except Exception as exc:
+            failed.append(f"{anime.get('title', anime_id)}: {str(exc)[:100]}")
+            log.exception("Artwork refresh failed for %s", anime_id)
+        if index % 5 == 0 or index == len(records):
+            try:
+                await status.edit_text(f"Artwork refresh: {index}/{len(records)} checked · {updated} updated · {len(failed)} failed")
+            except Exception:
+                pass
+        await asyncio.sleep(0.35)
+    summary = f"Artwork refresh finished: {updated}/{len(records)} updated; {len(failed)} failed; {len(under_target)} still have fewer than 10 verified images."
+    if under_target:
+        summary += "\nBelow 10: " + "; ".join(under_target[:25])
+    if failed:
+        summary += "\nFailed: " + "; ".join(failed[:15])
+    await status.edit_text(summary[:4000])
 
 
 @dp.message(Command("exportassets"))
@@ -2992,6 +3028,7 @@ async def main():
                 BotCommand(command="broadcast", description=small_caps("Broadcast a message")),
                 BotCommand(command="pbroadcast", description=small_caps("Broadcast and pin a message")),
                 BotCommand(command="exportassets", description=small_caps("Export all anime images as JPG archives")),
+                BotCommand(command="refreshassets", description=small_caps("Refresh verified anime artwork")),
             ]
             for owner_id in OWNER_IDS:
                 if shutdown_event.is_set():
