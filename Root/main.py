@@ -2843,7 +2843,7 @@ async def share_handler(message: Message):
     channel_request_id, group_request_id = request_base + 1, request_base + 2
     panel = await bot.send_message(
         chat_id=message.chat.id,
-        text="<b>Export All Saved Anime Search Results In any selected chats:</b>",
+        text="<b>Export All Saved Anime Search Results</b> <i>In any selected chats:</i>",
         protect_content=content_protection(message.chat.id),
     )
     picker = await bot.send_message(
@@ -2879,7 +2879,7 @@ async def run_share_export(session: dict, destination_chat_id: int):
         record["_result_cfg"] = button_cfg
     total, sent, index, last_sent_at = len(records), 0, 0, 0.0
     def status_text(status, count):
-        return ("<b>Export All Saved Anime Search Results In any selected chats:</b>\n\n"
+        return ("<b>Export All Saved Anime Search Results</b> <i>In any selected chats:</i>\n\n"
                 f"<b><i>{status}</i></b>\n<i>{count} / {total} sent</i>")
     await bot.edit_message_text(chat_id=panel_chat_id, message_id=panel_message_id,
                                 text=status_text("Processing...", 0))
@@ -2942,19 +2942,6 @@ async def all_messages_handler(message: Message):
         shared = message.chat_shared
         if shared.request_id not in share_session["request_ids"]:
             return
-        try:
-            owner_member = await bot.get_chat_member(shared.chat_id, user_id)
-            if getattr(owner_member, "status", "") not in {"administrator", "creator"} or (getattr(owner_member, "status", "") != "creator" and not getattr(owner_member, "can_manage_chat", False)):
-                await bot.send_message(message.chat.id, "<i>You must be an administrator with can_manage_chat permission in that destination.</i>")
-                return
-            bot_member = await bot.get_chat_member(shared.chat_id, bot.id)
-            if getattr(bot_member, "status", "") not in {"administrator", "creator"}:
-                await bot.send_message(message.chat.id, "<i>Please add the bot as an administrator with posting permission, then use /share again.</i>")
-                return
-        except Exception:
-            log.exception("Could not validate shared destination chat permissions")
-            await bot.send_message(message.chat.id, "<i>Could not verify destination permissions. Check admin permissions and try again.</i>")
-            return
         for mid in (message.message_id, share_session.get("picker_message_id")):
             if mid:
                 try:
@@ -2962,9 +2949,26 @@ async def all_messages_handler(message: Message):
                 except Exception:
                     log.debug("Could not remove /share picker notification")
         try:
-            await bot.send_message(message.chat.id, " ", reply_markup=ReplyKeyboardRemove())
+            await bot.send_message(message.chat.id, "‎", reply_markup=ReplyKeyboardRemove())
         except Exception:
             log.debug("Could not remove /share reply keyboard")
+        try:
+            owner_member = await bot.get_chat_member(shared.chat_id, user_id)
+            if getattr(owner_member, "status", "") not in {"administrator", "creator"} or (getattr(owner_member, "status", "") != "creator" and not getattr(owner_member, "can_manage_chat", False)):
+                await bot.send_message(message.chat.id, "<i>You must be an administrator with can_manage_chat permission in that destination. Run /share again.</i>")
+                pending_share.pop(user_id, None)
+                return
+            current_bot = bot_profile or await bot.get_me()
+            bot_member = await bot.get_chat_member(shared.chat_id, current_bot.id)
+            if getattr(bot_member, "status", "") not in {"administrator", "creator"}:
+                await bot.send_message(message.chat.id, "<i>Please add the bot as an administrator with posting permission, then use /share again.</i>")
+                pending_share.pop(user_id, None)
+                return
+        except Exception:
+            log.exception("Could not validate shared destination chat permissions")
+            await bot.send_message(message.chat.id, "<i>Could not verify destination permissions. Check admin permissions and try again.</i>")
+            pending_share.pop(user_id, None)
+            return
         share_session["stage"] = "exporting"
         try:
             await run_share_export(share_session, shared.chat_id)
