@@ -770,7 +770,7 @@ def web_get_anime_episodes(anime_id):
 
     cached = anime.get("episode_seasons")
     cached_at = anime.get("episode_guide_updated_at")
-    if isinstance(cached, list) and isinstance(cached_at, datetime) and anime.get("episode_stills_enriched_v2") is True:
+    if isinstance(cached, list) and isinstance(cached_at, datetime) and anime.get("episode_stills_enriched_v3") is True:
         if cached_at.tzinfo is None:
             cached_at = cached_at.replace(tzinfo=timezone.utc)
         if (datetime.now(timezone.utc) - cached_at).total_seconds() < 30 * 86400:
@@ -860,7 +860,9 @@ def web_get_anime_episodes(anime_id):
                     episodes.append({
                         "episode_no": episode_no,
                         "title": str(episode.get("name") or ("Episode " + str(episode_no)))[:180],
+                        "air_date": str(episode.get("air_date") or "")[:10],
                         "still_url": ("https://image.tmdb.org/t/p/w1280/" + still_path.lstrip("/")) if still_path else "",
+                        "image_source": "TMDB" if still_path else "",
                     })
                 if episodes:
                     seasons.append({
@@ -928,12 +930,211 @@ def web_get_anime_episodes(anime_id):
         else:
             message = "No verified animated TV match was found for episode metadata."
 
+        # Last-resort episode still providers: Kitsu thumbnails and AniZip's
+        # episode-specific TVDB image mappings. Search by title and require a
+        # conservative match; never substitute posters or unrelated episode art.
+        missing_stills = [
+            (season, episode)
+            for season in seasons
+            for episode in (season.get("episodes") or [])
+            if not episode.get("still_url")
+        ]
+        if missing_stills:
+            def _episode_key(value):
+                return re.sub(r"[^a-z0-9]+", "", str(value or "").casefold())
+
+            def _kitsu_search(query):
+                try:
+                    params = urlencode({"filter[text]": query, "page[limit]": "10"})
+                    data = _visual_http_json(
+                        "https://kitsu.io/api/edge/anime?" + params,
+                        {"Accept": "application/vnd.api+json"}
+                    )
+                    return data.get("data") or []
+                except Exception:
+                    log.debug("Kitsu title lookup failed for %s", anime_id, exc_info=True)
+                    return []
+
+            title_candidates = list(dict.fromkeys(
+                value for value in [
+                    str(anime.get("title") or "").strip(),
+                    str(anime.get("anilist_query") or "").strip(),
+                    *(str(x).strip() for x in (anime.get("alt_titles") or []))
+                ] if value
+            ))
+            provider_cache = {}
+
+            def _kitsu_candidate(query, expected_names, season_no):
+                rows = _kitsu_search(query)
+                best = None
+                best_score = 0
+                for row in rows:
+                    attrs = row.get("attributes") or {}
+                    names = [attrs.get("canonicalTitle")] + list((attrs.get("titles") or {}).values())
+                    score = max(
+                        [fuzz.ratio(_episode_key(expected), _episode_key(name))
+                         for expected in expected_names if expected
+                         for name in names if name] or [0]
+                    )
+                    if season_no > 1:
+                        joined = " ".join(_episode_key(name) for name in names if name)
+                        markers = (
+                            f"season{season_no}", f"{season_no}ndseason",
+                            f"{season_no}rdseason", f"{season_no}thseason",
+                            f"part{season_no}"
+                        )
+                        if not any(marker in joined for marker in markers):
+                            continue
+                    if score > best_score:
+                        best, best_score = row, score
+                threshold = 84 if season_no == 1 else 68
+                if best and best_score >= threshold:
+                    return best
+                return None
+
+            for season in seasons:
+                season_no = int(season.get("season_no") or 1)
+                expected_names = title_candidates
+                if season_no == 1:
+                    search_queries = title_candidates[:3]
+                else:
+                    base_title = title_candidates[0] if title_candidates else str(anime.get("title") or "")
+                    suffixes = [f"Season {season_no}"]
+                    if season_no == 2:
+                        suffixes.append("2nd Season")
+                    elif season_no == 3:
+                        suffixes.append("3rd Season")
+                    else:
+                        suffixes.append(f"{season_no}th Season")
+                    suffixes.append(f"Part {season_no}")
+                    search_queries = [base_title + " " + suffix for suffix in suffixes]
+
+                candidate = None
+                for query in search_queries:
+                    expected = title_candidates if season_no == 1 else [query]
+                    candidate = _kitsu_candidate(query, expected, season_no)
+                    if candidate:
+                        break
+                # A sequel may be represented as another Kitsu entry, while a
+                # multi-season show may keep every season under its base entry.
+                if not candidate and season_no > 1:
+                    candidate = _kitsu_candidate(
+                        title_candidates[0] if title_candidates else str(anime.get("title") or ""),
+                        title_candidates, 1
+                    )
+                if not candidate:
+                    continue
+
+                kitsu_id = str(candidate.get("id") or "").strip()
+                if not kitsu_id:
+                    continue
+                if kitsu_id not in provider_cache:
+                    az_map = {}
+                    kitsu_by_number = {}
+                    kitsu_by_date = {}
+                    try:
+                        ani_zip = _visual_http_json(
+                            "https://api.ani.zip/mappings?kitsu_id=" + urlencode({"id": kitsu_id}).split("=", 1)[1]
+                        )
+                        for item in (ani_zip.get("episodes") or {}).values():
+                            image_url = str(item.get("image") or "").strip()
+                            if not image_url.startswith("https://"):
+                                continue
+                            episode_no = int(item.get("episodeNumber") or 0)
+                            provider_season = int(item.get("seasonNumber") or 0)
+                            air_date = str(item.get("airDate") or "")[:10]
+                            if episode_no:
+                                az_map[(provider_season, episode_no)] = image_url
+                            if air_date:
+                                kitsu_by_date[air_date] = image_url
+                    except Exception:
+                        log.debug("AniZip fallback failed for anime=%s kitsu_id=%s", anime_id, kitsu_id, exc_info=True)
+
+                    # Kitsu itself sometimes has a thumbnail where the mapped
+                    # TVDB image is absent. Read only as many pages as needed.
+                    try:
+                        next_url = (
+                            "https://kitsu.io/api/edge/anime/" + kitsu_id +
+                            "/episodes?page%5Blimit%5D=20&page%5Boffset%5D=0"
+                        )
+                        max_needed = max(
+                            int(ep.get("episode_no") or 0)
+                            for _, ep in missing_stills
+                        )
+                        pages = 0
+                        while next_url and pages < 20:
+                            page_data = _visual_http_json(
+                                next_url, {"Accept": "application/vnd.api+json"}
+                            )
+                            rows = page_data.get("data") or []
+                            for row in rows:
+                                attrs = row.get("attributes") or {}
+                                thumb = (attrs.get("thumbnail") or {}).get("original")
+                                if not thumb or not str(thumb).startswith("https://"):
+                                    continue
+                                number = int(attrs.get("number") or 0)
+                                air_date = str(attrs.get("airdate") or "")[:10]
+                                if number:
+                                    kitsu_by_number[number] = str(thumb)
+                                if air_date:
+                                    kitsu_by_date[air_date] = str(thumb)
+                            next_url = (page_data.get("links") or {}).get("next")
+                            pages += 1
+                            if not rows:
+                                break
+                            if max_needed and max(
+                                [int((row.get("attributes") or {}).get("number") or 0) for row in rows] or [0]
+                            ) >= max_needed and not next_url:
+                                break
+                    except Exception:
+                        log.debug("Kitsu episode thumbnails failed for anime=%s", anime_id, exc_info=True)
+
+                    provider_cache[kitsu_id] = {
+                        "ani_zip": az_map,
+                        "kitsu_number": kitsu_by_number,
+                        "by_date": kitsu_by_date,
+                    }
+
+                assets = provider_cache[kitsu_id]
+                for episode in (season.get("episodes") or []):
+                    if episode.get("still_url"):
+                        continue
+                    episode_no = int(episode.get("episode_no") or 0)
+                    air_date = str(episode.get("air_date") or "")[:10]
+                    still = ""
+                    source = ""
+
+                    # For standalone sequel entries, providers restart numbering
+                    # at episode 1. For combined seasons, use their explicit
+                    # season/episode mapping or the exact broadcast date.
+                    if season_no == 1:
+                        still = assets["ani_zip"].get((1, episode_no), "")
+                    else:
+                        still = (
+                            assets["ani_zip"].get((season_no, episode_no), "") or
+                            assets["ani_zip"].get((1, episode_no), "")
+                        )
+                    if still:
+                        source = "AniZip"
+                    if not still and air_date:
+                        still = assets["by_date"].get(air_date, "")
+                        if still:
+                            source = "AniZip/Kitsu"
+                    if not still and episode_no:
+                        still = assets["kitsu_number"].get(episode_no, "")
+                        if still:
+                            source = "Kitsu"
+                    if still:
+                        episode["still_url"] = still
+                        episode["image_source"] = source
+
         update = {
             "episode_seasons": seasons,
             "episode_guide_message": message,
             "episode_guide_updated_at": datetime.now(timezone.utc),
             "episode_stills_enriched": True,
             "episode_stills_enriched_v2": True,
+            "episode_stills_enriched_v3": True,
         }
         if tmdb_id:
             update["tmdb_id"] = int(tmdb_id)
