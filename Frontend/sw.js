@@ -1,7 +1,7 @@
 'use strict';
 
 const CACHE_NAME = 'lexi-image-cache-v1';
-const MAX_IMAGE_ENTRIES = 1200;
+const MAX_IMAGE_ENTRIES = 2000;
 
 self.addEventListener('install', event => {
   event.waitUntil(self.skipWaiting());
