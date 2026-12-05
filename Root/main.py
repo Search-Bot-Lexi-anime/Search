@@ -2991,6 +2991,7 @@ async def main():
                 BotCommand(command="show", description=small_caps("Show anime records")),
                 BotCommand(command="broadcast", description=small_caps("Broadcast a message")),
                 BotCommand(command="pbroadcast", description=small_caps("Broadcast and pin a message")),
+                BotCommand(command="exportassets", description=small_caps("Export all anime images as JPG archives")),
             ]
             for owner_id in OWNER_IDS:
                 if shutdown_event.is_set():
