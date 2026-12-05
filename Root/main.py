@@ -522,12 +522,28 @@ def _refresh_anime_visual_assets(anime: dict) -> dict:
                 matches.append((score, kind, item))
         except Exception:
             log.exception("TMDB %s search failed for %s", kind, title)
-    matches.sort(key=lambda row: (row[0], float(row[2].get("popularity") or 0)), reverse=True)
+    # Never accept a fuzzy title-only match: unrelated live-action shows can win.
+    aliases = [str(x).strip().casefold() for x in (anime.get("alt_titles") or []) if str(x).strip()]
+    aliases.append(title.casefold())
+    def anime_match_score(row):
+        score, kind, item = row
+        candidate = str(item.get("name") or item.get("title") or "").strip().casefold()
+        original = str(item.get("original_name") or item.get("original_title") or "").strip().casefold()
+        alias_score = max([fuzz.ratio(alias, name) for alias in aliases for name in (candidate, original) if name] or [0])
+        genre_ids = set(item.get("genre_ids") or [])
+        language = str(item.get("original_language") or "").lower()
+        countries = set(item.get("origin_country") or [])
+        animation = 16 in genre_ids
+        japanese_or_chinese = language in ("ja", "zh") or bool(countries.intersection({"JP", "CN"}))
+        # Require a near-exact title plus animation evidence; no generic drama results.
+        return alias_score, animation, japanese_or_chinese, float(item.get("popularity") or 0)
+    matches.sort(key=anime_match_score, reverse=True)
+    valid_matches = [row for row in matches if anime_match_score(row)[0] >= 88 and anime_match_score(row)[1]]
     tmdb_id = None
     tmdb_kind = None
     tmdb_images = {"posters": [], "backdrops": [], "logos": []}
-    if matches and matches[0][0] >= 62:
-        _, tmdb_kind, selected = matches[0]
+    if valid_matches:
+        _, tmdb_kind, selected = valid_matches[0]
         tmdb_id = selected.get("id")
         try:
             tmdb_images = _visual_http_json(
@@ -589,6 +605,13 @@ def _refresh_anime_visual_assets(anime: dict) -> dict:
         kitsu_url = "https://kitsu.io/api/edge/anime?" + urlencode({"filter[text]": title, "page[limit]": 5})
         kitsu_data = _visual_http_json(kitsu_url, {"Accept": "application/vnd.api+json"})
         kitsu_items = kitsu_data.get("data") or []
+        def kitsu_score(item):
+            attrs = item.get("attributes") or {}
+            titles = attrs.get("titles") or {}
+            names = [attrs.get("canonicalTitle") or "", *titles.values()]
+            return max([fuzz.ratio(title.casefold(), str(name).casefold()) for name in names if name] or [0])
+        kitsu_items = sorted(kitsu_items, key=kitsu_score, reverse=True)
+        kitsu_items = [item for item in kitsu_items if kitsu_score(item) >= 88]
         if kitsu_items:
             attrs = kitsu_items[0].get("attributes") or {}
             poster = attrs.get("posterImage") or {}
@@ -608,8 +631,11 @@ def _refresh_anime_visual_assets(anime: dict) -> dict:
         jikan_search = _visual_http_json("https://api.jikan.moe/v4/anime?" + urlencode({"q": title, "limit": 5}))
         jikan_items = jikan_search.get("data") or []
         if jikan_items:
-            best = max(jikan_items, key=lambda x: fuzz.ratio(title.casefold(), str(x.get("title") or "").casefold()))
-            mal_id = best.get("mal_id")
+            def jikan_score(item):
+                names = [item.get("title"), item.get("title_english"), item.get("title_japanese"), *(item.get("titles") or [])]
+                return max([fuzz.ratio(title.casefold(), str(name.get("title") if isinstance(name, dict) else name).casefold()) for name in names if name] or [0])
+            best = max(jikan_items, key=jikan_score)
+            mal_id = best.get("mal_id") if jikan_score(best) >= 88 else None
             if mal_id:
                 pictures = _visual_http_json(f"https://api.jikan.moe/v4/anime/{int(mal_id)}/pictures").get("data") or []
                 for picture in pictures:
