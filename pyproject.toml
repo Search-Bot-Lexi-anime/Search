@@ -1,0 +1,2 @@
+[[tool.vercel.subscribers]]
+entrypoint = "Root.invite_revoke_worker:revoke_expired_invite"
