@@ -2887,10 +2887,8 @@ img{background-color:#17181f}
 
 <style id="lexi-detail-route-transition-and-cta-ownership-20261205">
 #homeView.lx-route-enter{animation:lxHomeRouteEnter .24s cubic-bezier(.22,.75,.25,1) both!important}
-#animePageView.lx-route-enter{animation:lxDetailRouteEnter .24s cubic-bezier(.22,.75,.25,1) both!important}
 @keyframes lxHomeRouteEnter{from{opacity:.72;transform:translateX(-12px)}to{opacity:1;transform:translateX(0)}}
-@keyframes lxDetailRouteEnter{from{opacity:.72;transform:translateX(14px)}to{opacity:1;transform:translateX(0)}}
-@media(prefers-reduced-motion:reduce){#homeView.lx-route-enter,#animePageView.lx-route-enter{animation:none!important}}
+@media(prefers-reduced-motion:reduce){#homeView.lx-route-enter{animation:none!important}}
 </style>
 <script id="lexi-detail-route-ownership-guard-20261205">
 (function(){
@@ -2916,7 +2914,6 @@ img{background-color:#17181f}
   });
   const nowHome=visible(home),nowDetail=visible(detail);
   if(nowHome&&!lastHome)enter(home);
-  if(nowDetail&&!lastDetail)enter(detail);
   lastHome=nowHome;lastDetail=nowDetail;
  }
  function schedule(){if(queued)return;queued=true;requestAnimationFrame(sync);}
