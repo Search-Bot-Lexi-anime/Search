@@ -1244,6 +1244,8 @@ body.lx-drawer-open{overflow:hidden!important;overscroll-behavior:none!important
   ['lxCategoriesPage','lxCategoryCatalogPage','lxSavedPage','lxProfilePage','lxSearchPage'].forEach(id=>{if($(id))$(id).style.display='none'});
   $('lxDrawer')?.classList.remove('open');document.body.classList.remove('lx-drawer-open');
   document.querySelectorAll('.lx-detailcta').forEach(node=>node.remove());
+  // Invalidate the previous detail route so late artwork/episode requests cannot recreate its CTA.
+  window.activePageAnime=null;
  }
  function setTabActive(tab){
   document.querySelectorAll('#lxBottom [data-lx-tab]').forEach(b=>b.classList.toggle('active',b.dataset.lxTab===tab));
@@ -1389,7 +1391,7 @@ body.lx-drawer-open{overflow:hidden!important;overscroll-behavior:none!important
   hidePages();window.activePageAnime=anime;renderDetail(anime);$('animePageView').classList.remove('hidden');
   window.scrollTo(0,0);
   if(typeof window.enrichAnimeFromAniList==='function'){
-   Promise.resolve(window.enrichAnimeFromAniList(anime)).then(()=>{if(window.activePageAnime?.anime_id===anime.anime_id)renderDetail(anime);}).catch(()=>{});
+   Promise.resolve(window.enrichAnimeFromAniList(anime)).then(()=>{if(window.activePageAnime?.anime_id===anime.anime_id&&!$('animePageView').classList.contains('hidden'))renderDetail(anime);}).catch(()=>{});
   }
  }
  window.populateAnimePage=renderDetail;
