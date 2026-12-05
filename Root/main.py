@@ -567,14 +567,15 @@ def _refresh_anime_visual_assets(anime: dict) -> dict:
     logos = tmdb_images.get("logos") or []
     primary_poster = best_image(posters, 2 / 3)
     primary_backdrop = best_image(backdrops, 16 / 9)
-    if not primary_poster and matches:
-        path = matches[0][2].get("poster_path")
-        if path:
-            primary_poster = {"file_path": path, "width": 1000}
-    if not primary_backdrop and matches:
-        path = matches[0][2].get("backdrop_path")
-        if path:
-            primary_backdrop = {"file_path": path, "width": 1920}
+    # Never fall back to the first raw search result. It may be a live-action
+    # title with a similar name (this caused unrelated K-drama posters to be saved).
+    # Only use search-result artwork after the result has passed the anime match gate.
+    if valid_matches:
+        selected = valid_matches[0][2]
+        if not primary_poster and selected.get("poster_path"):
+            primary_poster = {"file_path": selected["poster_path"], "width": 1000}
+        if not primary_backdrop and selected.get("backdrop_path"):
+            primary_backdrop = {"file_path": selected["backdrop_path"], "width": 1920}
 
     poster_url = _tmdb_image_url(primary_poster.get("file_path"), 2000) if primary_poster else ""
     banner_url = _tmdb_image_url(primary_backdrop.get("file_path"), 3840) if primary_backdrop else ""
@@ -651,8 +652,10 @@ def _refresh_anime_visual_assets(anime: dict) -> dict:
     # A hard minimum here previously discarded otherwise valid TMDB posters/backdrops,
     # leaving the old low-resolution artwork in MongoDB and the UI placeholder visible.
     return {
-        "poster_url": poster_url or anime.get("poster_url", ""),
-        "banner_url": banner_url or anime.get("banner_url", ""),
+        # Do not retain a previously mismatched poster/banner when no verified
+        # provider result exists. Empty values let the UI use its neutral fallback.
+        "poster_url": poster_url,
+        "banner_url": banner_url,
         "logo_url": logo_url,
         "gallery": visuals[:40],
         "visual_count": len(visuals[:40]),
