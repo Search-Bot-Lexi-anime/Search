@@ -362,15 +362,29 @@ def health():
     except Exception:
         runtime_state["database"] = "unavailable"
         log.exception("Health check MongoDB ping failed")
+    menu_button_url = ""
     try:
         webhook_info = telegram_api_call("getWebhookInfo", {})
         expected_url = f"{WEB_APP_URL}/telegram/webhook" if WEB_APP_URL else ""
-        runtime_state["telegram"] = "connected" if expected_url and webhook_info.get("url") == expected_url else "webhook_not_configured"
+        webhook_ready = bool(expected_url and webhook_info.get("url") == expected_url)
+        expected_menu_url = WEB_APP_URL + "/" if WEB_APP_URL else ""
+        menu_button = telegram_api_call("getChatMenuButton", {})
+        menu_button_url = (menu_button.get("web_app") or {}).get("url", "")
+        if expected_menu_url and menu_button_url != expected_menu_url:
+            telegram_api_call("setChatMenuButton", {
+                "menu_button": {
+                    "type": "web_app",
+                    "text": "Index",
+                    "web_app": {"url": expected_menu_url},
+                }
+            })
+            menu_button_url = expected_menu_url
+        runtime_state["telegram"] = "connected" if webhook_ready else "webhook_not_configured"
     except Exception:
         runtime_state["telegram"] = "unavailable"
-        log.exception("Health check Telegram webhook lookup failed")
+        log.exception("Health check Telegram configuration failed")
     ready = runtime_state["database"] == "connected" and runtime_state["telegram"] == "connected"
-    return {"status": "ok" if ready else "starting", "bot": "Search", "framework": "aiogram", "website": "Lexi Anime", **runtime_state}, (200 if ready else 503)
+    return {"status": "ok" if ready else "starting", "bot": "Search", "framework": "aiogram", "website": "Lexi Anime", "menu_button_url": menu_button_url, **runtime_state}, (200 if ready else 503)
 
 def telegram_api_call(method: str, payload: dict) -> dict:
     url = f"https://api.telegram.org/bot{BOT_TOKEN}/{method}"
