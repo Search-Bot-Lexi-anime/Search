@@ -14,7 +14,7 @@ import urllib.error
 import urllib.request
 from datetime import datetime, timezone
 from html import escape, unescape
-from urllib.parse import parse_qsl
+from urllib.parse import parse_qsl, urlencode
 
 from aiogram import Bot, Dispatcher, F
 from aiogram.client.default import DefaultBotProperties
@@ -484,6 +484,176 @@ def revoke_web_invite(chat_id: int, invite_link: str):
         web_active_links_collection.delete_one({"invite_link": invite_link})
     except Exception:
         log.exception("Could not revoke Lexi Anime invite link; it will be retried")
+
+
+def _visual_http_json(url: str, headers: dict | None = None) -> dict:
+    req = urllib.request.Request(url, headers={"User-Agent": "LexiAnimeCatalog/1.0", "Accept": "application/json", **(headers or {})})
+    with urllib.request.urlopen(req, timeout=14) as response:
+        return json.loads(response.read().decode("utf-8"))
+
+
+def _tmdb_image_url(path: str, width: int) -> str:
+    if not path:
+        return ""
+    source = "https://image.tmdb.org/t/p/original/" + path.lstrip("/")
+    # wsrv.nl is an optional delivery/format CDN; it cannot create detail absent from the source.
+    return "https://wsrv.nl/?" + urlencode({"url": source, "w": width, "fit": "inside", "output": "webp", "q": 92})
+
+
+def _refresh_anime_visual_assets(anime: dict) -> dict:
+    api_key = (os.getenv("TMDB_API") or "").strip()
+    if not api_key:
+        raise RuntimeError("TMDB_API is not configured in Vercel")
+    title = str(anime.get("anilist_query") or anime.get("title") or "").strip()
+    if not title:
+        raise RuntimeError("Anime has no searchable title")
+    tmdb_root = "https://api.themoviedb.org/3"
+    tmdb_headers = {"Authorization": "Bearer " + api_key} if api_key.startswith("eyJ") else {}
+    tmdb_auth = {} if tmdb_headers else {"api_key": api_key}
+    tmdb_params = urlencode({**tmdb_auth, "query": title, "include_adult": "false"})
+    matches = []
+    for kind in ("tv", "movie"):
+        try:
+            payload = _visual_http_json(f"{tmdb_root}/search/{kind}?{tmdb_params}", tmdb_headers)
+            for item in payload.get("results", [])[:8]:
+                candidate = str(item.get("name") or item.get("title") or "")
+                original = str(item.get("original_name") or item.get("original_title") or "")
+                score = max(fuzz.ratio(title.casefold(), candidate.casefold()), fuzz.ratio(title.casefold(), original.casefold()))
+                matches.append((score, kind, item))
+        except Exception:
+            log.exception("TMDB %s search failed for %s", kind, title)
+    matches.sort(key=lambda row: (row[0], float(row[2].get("popularity") or 0)), reverse=True)
+    tmdb_id = None
+    tmdb_kind = None
+    tmdb_images = {"posters": [], "backdrops": [], "logos": []}
+    if matches and matches[0][0] >= 62:
+        _, tmdb_kind, selected = matches[0]
+        tmdb_id = selected.get("id")
+        try:
+            tmdb_images = _visual_http_json(
+                f"{tmdb_root}/{tmdb_kind}/{tmdb_id}/images?{urlencode({**tmdb_auth, 'include_image_language': 'en,null'})}", tmdb_headers
+            )
+        except Exception:
+            log.exception("TMDB images lookup failed for %s", title)
+
+    def best_image(items, preferred_ratio=None):
+        valid = [item for item in items if item.get("file_path") and int(item.get("width") or 0) > 0]
+        if not valid:
+            return None
+        def rank(item):
+            ratio = float(item.get("aspect_ratio") or 0)
+            ratio_score = 0 if preferred_ratio is None else abs(ratio - preferred_ratio)
+            return (int(item.get("width") or 0), float(item.get("vote_average") or 0), -ratio_score)
+        return max(valid, key=rank)
+
+    posters = tmdb_images.get("posters") or []
+    backdrops = tmdb_images.get("backdrops") or []
+    logos = tmdb_images.get("logos") or []
+    primary_poster = best_image(posters, 2 / 3)
+    primary_backdrop = best_image(backdrops, 16 / 9)
+    if not primary_poster and matches:
+        path = matches[0][2].get("poster_path")
+        if path:
+            primary_poster = {"file_path": path, "width": 1000}
+    if not primary_backdrop and matches:
+        path = matches[0][2].get("backdrop_path")
+        if path:
+            primary_backdrop = {"file_path": path, "width": 1920}
+
+    poster_url = _tmdb_image_url(primary_poster.get("file_path"), 2000) if primary_poster else ""
+    banner_url = _tmdb_image_url(primary_backdrop.get("file_path"), 3840) if primary_backdrop else ""
+    logo = best_image(logos)
+    logo_url = _tmdb_image_url(logo.get("file_path"), 2000) if logo else ""
+
+    visuals = []
+    seen = set()
+    def add(url, label, source):
+        url = str(url or "").strip()
+        if url.startswith("https://") and url not in seen:
+            seen.add(url)
+            visuals.append({"url": url, "label": str(label or "Anime Visual")[:120], "source": source})
+
+    if poster_url:
+        add(poster_url, "Official Poster", "tmdb")
+    if banner_url:
+        add(banner_url, "Official Backdrop", "tmdb")
+    for item in sorted(backdrops, key=lambda x: (int(x.get("width") or 0), float(x.get("vote_average") or 0)), reverse=True):
+        add(_tmdb_image_url(item.get("file_path"), 3840), "Cinematic Backdrop", "tmdb")
+    for item in sorted(posters, key=lambda x: (int(x.get("width") or 0), float(x.get("vote_average") or 0)), reverse=True):
+        add(_tmdb_image_url(item.get("file_path"), 2000), "Official Poster", "tmdb")
+    if logo_url:
+        add(logo_url, "Title Logo", "tmdb")
+
+    # Standby sources: Kitsu original assets, then Jikan/MAL high-size pictures.
+    try:
+        kitsu_url = "https://kitsu.io/api/edge/anime?" + urlencode({"filter[text]": title, "page[limit]": 5})
+        kitsu_data = _visual_http_json(kitsu_url, {"Accept": "application/vnd.api+json"})
+        kitsu_items = kitsu_data.get("data") or []
+        if kitsu_items:
+            attrs = kitsu_items[0].get("attributes") or {}
+            poster = attrs.get("posterImage") or {}
+            cover = attrs.get("coverImage") or {}
+            kitsu_poster = poster.get("original") or poster.get("large") or poster.get("medium")
+            kitsu_cover = cover.get("original") or cover.get("large") or cover.get("small")
+            add(kitsu_poster, "Official Poster", "kitsu")
+            add(kitsu_cover, "Wide Anime Visual", "kitsu")
+            if not poster_url and kitsu_poster:
+                poster_url = kitsu_poster
+            if not banner_url and kitsu_cover:
+                banner_url = kitsu_cover
+    except Exception:
+        log.info("Kitsu fallback unavailable for %s", title, exc_info=True)
+
+    try:
+        jikan_search = _visual_http_json("https://api.jikan.moe/v4/anime?" + urlencode({"q": title, "limit": 5}))
+        jikan_items = jikan_search.get("data") or []
+        if jikan_items:
+            best = max(jikan_items, key=lambda x: fuzz.ratio(title.casefold(), str(x.get("title") or "").casefold()))
+            mal_id = best.get("mal_id")
+            if mal_id:
+                pictures = _visual_http_json(f"https://api.jikan.moe/v4/anime/{int(mal_id)}/pictures").get("data") or []
+                for picture in pictures:
+                    image = picture.get("webp") or picture.get("jpg") or {}
+                    jikan_image = image.get("large_image_url") or image.get("image_url")
+                    add(jikan_image, "Anime Key Visual", "jikan")
+                    if not poster_url and jikan_image:
+                        poster_url = jikan_image
+    except Exception:
+        log.info("Jikan fallback unavailable for %s", title, exc_info=True)
+
+    if len(visuals) < 10:
+        raise ValueError(f"Only {len(visuals)} unique high-quality images found; refusing to mark this anime complete")
+    return {
+        "poster_url": poster_url or anime.get("poster_url", ""),
+        "banner_url": banner_url or anime.get("banner_url", ""),
+        "logo_url": logo_url,
+        "gallery": visuals[:40],
+        "visual_source": "tmdb+kitsu+jikan",
+        "tmdb_id": tmdb_id,
+        "tmdb_media_type": tmdb_kind,
+        "visuals_updated_at": datetime.now(timezone.utc),
+    }
+
+
+@health_app.post("/api/admin/catalog/<anime_id>/refresh-visuals")
+def admin_catalog_refresh_visuals(anime_id):
+    if not verify_catalog_admin():
+        return jsonify({"error": "Owner authentication required"}), 403
+    anime = web_catalog_collection.find_one({"anime_id": anime_id, "is_hub": {"$ne": True}})
+    if not anime:
+        return jsonify({"error": "Anime not found"}), 404
+    try:
+        assets = _refresh_anime_visual_assets(anime)
+        web_catalog_collection.update_one({"anime_id": anime_id}, {"$set": assets})
+        return jsonify({"ok": True, "anime_id": anime_id, "poster_url": assets["poster_url"],
+                        "banner_url": assets["banner_url"], "logo_url": assets["logo_url"], "visual_count": len(assets["gallery"]), "gallery": assets["gallery"],
+                        "source": assets["visual_source"], "tmdb_id": assets["tmdb_id"]})
+    except ValueError as exc:
+        return jsonify({"ok": False, "error": str(exc), "anime_id": anime_id}), 422
+    except Exception as exc:
+        log.exception("High-quality visual refresh failed for %s", anime_id)
+        return jsonify({"ok": False, "error": "Image provider request failed", "detail": str(exc)[:240]}), 502
+
 
 @health_app.put("/api/admin/catalog/<anime_id>/visuals")
 def admin_catalog_visuals_update(anime_id):
