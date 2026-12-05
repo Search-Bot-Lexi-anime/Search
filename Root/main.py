@@ -621,13 +621,16 @@ def _refresh_anime_visual_assets(anime: dict) -> dict:
     except Exception:
         log.info("Jikan fallback unavailable for %s", title, exc_info=True)
 
-    if len(visuals) < 10:
-        raise ValueError(f"Only {len(visuals)} unique high-quality images found; refusing to mark this anime complete")
+    # Save every verified asset even when a title has fewer than 10 source images.
+    # A hard minimum here previously discarded otherwise valid TMDB posters/backdrops,
+    # leaving the old low-resolution artwork in MongoDB and the UI placeholder visible.
     return {
         "poster_url": poster_url or anime.get("poster_url", ""),
         "banner_url": banner_url or anime.get("banner_url", ""),
         "logo_url": logo_url,
         "gallery": visuals[:40],
+        "visual_count": len(visuals[:40]),
+        "visual_target_met": len(visuals) >= 10,
         "visual_source": "tmdb+kitsu+jikan",
         "tmdb_id": tmdb_id,
         "tmdb_media_type": tmdb_kind,
