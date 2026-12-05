@@ -508,11 +508,13 @@ def _refresh_anime_visual_assets(anime: dict) -> dict:
     if not title:
         raise RuntimeError("Anime has no searchable title")
     tmdb_root = "https://api.themoviedb.org/3"
-    tmdb_params = urlencode({"api_key": api_key, "query": title, "include_adult": "false"})
+    tmdb_headers = {"Authorization": "Bearer " + api_key} if api_key.startswith("eyJ") else {}
+    tmdb_auth = {} if tmdb_headers else {"api_key": api_key}
+    tmdb_params = urlencode({**tmdb_auth, "query": title, "include_adult": "false"})
     matches = []
     for kind in ("tv", "movie"):
         try:
-            payload = _visual_http_json(f"{tmdb_root}/search/{kind}?{tmdb_params}")
+            payload = _visual_http_json(f"{tmdb_root}/search/{kind}?{tmdb_params}", tmdb_headers)
             for item in payload.get("results", [])[:8]:
                 candidate = str(item.get("name") or item.get("title") or "")
                 original = str(item.get("original_name") or item.get("original_title") or "")
@@ -529,7 +531,7 @@ def _refresh_anime_visual_assets(anime: dict) -> dict:
         tmdb_id = selected.get("id")
         try:
             tmdb_images = _visual_http_json(
-                f"{tmdb_root}/{tmdb_kind}/{tmdb_id}/images?{urlencode({'api_key': api_key, 'include_image_language': 'en,null'})}"
+                f"{tmdb_root}/{tmdb_kind}/{tmdb_id}/images?{urlencode({**tmdb_auth, 'include_image_language': 'en,null'})}", tmdb_headers
             )
         except Exception:
             log.exception("TMDB images lookup failed for %s", title)
@@ -591,8 +593,14 @@ def _refresh_anime_visual_assets(anime: dict) -> dict:
             attrs = kitsu_items[0].get("attributes") or {}
             poster = attrs.get("posterImage") or {}
             cover = attrs.get("coverImage") or {}
-            add(poster.get("original") or poster.get("large") or poster.get("medium"), "Official Poster", "kitsu")
-            add(cover.get("original") or cover.get("large") or cover.get("small"), "Wide Anime Visual", "kitsu")
+            kitsu_poster = poster.get("original") or poster.get("large") or poster.get("medium")
+            kitsu_cover = cover.get("original") or cover.get("large") or cover.get("small")
+            add(kitsu_poster, "Official Poster", "kitsu")
+            add(kitsu_cover, "Wide Anime Visual", "kitsu")
+            if not poster_url and kitsu_poster:
+                poster_url = kitsu_poster
+            if not banner_url and kitsu_cover:
+                banner_url = kitsu_cover
     except Exception:
         log.info("Kitsu fallback unavailable for %s", title, exc_info=True)
 
@@ -606,7 +614,10 @@ def _refresh_anime_visual_assets(anime: dict) -> dict:
                 pictures = _visual_http_json(f"https://api.jikan.moe/v4/anime/{int(mal_id)}/pictures").get("data") or []
                 for picture in pictures:
                     image = picture.get("webp") or picture.get("jpg") or {}
-                    add(image.get("large_image_url") or image.get("image_url"), "Anime Key Visual", "jikan")
+                    jikan_image = image.get("large_image_url") or image.get("image_url")
+                    add(jikan_image, "Anime Key Visual", "jikan")
+                    if not poster_url and jikan_image:
+                        poster_url = jikan_image
     except Exception:
         log.info("Jikan fallback unavailable for %s", title, exc_info=True)
 
@@ -635,7 +646,7 @@ def admin_catalog_refresh_visuals(anime_id):
         assets = _refresh_anime_visual_assets(anime)
         web_catalog_collection.update_one({"anime_id": anime_id}, {"$set": assets})
         return jsonify({"ok": True, "anime_id": anime_id, "poster_url": assets["poster_url"],
-                        "banner_url": assets["banner_url"], "visual_count": len(assets["gallery"]), "gallery": assets["gallery"],
+                        "banner_url": assets["banner_url"], "logo_url": assets["logo_url"], "visual_count": len(assets["gallery"]), "gallery": assets["gallery"],
                         "source": assets["visual_source"], "tmdb_id": assets["tmdb_id"]})
     except ValueError as exc:
         return jsonify({"ok": False, "error": str(exc), "anime_id": anime_id}), 422
