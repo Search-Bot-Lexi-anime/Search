@@ -2835,34 +2835,86 @@ async def broadcast_message(source: Message, pin: bool = False) -> tuple[int, in
 async def share_handler(message: Message):
     if not is_private_chat(message.chat) or not message.from_user or not is_owner(message.from_user.id):
         return
+
     user_id = message.from_user.id
-    old = pending_share.pop(user_id, None)
-    if old and old.get("task") and not old["task"].done():
-        old["task"].cancel()
-    request_base = int(time.time_ns() % 1_999_999_998) + 1
-    channel_request_id, group_request_id = request_base + 1, request_base + 2
+    # Telegram retries webhook updates when a handler raises after sending a message.
+    # Claim each /share command atomically before sending anything, so a retry
+    # cannot create another export panel.
+    command_claim = f"share_command:{message.chat.id}:{message.message_id}"
+    try:
+        claim = await asyncio.to_thread(
+            bot_settings_collection.update_one,
+            {"_id": command_claim},
+            {"$setOnInsert": {"created_at": time.time(), "user_id": user_id}},
+            upsert=True,
+        )
+        if claim.upserted_id is None:
+            log.info("Ignoring duplicate /share update chat=%s message=%s",
+                     message.chat.id, message.message_id)
+            return
+    except Exception:
+        log.exception("Could not claim /share command idempotency key")
+        # Fail closed: never send a potentially duplicated panel if deduplication
+        # storage is unavailable.
+        return
+
+    old_session = pending_share.pop(user_id, None)
+    if old_session and old_session.get("task") and not old_session["task"].done():
+        old_session["task"].cancel()
+
+    request_base = (message.message_id * 2 + (user_id % 100000)) % 2_000_000_000
+    channel_request_id = request_base + 1
+    group_request_id = request_base + 2
     panel = await bot.send_message(
         chat_id=message.chat.id,
         text="<b>Export All Saved Anime Search Results</b> <i>In any selected chats:</i>",
         protect_content=content_protection(message.chat.id),
     )
-    picker = await bot.send_message(
-        chat_id=message.chat.id, text="<i>Select a chat Below.👇</i>",
-        reply_markup=ReplyKeyboardMarkup(keyboard=[[
-            KeyboardButton(text=small_caps("Channel"), request_chat=KeyboardButtonRequestChat(
-                request_id=channel_request_id, chat_is_channel=True,
-                user_administrator_rights=ChatAdministratorRights(can_manage_chat=True))),
-            KeyboardButton(text=small_caps("Group"), request_chat=KeyboardButtonRequestChat(
-                request_id=group_request_id, chat_is_channel=False,
-                user_administrator_rights=ChatAdministratorRights(can_manage_chat=True))),
-        ]], resize_keyboard=True, one_time_keyboard=True,
-            input_field_placeholder="Select a destination chat"),
-    )
+
+    # Save state before opening the keyboard. If Telegram rejects request_chat
+    # (for example due to an old Bot API server), report it on the existing panel
+    # instead of throwing and causing Telegram to redeliver /share repeatedly.
     pending_share[user_id] = {
-        "chat_id": message.chat.id, "panel_message_id": panel.message_id,
-        "picker_message_id": picker.message_id,
-        "request_ids": {channel_request_id, group_request_id}, "stage": "selecting",
+        "chat_id": message.chat.id,
+        "panel_message_id": panel.message_id,
+        "picker_message_id": None,
+        "request_ids": {channel_request_id, group_request_id},
+        "stage": "opening_picker",
     }
+    try:
+        picker = await bot.send_message(
+            chat_id=message.chat.id,
+            text="<i>Select a chat Below.👇</i>",
+            reply_markup=ReplyKeyboardMarkup(keyboard=[[
+                KeyboardButton(text=small_caps("Channel"), request_chat=KeyboardButtonRequestChat(
+                    request_id=channel_request_id,
+                    chat_is_channel=True,
+                    user_administrator_rights=ChatAdministratorRights(can_manage_chat=True),
+                )),
+                KeyboardButton(text=small_caps("Group"), request_chat=KeyboardButtonRequestChat(
+                    request_id=group_request_id,
+                    chat_is_channel=False,
+                    user_administrator_rights=ChatAdministratorRights(can_manage_chat=True),
+                )),
+            ]], resize_keyboard=True, one_time_keyboard=True,
+                input_field_placeholder="Select a destination chat"),
+        )
+        pending_share[user_id]["picker_message_id"] = picker.message_id
+        pending_share[user_id]["stage"] = "selecting"
+    except Exception as exc:
+        log.exception("Could not open /share destination picker")
+        pending_share.pop(user_id, None)
+        try:
+            await bot.edit_message_text(
+                chat_id=message.chat.id,
+                message_id=panel.message_id,
+                text="<b>Export All Saved Anime Search Results</b> <i>In any selected chats:</i>\n\n"
+                     "<i>Destination picker could not be opened. Please check the bot's Telegram Bot API compatibility and try /share again.</i>",
+            )
+        except Exception:
+            log.exception("Could not report /share picker failure")
+        return
+
     try:
         await bot.delete_message(chat_id=message.chat.id, message_id=message.message_id)
     except Exception:
