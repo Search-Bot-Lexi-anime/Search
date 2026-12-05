@@ -2839,7 +2839,7 @@ async def share_handler(message: Message):
     old = pending_share.pop(user_id, None)
     if old and old.get("task") and not old["task"].done():
         old["task"].cancel()
-    request_base = (int(time.time()) % 1_000_000_000) * 10 + (user_id % 10)
+    request_base = int(time.time_ns() % 1_999_999_998) + 1
     channel_request_id, group_request_id = request_base + 1, request_base + 2
     panel = await bot.send_message(
         chat_id=message.chat.id,
@@ -2872,7 +2872,7 @@ async def share_handler(message: Message):
 async def run_share_export(session: dict, destination_chat_id: int):
     panel_chat_id, panel_message_id = session["chat_id"], session["panel_message_id"]
     records = await asyncio.to_thread(lambda: list(anime_collection.find(
-        {}, {"_id": 0, "id": 1}
+        {}, {"_id": 0, "id": 1, "link": 1, "key": 1}
     ).sort([("id", 1)])))
     button_cfg = await asyncio.to_thread(get_result_button_settings)
     for record in records:
@@ -2960,8 +2960,13 @@ async def all_messages_handler(message: Message):
                 return
             current_bot = bot_profile or await bot.get_me()
             bot_member = await bot.get_chat_member(shared.chat_id, current_bot.id)
-            if getattr(bot_member, "status", "") not in {"administrator", "creator"}:
-                await bot.send_message(message.chat.id, "<i>Please add the bot as an administrator with posting permission, then use /share again.</i>")
+            bot_status = getattr(bot_member, "status", "")
+            can_post = getattr(bot_member, "can_post_messages", None)
+            can_send = getattr(bot_member, "can_send_messages", None)
+            if bot_status not in {"administrator", "creator"} or (
+                shared.chat_id < 0 and can_post is False and can_send is False
+            ):
+                await bot.send_message(message.chat.id, "<i>Please make the bot an administrator with permission to post messages in the selected destination, then use /share again.</i>")
                 pending_share.pop(user_id, None)
                 return
         except Exception:
