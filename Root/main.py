@@ -1882,6 +1882,12 @@ class PersistentSessionMap(dict):
     def __init__(self, namespace: str):
         super().__init__()
         self.namespace = namespace
+        try:
+            owner_sessions_collection.create_index(
+                "expires_at", expireAfterSeconds=0, name="owner_sessions_expiry_ttl"
+            )
+        except Exception:
+            log.debug("Could not ensure owner-session TTL index", exc_info=True)
 
     def _doc_id(self, key):
         return f"{self.namespace}:{key}"
@@ -1946,6 +1952,13 @@ class PersistentSessionMap(dict):
     def get(self, key, default=None):
         return self[key] if key in self else default
 
+    def setdefault(self, key, default=None):
+        if key in self:
+            return self[key]
+        value = {} if default is None else default
+        self[key] = value
+        return value
+
     def __setitem__(self, key, value):
         dict.__setitem__(self, key, value)
         self._save(key, value)
@@ -1970,7 +1983,7 @@ class PersistentSessionMap(dict):
 pending: dict[int, dict] = PersistentSessionMap("pending")
 pending_broadcast: dict[int, dict] = PersistentSessionMap("broadcast")
 pending_share: dict[int, dict] = PersistentSessionMap("share")
-owner_ui_state: dict[int, dict] = {}
+owner_ui_state: dict[int, dict] = PersistentSessionMap("ui")
 
 _owner_session_locks: dict[int, asyncio.Lock] = {}
 
@@ -1991,12 +2004,12 @@ async def persist_owner_sessions_middleware(handler, event, data):
         return await handler(event, data)
     lock = _owner_session_locks.setdefault(user_id, asyncio.Lock())
     async with lock:
-        for store in (pending, pending_broadcast, pending_share):
+        for store in (pending, pending_broadcast, pending_share, owner_ui_state):
             store.clear_key(user_id)
         try:
             return await handler(event, data)
         finally:
-            for store in (pending, pending_broadcast, pending_share):
+            for store in (pending, pending_broadcast, pending_share, owner_ui_state):
                 await asyncio.to_thread(store.flush_key, user_id)
 
 
