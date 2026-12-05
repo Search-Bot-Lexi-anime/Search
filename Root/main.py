@@ -90,6 +90,12 @@ def disable_web_cache(response):
     return response
 bot_profile = None
 
+@health_app.get("/sw.js")
+def web_image_cache_worker():
+    response = send_from_directory(FRONTEND_DIR, "sw.js", mimetype="application/javascript")
+    response.headers["Service-Worker-Allowed"] = "/"
+    return response
+
 @health_app.get("/")
 def web_home():
     return send_from_directory(FRONTEND_DIR, "index.html")
@@ -483,6 +489,9 @@ def configure_telegram_webhook():
         {"command": "pbroadcast", "description": "Broadcast and pin a message"},
         {"command": "exportassets", "description": "Export anime images as JPG archives"},
         {"command": "refreshassets", "description": "Refresh verified anime artwork"},
+        {"command": "share", "description": "Export saved anime posts to a chat"},
+        {"command": "commands", "description": "Open bot settings"},
+        {"command": "setstart", "description": "Configure the start message"},
     ]
     for owner_id in OWNER_IDS:
         telegram_api_call("setMyCommands", {
@@ -3702,6 +3711,8 @@ async def main():
                 BotCommand(command="exportassets", description=small_caps("Export all anime images as JPG archives")),
                 BotCommand(command="refreshassets", description=small_caps("Refresh verified anime artwork")),
                 BotCommand(command="share", description=small_caps("Export saved anime posts to a chat")),
+                BotCommand(command="commands", description=small_caps("Open bot settings")),
+                BotCommand(command="setstart", description=small_caps("Configure the start message")),
             ]
             for owner_id in OWNER_IDS:
                 if shutdown_event.is_set():
