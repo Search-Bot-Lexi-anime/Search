@@ -1624,8 +1624,8 @@ async def export_assets_handler(message: Message):
         used_urls = set()
         with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_STORED) as bundle:
             assets = [
-                ("Poster.jpg", anime.get("poster_url")),
-                ("Banner.jpg", anime.get("banner_url")),
+                ("Poster", anime.get("poster_url")),
+                ("Banner", anime.get("banner_url")),
             ]
             visuals = []
             for item in anime.get("gallery") or []:
