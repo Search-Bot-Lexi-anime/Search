@@ -1777,8 +1777,9 @@ body>.lx-detailcta button:first-child,body>.lx-detailcta .lx-save{transform:none
 #animePageView .relative.z-10.max-w-7xl>button{display:grid!important;place-items:center!important;align-content:center!important;justify-content:center!important;box-sizing:border-box!important;width:42px!important;height:42px!important;min-width:42px!important;padding:0!important;gap:0!important;font-size:0!important;line-height:0!important}
 #animePageView .relative.z-10.max-w-7xl>button svg{display:block!important;width:20px!important;height:20px!important;margin:0!important;flex:none!important}
 #pageGalleryStrip{align-items:flex-start!important}
-#pageGalleryStrip>[data-gallery-url]{flex:0 0 min(76vw,280px)!important;width:min(76vw,280px)!important}
-#pageGalleryStrip img{display:block!important;width:100%!important;height:auto!important;aspect-ratio:16/9!important;object-fit:cover!important;image-rendering:auto!important}
+#pageGalleryStrip>article{flex:0 0 auto!important;width:auto!important;max-width:78vw!important}
+#pageGalleryStrip>article button{display:block!important;width:auto!important;max-width:78vw!important}
+#pageGalleryStrip img{display:block!important;width:auto!important;height:auto!important;max-width:78vw!important;max-height:320px!important;aspect-ratio:auto!important;object-fit:contain!important;image-rendering:auto!important;transform:none!important}
 #pageGalleryStrip button>span{background:#111!important}
 #timerModal{z-index:1000!important;pointer-events:auto!important}
 #timerModal>div{position:relative;z-index:1001!important}
@@ -2167,8 +2168,8 @@ body>.lx-detailcta .lx-save svg{display:block!important;width:23px!important;hei
 #animePageView>div:nth-child(2){position:relative!important;z-index:2!important;margin:0!important;padding:0 16px 8px!important;background:#000!important;background-image:none!important}
 #animePageView>div:nth-child(2)>.grid:first-child{margin-top:0!important}
 #animePageView .glass-panel,#animePageView .glass-panel *,#animePageView #relatedGrid,#animePageView #relatedGrid *{opacity:1!important;filter:none!important;-webkit-filter:none!important}
-#animePageView #pageGalleryStrip>button{width:clamp(112px,34vw,164px)!important;flex:0 0 clamp(112px,34vw,164px)!important}
-#animePageView #pageGalleryStrip img{aspect-ratio:9/16!important;object-fit:cover!important}
+#animePageView #pageGalleryStrip>article{width:auto!important;max-width:78vw!important;flex:0 0 auto!important}
+#animePageView #pageGalleryStrip img{width:auto!important;height:auto!important;max-width:78vw!important;max-height:320px!important;aspect-ratio:auto!important;object-fit:contain!important;transform:none!important}
 #animePageView #relatedGrid .lx-card{flex:0 0 132px!important;width:132px!important;min-width:132px!important}
 #animePageView>div:nth-child(2)>section:last-child{margin-bottom:0!important;padding-bottom:0!important}
 #animePageView>div:nth-child(2){padding-bottom:8px!important}
