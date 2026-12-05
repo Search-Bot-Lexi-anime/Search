@@ -175,7 +175,7 @@ async function refreshAllCatalogVisuals() {
   await new Promise(resolve=>window.setTimeout(resolve,1250));
  }
  console.info('TMDB-first HD visual refresh finished.',{completed,failed,total:pending.length});
-} function updateVisiblePosterDOM(anime) { document.querySelectorAll(`[data-poster-id="${anime.anime_id}"]`).forEach(box => { if (anime.poster_url) { box.innerHTML = `<img src="${anime.poster_url}" alt="${anime.title}" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition duration-500" />`; } }); /* Refresh hero if this anime is currently displayed */ const trending = getMostPopularList(); if (trending[currentSlide]?.anime_id === anime.anime_id) { renderHero(currentSlide); } /* Refresh detail page if currently open */ if (activePageAnime?.anime_id === anime.anime_id) { populateAnimePage(anime); } } /* Observe cards entering viewport and fetch their real artwork lazily */ const posterObserver = new IntersectionObserver((entries) => { entries.forEach(entry => { if (!entry.isIntersecting) return; const id = entry.target.dataset.posterId; const anime = ANIME_CATALOG.find(a => a.anime_id === id); if (anime) { enrichAnimeFromAniList(anime); } posterObserver.unobserve(entry.target); }); }, { rootMargin: '250px' }); function observeAllPosters() { document.querySelectorAll('[data-poster-id]').forEach(el => { const anime = ANIME_CATALOG.find(a => a.anime_id === el.dataset.posterId); if (anime && !anime.poster_url) posterObserver.observe(el); }); } /* =========================================================================
+} function updateVisiblePosterDOM(anime) { document.querySelectorAll(`[data-poster-id="${anime.anime_id}"]`).forEach(box => { if (!anime.poster_url) return; const existing = box.querySelector('img'); if (existing) { const current = existing.getAttribute('src') || ''; const loaded = existing.complete && existing.naturalWidth > 0; if (!loaded && !current) { existing.src = anime.poster_url; } return; } const img = document.createElement('img'); img.src = anime.poster_url; img.alt = anime.title || ''; img.loading = 'eager'; img.decoding = 'async'; img.className = 'w-full h-full object-cover group-hover:scale-105 transition duration-500'; box.appendChild(img); }); /* Refresh hero if this anime is currently displayed */ const trending = getMostPopularList(); if (trending[currentSlide]?.anime_id === anime.anime_id) { renderHero(currentSlide); } /* Refresh detail page if currently open */ if (activePageAnime?.anime_id === anime.anime_id) { populateAnimePage(activePageAnime); } } /* Observe cards entering viewport and fetch their real artwork lazily */ const posterObserver = new IntersectionObserver((entries) => { entries.forEach(entry => { if (!entry.isIntersecting) return; const id = entry.target.dataset.posterId; const anime = ANIME_CATALOG.find(a => a.anime_id === id); if (anime) { enrichAnimeFromAniList(anime); } posterObserver.unobserve(entry.target); }); }, { rootMargin: '250px' }); function observeAllPosters() { document.querySelectorAll('[data-poster-id]').forEach(el => { const anime = ANIME_CATALOG.find(a => a.anime_id === el.dataset.posterId); if (anime && !anime.poster_url) posterObserver.observe(el); }); } /* =========================================================================
  * 6. VISUAL HELPERS
  ========================================================================= */ function getBackdropStyle(anime) { const img = anime.banner_url || anime.poster_url; if (img) return `background-image: url('${img}');`; return `background: radial-gradient(circle at 75% 25%, ${anime.theme_color || '#F47521'}BB 0%, #14161D 52%, #0B0C10 100%);`; } function getPosterInnerHTML(anime) { if (anime.poster_url) { return `<img src="${anime.poster_url}" data-original="${anime.poster_url}" referrerpolicy="no-referrer" onerror="window.lxCardImageError(this)" alt="${anime.title}" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition duration-500" />`; } return ` <div class="w-full h-full flex flex-col justify-between p-3.5" style="background: linear-gradient(145deg, ${anime.theme_color || '#F47521'} 0%, #14161D 78%, #0B0C10 100%);"> <div class="flex justify-end opacity-25"> <svg class="w-9 h-9 text-white fill-current" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg> </div> <div> <span class="text-[9px] font-extrabold uppercase tracking-widest text-white/75">Lexi Anime</span> <h4 class="font-display font-black text-base leading-tight text-white line-clamp-3 mt-0.5">${anime.title}</h4> </div> </div> `; } /* =========================================================================
  * 7. HERO SLIDER & HUBS STRIP
@@ -721,7 +721,7 @@ header.glass-nav{display:none!important}
   // or reassign their src during scroll; that restarts image decoding.
   root.querySelectorAll('img[data-lx-poster]').forEach(img=>{
    if(img.dataset.lxStableImageBound==='1')return;
-   img.dataset.lxStableImageBound='1';img.decoding='async';
+   img.dataset.lxStableImageBound='1';img.decoding='async';img.loading='eager';
    img.onerror=()=>{
     if(!useOriginalImageAfterProxyFailure(img)){
      img.onerror=null;img.classList.add('lx-artwork-failed');img.alt='';
@@ -1167,7 +1167,7 @@ header.glass-nav{display:none!important}
      metaCache[anime.anime_id]={...(metaCache[anime.anime_id]||{}),...patch};
      refreshed[id]=Date.now();
      document.querySelectorAll('img[data-lx-poster]').forEach(img=>{
-      if(String(img.dataset.lxPoster)===id)img.src=anime.poster_url||anime.banner_url||img.src;
+      if(String(img.dataset.lxPoster)===id){const loaded=img.complete&&img.naturalWidth>0;const next=anime.poster_url||anime.banner_url||'';const current=img.getAttribute('src')||'';if(!loaded&&next&&next!==current)img.src=next;}
      });
     }
    }catch(error){console.warn('Featured artwork refresh failed for '+(anime.title||id),error);}
@@ -2822,4 +2822,15 @@ body>.lx-detailcta .lx-save svg{display:block!important;width:23px!important;hei
 #carouselsContainer .lx-track>.lx-ongoing>img[data-lx-poster]{display:block!important;flex:0 0 72px!important;width:72px!important;height:112px!important;min-width:72px!important;max-width:72px!important;min-height:112px!important;max-height:112px!important;aspect-ratio:9/14!important;object-fit:cover!important;object-position:center!important;border-radius:5px!important}
 #carouselsContainer .lx-track>.lx-ongoing>.lx-ongoing-info{flex:1 1 0!important;min-width:0!important;width:auto!important}
 #carouselsContainer .lx-track>.lx-ongoing .lx-watchmini{max-width:100%!important}
+</style>
+
+
+<style id="lexi-retain-loaded-anime-images-20261205">
+/* Telegram Mini App/WebView must retain decoded catalogue posters during scroll. */
+img[data-lx-poster],
+[data-poster-id] img{
+  content-visibility:visible!important;
+  backface-visibility:hidden;
+  -webkit-backface-visibility:hidden;
+}
 </style>
