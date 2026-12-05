@@ -716,14 +716,34 @@ header.glass-nav{display:none!important}
  async function loadPoster(img){
   const id=img.dataset.lxPoster;
   const anime=ANIME_CATALOG.find(a=>String(a.anime_id)===String(id));
-  if(!anime)return;
+  if(!anime||img.dataset.lxPosterLoadStarted==='1')return;
+  img.dataset.lxPosterLoadStarted='1';
+  const installFallback=target=>{
+   target.onerror=()=>{
+    if(!useOriginalImageAfterProxyFailure(target)){
+     target.onerror=null;
+     target.classList.add('lx-artwork-failed');
+     target.alt='';
+    }
+   };
+  };
+  installFallback(img);
+  const current=img.getAttribute('src')||'';
+  const currentIsReal=current&&current!==fallbackPoster&&!current.startsWith('data:image/svg+xml');
+  if(currentIsReal){
+   // A valid poster is already rendered by the card template. Never reassign its
+   // src after intersection: doing so restarts decoding and causes black flashes.
+   return;
+  }
   if(typeof enrichAnimeFromAniList==='function'){
    try{await enrichAnimeFromAniList(anime);}catch(e){console.warn('Poster lookup failed:',anime.title,e);}
   }
-  img.src=imageUrl(anime);
-  img.onerror=()=>{if(!useOriginalImageAfterProxyFailure(img)){img.onerror=null;img.src=fallbackPoster;}};
-  document.querySelectorAll('img[data-lx-poster="'+CSS.escape(String(id))+'"]').forEach(other=>{
-   if(other!==img){other.src=imageUrl(anime);other.onerror=()=>{if(!useOriginalImageAfterProxyFailure(other)){other.onerror=null;other.src=fallbackPoster;}};}
+  const next=imageUrl(anime);
+  if(!next||next===fallbackPoster)return;
+  const targets=document.querySelectorAll('img[data-lx-poster="'+CSS.escape(String(id))+'"]');
+  targets.forEach(target=>{
+   installFallback(target);
+   if((target.getAttribute('src')||'')!==next)target.src=next;
   });
  }
  card=function(a){
@@ -2756,5 +2776,62 @@ body>.lx-detailcta .lx-save svg{display:block!important;width:23px!important;hei
 }
 #animePageView>.lx-detailhero+div>.max-w-7xl{
   position:relative!important;z-index:2!important;
+}
+</style>
+
+
+<style id="lexi-stable-poster-and-carousel-rendering-20261205">
+/* Keep every carousel item in its own stable flex slot while the rail is scrolled. */
+#carouselsContainer .lx-track,
+#lxCategoriesPage .lx-track,
+#lxCategoryCatalogPage .lx-track{
+  display:flex!important;
+  flex-wrap:nowrap!important;
+  align-items:flex-start!important;
+  overflow-x:auto!important;
+  overflow-y:hidden!important;
+  -webkit-overflow-scrolling:touch;
+  overscroll-behavior-x:contain;
+  scroll-behavior:auto!important;
+  transform:none!important;
+}
+#carouselsContainer .lx-track>.lx-card,
+#lxCategoriesPage .lx-track>.lx-card,
+#lxCategoryCatalogPage .lx-track>.lx-card{
+  flex:0 0 132px!important;
+  width:132px!important;
+  min-width:132px!important;
+  max-width:132px!important;
+  box-sizing:border-box!important;
+}
+#carouselsContainer .lx-track>.lx-ongoing,
+#lxCategoriesPage .lx-track>.lx-ongoing,
+#lxCategoryCatalogPage .lx-track>.lx-ongoing{
+  flex:0 0 270px!important;
+  width:270px!important;
+  min-width:270px!important;
+  max-width:320px!important;
+  box-sizing:border-box!important;
+}
+#carouselsContainer .lx-track>.lx-card img,
+#carouselsContainer .lx-track>.lx-ongoing img,
+#lxCategoriesPage .lx-track img,
+#lxCategoryCatalogPage .lx-track img{
+  display:block!important;
+  flex:none!important;
+  width:100%;
+  backface-visibility:hidden;
+  -webkit-backface-visibility:hidden;
+}
+#carouselsContainer .lx-track>.lx-card,
+#carouselsContainer .lx-track>.lx-ongoing{
+  contain:layout paint;
+}
+@media(min-width:700px){
+  #carouselsContainer .lx-track>.lx-card,
+  #lxCategoriesPage .lx-track>.lx-card,
+  #lxCategoryCatalogPage .lx-track>.lx-card{
+    flex-basis:160px!important;width:160px!important;min-width:160px!important;max-width:160px!important;
+  }
 }
 </style>
