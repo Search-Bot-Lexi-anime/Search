@@ -874,6 +874,12 @@ def web_get_anime_episodes(anime_id):
             return jsonify({"ok": True, "anime_id": anime_id, "seasons": cached,
                             "message": anime.get("episode_guide_message", "")})
 
+    try:
+        web_episode_rate_limits_collection.create_index(
+            "expires_at", expireAfterSeconds=0, name="web_episode_rate_limit_ttl"
+        )
+    except Exception:
+        log.debug("Could not ensure episode rate-limit TTL index", exc_info=True)
     allowed, retry_after = check_web_episode_rate_limit()
     if not allowed:
         response = jsonify({"error": "Too many episode-guide requests. Please wait before retrying."})
