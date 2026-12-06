@@ -14,6 +14,17 @@
           "initialDelaySeconds": 0
         }
       ]
+    },
+    "api/telegram_updates_queue.py": {
+      "maxDuration": 60,
+      "experimentalTriggers": [
+        {
+          "type": "queue/v2beta",
+          "topic": "telegram-updates",
+          "retryAfterSeconds": 10,
+          "initialDelaySeconds": 0
+        }
+      ]
     }
   }
 }
