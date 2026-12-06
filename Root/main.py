@@ -33,6 +33,8 @@ from about import about_text
 logging.basicConfig(level=logging.INFO)
 log = logging.getLogger("search-bot")
 
+_poster_export_running = False
+
 BOT_TOKEN = os.getenv("BOT_TOKEN")
 WEBHOOK_SECRET = (os.getenv("WEBHOOK_SECRET") or "").strip()
 WEB_APP_URL = (os.getenv("WEB_APP_URL") or "").strip().rstrip("/")
