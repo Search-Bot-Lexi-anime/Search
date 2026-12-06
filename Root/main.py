@@ -220,7 +220,7 @@ def admin_catalog_payload(payload: dict, existing: dict | None = None) -> dict:
         "poster_url": clean_url("poster_url"), "banner_url": clean_url("banner_url"),
         "gallery": gallery[:60], "details": details,
         "rating": max(0, min(10, rating)), "year": year,
-        "audio": str(payload.get("audio") or "Hindi Dub")[:80], "episodes": str(payload.get("episodes") or "")[:80],
+        "audio": str(payload.get("audio") or "Hindi Dub")[:80],
         "studio": str(payload.get("studio") or "")[:120], "status": status,
         "format": str(payload.get("format") or "")[:60], "duration": str(payload.get("duration") or "")[:80],
         "age_rating": str(payload.get("age_rating") or "")[:40], "theme_color": str(payload.get("theme_color") or "")[:20],
