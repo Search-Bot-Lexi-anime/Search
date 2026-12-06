@@ -2912,6 +2912,15 @@ img[data-lx-poster],[data-poster-id] img{image-rendering:auto!important;backface
  let mainSeq=0,miniSeq=0,mainTimer=null,miniTimer=null,lastMini=[];
  const $=id=>document.getElementById(id);
  const escHtml=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ function posterUrlFor(anime){
+  try{
+   if(typeof ANIME_CATALOG!=='undefined'&&Array.isArray(ANIME_CATALOG)){
+    const local=ANIME_CATALOG.find(item=>String(item.anime_id)===String(anime.anime_id));
+    if(local&&local.poster_url)return local.poster_url;
+   }
+  }catch(_){}
+  return anime.poster_url||'';
+ }
  function activeCategory(){return document.querySelector('.filter-btn.bg-crunchy')?.dataset.filter||'all';}
  async function runSearch(query,kind,seq){
   const params=new URLSearchParams({q:query,limit:'50'}),cat=kind==='main'?activeCategory():'all';
@@ -2922,12 +2931,12 @@ img[data-lx-poster],[data-poster-id] img{image-rendering:auto!important;backface
   if((kind==='main'&&seq!==mainSeq)||(kind==='mini'&&seq!==miniSeq))return;
   if(kind==='mini'){
    lastMini=Array.isArray(data.results)?data.results:[];
-   $('lxSearchResults').innerHTML=lastMini.map(a=>'<div class="lx-result" data-anime="'+escHtml(a.anime_id)+'"><img loading="lazy" decoding="async" src="'+escHtml(a.poster_url||'')+'" alt=""><div><strong>'+escHtml(a.title)+'</strong><span>'+escHtml(a.title_romaji||a.title_english||a.alt_titles?.[1]||'Anime')+'</span><span>'+escHtml([a.year,a.format||'Series'].filter(Boolean).join(' · '))+'</span></div></div>').join('')||'<p style="color:#999;padding:20px 0">No matching anime found.</p>';
+   $('lxSearchResults').innerHTML=lastMini.map(a=>'<div class="lx-result" data-anime="'+escHtml(a.anime_id)+'"><img loading="lazy" decoding="async" src="'+escHtml(posterUrlFor(a))+'" alt=""><div><strong>'+escHtml(a.title)+'</strong><span>'+escHtml(a.title_romaji||a.title_english||a.alt_titles?.[1]||'Anime')+'</span><span>'+escHtml([a.year,a.format||'Series'].filter(Boolean).join(' · '))+'</span></div></div>').join('')||'<p style="color:#999;padding:20px 0">No matching anime found.</p>';
   }else{
    $('heroSection')?.classList.add('hidden');$('hubsSection')?.classList.add('hidden');$('carouselsContainer')?.classList.add('hidden');$('filteredSection')?.classList.remove('hidden');
    if($('filteredHeading'))$('filteredHeading').textContent='Search: "'+query+'"';
    if($('filteredCount'))$('filteredCount').textContent=(data.results?.length||0)+' matching anime'+(data.has_more?' · showing top results':'');
-   if($('filteredGrid'))$('filteredGrid').innerHTML=(data.results||[]).map(a=>'<article class="lx-card" data-universal-anime="'+escHtml(a.anime_id)+'"><img loading="lazy" decoding="async" src="'+escHtml(a.poster_url||'')+'" alt=""><div class="lx-card-title">'+escHtml(a.title)+'</div></article>').join('');
+   if($('filteredGrid'))$('filteredGrid').innerHTML=(data.results||[]).map(a=>'<article class="lx-card" data-universal-anime="'+escHtml(a.anime_id)+'"><img loading="lazy" decoding="async" src="'+escHtml(posterUrlFor(a))+'" alt=""><div class="lx-card-title">'+escHtml(a.title)+'</div></article>').join('');
    if($('emptyState'))$('emptyState').classList.toggle('hidden',!!(data.results||[]).length);
   }
  }
