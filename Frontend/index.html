@@ -970,11 +970,13 @@ header.glass-nav{display:none!important}
   const newAnimes=byIds(selections.new_anime_ids,newestFallback);
   const picksFallback=[...ANIME_CATALOG].sort((a,b)=>(Number(b.rating)||0)-(Number(a.rating)||0));
   const topPicks=byIds(selections.top_pick_ids,picksFallback);
+  const movies=byIds(selections.movie_ids,ANIME_CATALOG.filter(a=>String(a.format||'').toLowerCase()==='movie'));
   const sections=[
    lxRenderRow('Ongoing',ongoing,'ongoing',true),
    lxRenderRow('Most Popular',mostPopular,'popular',false),
    lxRenderRow('New Animes',newAnimes,'new-animes',false),
    lxRenderRow('Top Picks For You',topPicks,'top-picks',false),
+   lxRenderRow('Anime Movies',movies,'movies',false),
    lxRenderRow('Action',ANIME_CATALOG.filter(a=>(a.categories||[]).includes('action')),'action',false),
    lxRenderRow('Isekai',ANIME_CATALOG.filter(a=>(a.categories||[]).includes('isekai')),'isekai',false),
    lxRenderRow('Romance',ANIME_CATALOG.filter(a=>(a.categories||[]).includes('romance')),'romance',false),
