@@ -5,14 +5,14 @@
 <title>Lexi Anime · Manage Catalogues</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
-:root{color-scheme:dark;--bg:#090b10;--panel:#131722;--panel2:#1a2030;--line:#293143;--text:#f4f6fb;--muted:#9aa4b5;--accent:#ff5e1a;--green:#26c281}
+:root{color-scheme:dark;--bg:#090b10;--panel:#131722;--panel2:#1a2030;--line:#293143;--text:#f4f6fb;--muted:#9aa4b5;--accent:#FF5E00;--green:#26c281}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 80% -10%,#44200f 0,transparent 34%),var(--bg);color:var(--text);font:14px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
 header{position:sticky;top:0;z-index:4;background:#0b0d13eF;backdrop-filter:blur(18px);border-bottom:1px solid var(--line)}
 .top{max-width:1400px;margin:auto;padding:16px 22px;display:flex;align-items:center;justify-content:space-between;gap:12px}.brand{font-size:19px;font-weight:900;letter-spacing:.04em}.brand span{color:var(--accent)}.sub{color:var(--muted);font-size:12px}
 main{max-width:1400px;margin:auto;padding:24px 22px 60px}.layout{display:grid;grid-template-columns:minmax(340px,440px) 1fr;gap:22px;align-items:start}
 .panel{background:linear-gradient(155deg,#171c29,#10141d);border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:0 16px 50px #0005}.panel h2{margin:0 0 4px;font-size:17px}.hint{color:var(--muted);font-size:12px;margin:0 0 18px}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.field{display:flex;flex-direction:column;gap:6px;min-width:0}.field.full{grid-column:1/-1}label{font-size:11px;color:#b8c1d0;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
-input,textarea,select{width:100%;background:#0b0f17;border:1px solid #30394c;border-radius:10px;color:var(--text);padding:11px 12px;font:inherit;outline:none}textarea{min-height:78px;resize:vertical}input:focus,textarea:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px #ff5e1a20}
+input,textarea,select{width:100%;background:#0b0f17;border:1px solid #30394c;border-radius:10px;color:var(--text);padding:11px 12px;font:inherit;outline:none}textarea{min-height:78px;resize:vertical}input:focus,textarea:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px #FF5E0020}
 .checks{display:flex;gap:16px;flex-wrap:wrap;padding:8px 0}.checks label{display:flex;align-items:center;gap:8px;text-transform:none;font-size:13px;color:var(--text)}.checks input{width:auto;accent-color:var(--accent)}
 .actions{display:flex;gap:10px;margin-top:16px}.btn{border:0;border-radius:10px;padding:11px 15px;font-weight:800;cursor:pointer}.primary{background:var(--accent);color:white;flex:1}.secondary{background:#252d3c;color:#e7ebf3}.danger{background:#481d24;color:#ffb6bd}.btn:disabled{opacity:.55;cursor:wait}
 .toolbar{display:flex;gap:10px;align-items:center;margin-bottom:14px}.toolbar input{max-width:340px}.count{margin-left:auto;color:var(--muted);font-size:12px}.list{display:grid;grid-template-columns:repeat(auto-fill,minmax(245px,1fr));gap:12px}
@@ -45,7 +45,7 @@ input,textarea,select{width:100%;background:#0b0f17;border:1px solid #30394c;bor
 <div class="field"><label>Format</label><input name="format" placeholder="TV / Movie / OVA"></div>
 <div class="field"><label>Duration</label><input name="duration" placeholder="24 min per episode"></div>
 <div class="field"><label>Age rating</label><input name="age_rating" placeholder="PG-13"></div>
-<div class="field"><label>Theme color</label><input name="theme_color" placeholder="#F47521"></div>
+<div class="field"><label>Theme color</label><input name="theme_color" placeholder="#FF5E00"></div>
 <div class="field full"><label>Trailer URL</label><input name="trailer_url" type="url" placeholder="https://..."></div>
 <div class="field full"><label>Visual Gallery</label><div id="galleryRows"></div><button class="btn secondary" type="button" id="addGallery">＋ Add gallery item</button></div>
 <div class="field full"><label>Extra Details</label><div id="detailRows"></div><button class="btn secondary" type="button" id="addDetail">＋ Add detail</button></div>
