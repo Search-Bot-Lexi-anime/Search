@@ -897,8 +897,7 @@ def web_get_anime_episodes(anime_id):
     try:
         web_episode_rate_limits_collection.create_index(
             "expires_at", expireAfterSeconds=0, name="web_episode_rate_limit_ttl"
-        )    except Exception:
-        log.debug("Could not ensure episode rate-limit TTL index", exc_info=True)
+        )    except Exception:        log.debug("Could not ensure episode rate-limit TTL index", exc_info=True)
     allowed, retry_after = check_web_episode_rate_limit()
     if not allowed:
         response = jsonify({"error": "Too many episode-guide requests. Please wait before retrying."})
@@ -1797,8 +1796,7 @@ def get_start_settings() -> dict:
     saved = bot_settings_collection.find_one({"_id": START_SETTINGS_ID}) or {}
     return {**DEFAULT_START, **saved}
 async def render_start_text(template: str, user) -> str:
-    global bot_profile
-    if bot_profile is None:
+    global bot_profile    if bot_profile is None:
         bot_profile = await bot.get_me()
     me = bot_profile
     user_name = escape(user.full_name if user else "there")
@@ -2506,7 +2504,7 @@ async def export_posters_handler(message: Message):
         source_url = _original_asset_url(str(asset_url or "").strip())
         if not source_url.startswith(("https://", "http://")):
             raise ValueError("Unsupported poster URL")
-        source_url = re.sub(r"(/t/p/)(?:w[0-9]+|h[0-9]+|original)(/)", r"\\1original\\2", source_url)
+        source_url = re.sub(r"(/t/p/)(?:w[0-9]+|h[0-9]+|original)(/)", r"\1original\2", source_url)
         request = urllib.request.Request(
             source_url,
             headers={"User-Agent": "LexiAnimePosterExporter/1.0", "Accept": "image/*"}
@@ -2551,11 +2549,11 @@ async def export_posters_handler(message: Message):
                     if digest in seen_hashes:
                         duplicates += 1
                     else:
-                        safe_title = re.sub(r"[^\\w.-]+", "_", title, flags=re.UNICODE).strip("._")
+                        safe_title = re.sub(r"[^\w.-]+", "_", title, flags=re.UNICODE).strip("._")
                         safe_title = safe_title[:110] or f"Anime_{index:03d}"
                         filename = f"{safe_title}_Poster{extension}"
                         if filename.casefold() in used_names:
-                            anime_suffix = re.sub(r"[^\\w.-]+", "_", str(anime.get("anime_id") or index)).strip("._")
+                            anime_suffix = re.sub(r"[^\w.-]+", "_", str(anime.get("anime_id") or index)).strip("._")
                             filename = f"{safe_title}_{anime_suffix}_Poster{extension}"
                         if filename.casefold() in used_names:
                             filename = f"{safe_title}_{index:03d}_Poster{extension}"
@@ -2697,8 +2695,7 @@ async def export_assets_handler(message: Message):
             bundle.writestr("ASSET_MANIFEST.txt", "\n".join(manifest) or "No downloadable image assets found.")
         archive.seek(0)
         try:
-            await bot.send_document(
-                chat_id=message.chat.id,
+            await bot.send_document(                chat_id=message.chat.id,
                 document=BufferedInputFile(archive.getvalue(), filename=f"{safe_name}.zip"),
                 caption=f"{title} — original-quality JPG assets ({index}/{len(records)})",
             )
@@ -3597,8 +3594,7 @@ async def run_share_export(session: dict, destination_chat_id: int):
                      + f"\n<i>Failed record ID: {escape(str(record.get('id')))}</i>")
             return
     await asyncio.to_thread(web_share_exports_collection.update_one, {"_id": job_id}, {"$set": {
-        "next_index": total, "total": total, "status": "completed",
-        "updated_at": datetime.now(timezone.utc)
+        "next_index": total, "total": total, "status": "completed",        "updated_at": datetime.now(timezone.utc)
     }})
     await bot.edit_message_text(chat_id=panel_chat_id, message_id=panel_message_id,
                                 text=status_text("Completed successfully.", sent))
