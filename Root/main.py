@@ -11,6 +11,7 @@ import re
 import signal
 import threading
 import time
+import uuid
 import urllib.error
 import urllib.request
 from datetime import datetime, timedelta, timezone
@@ -24,7 +25,7 @@ from aiogram.exceptions import TelegramForbiddenError, TelegramRetryAfter
 from aiogram.filters import Command, CommandStart
 from aiogram.types import BufferedInputFile, BotCommand, BotCommandScopeChat, BotCommandScopeDefault, CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, Message, ReplyParameters, MenuButtonWebApp, WebAppInfo, Update, KeyboardButton, KeyboardButtonRequestChat, ReplyKeyboardMarkup, ReplyKeyboardRemove, ChatAdministratorRights
 from flask import Flask, jsonify, request, send_from_directory
-from pymongo import MongoClient
+from pymongo import MongoClient, ReturnDocument
 from pymongo.errors import DuplicateKeyError
 from rapidfuzz import fuzz
 from about import about_text
@@ -69,6 +70,9 @@ owner_ui_collection = db["owner_ui"]
 web_catalog_collection = db["web_anime_catalog"]
 web_active_links_collection = db["web_active_links"]
 web_invite_rate_limits_collection = db["web_invite_rate_limits"]
+web_episode_rate_limits_collection = db["web_episode_rate_limits"]
+web_episode_locks_collection = db["web_episode_locks"]
+web_share_exports_collection = db["web_share_exports"]
 webhook_updates_collection = db["telegram_webhook_updates"]
 owner_sessions_collection = db["owner_sessions"]
 
@@ -870,9 +874,31 @@ def web_get_anime_episodes(anime_id):
             return jsonify({"ok": True, "anime_id": anime_id, "seasons": cached,
                             "message": anime.get("episode_guide_message", "")})
 
+    allowed, retry_after = check_web_episode_rate_limit()
+    if not allowed:
+        response = jsonify({"error": "Too many episode-guide requests. Please wait before retrying."})
+        response.headers["Retry-After"] = str(retry_after)
+        return response, 429
+
     api_key = (os.getenv("TMDB_API") or "").strip()
     if not api_key:
         return jsonify({"error": "Episode image provider is not configured"}), 503
+    episode_lock_token = uuid.uuid4().hex
+    if not _acquire_episode_lookup_lock(anime_id, episode_lock_token):
+        response = jsonify({"error": "Episode guide is already being refreshed. Please retry shortly."})
+        response.headers["Retry-After"] = "5"
+        return response, 503
+    # Another worker may have populated the cache while this request waited for the lock.
+    anime = web_catalog_collection.find_one({"anime_id": anime_id, "is_hub": {"$ne": True}})
+    cached = (anime or {}).get("episode_seasons")
+    cached_at = (anime or {}).get("episode_guide_updated_at")
+    if isinstance(cached, list) and isinstance(cached_at, datetime) and (anime or {}).get("episode_stills_enriched_v3") is True:
+        if cached_at.tzinfo is None:
+            cached_at = cached_at.replace(tzinfo=timezone.utc)
+        if (datetime.now(timezone.utc) - cached_at).total_seconds() < 30 * 86400:
+            web_episode_locks_collection.delete_one({"_id": anime_id, "token": episode_lock_token})
+            return jsonify({"ok": True, "anime_id": anime_id, "seasons": cached,
+                            "message": (anime or {}).get("episode_guide_message", "")})
     tmdb_headers = {"Authorization": "Bearer " + api_key} if api_key.startswith("eyJ") else {}
     tmdb_auth = {} if tmdb_headers else {"api_key": api_key}
     tmdb_id = anime.get("tmdb_id") if anime.get("tmdb_media_type") == "tv" else None
@@ -1260,6 +1286,8 @@ def web_get_anime_episodes(anime_id):
     except Exception:
         log.exception("Episode guide lookup failed for %s", anime_id)
         return jsonify({"error": "Episode guide provider request failed"}), 502
+    finally:
+        web_episode_locks_collection.delete_one({"_id": anime_id, "token": episode_lock_token})
 
 
 @health_app.get("/api/animes")
@@ -1275,10 +1303,22 @@ def web_get_animes():
         ]
     if category and category != "all":
         mongo_filter["categories"] = category
+    try:
+        page = max(1, min(100000, int(request.args.get("page", "1"))))
+        page_size = max(1, min(200, int(request.args.get("limit", "100"))))
+    except (TypeError, ValueError):
+        return jsonify({"error": "page and limit must be valid positive integers"}), 400
     projection = {"_id": 0, "seasons.telegram_channel_id": 0, "seasons.chat_id": 0, "chat_id": 0}
-    records = list(web_catalog_collection.find(mongo_filter, projection).sort("title", 1).limit(500))
+    total = web_catalog_collection.count_documents(mongo_filter)
+    cursor = web_catalog_collection.find(mongo_filter, projection).sort("title", 1).skip((page - 1) * page_size).limit(page_size)
+    records = list(cursor)
     response = jsonify(records)
     response.headers["Cache-Control"] = "no-store"
+    response.headers["X-Total-Count"] = str(total)
+    response.headers["X-Page"] = str(page)
+    response.headers["X-Page-Size"] = str(page_size)
+    if page * page_size < total:
+        response.headers["X-Next-Page"] = str(page + 1)
     return response
 
 
@@ -1301,6 +1341,39 @@ def _telegram_init_data_user_id(raw: str) -> str | None:
         return user_id if user_id.isdigit() else None
     except Exception:
         return None
+
+
+def check_web_episode_rate_limit(max_requests: int = 8) -> tuple[bool, int]:
+    """Bound expensive uncached provider lookups per verified Mini App user or client IP."""
+    telegram_user = _telegram_init_data_user_id(request.headers.get("X-Telegram-Init-Data", ""))
+    client_ip = (request.headers.get("X-Real-IP") or request.remote_addr or "unknown").strip()[:128]
+    identity = "telegram:" + telegram_user if telegram_user else "ip:" + client_ip
+    now = time.time()
+    window = int(now // 60)
+    bucket_id = hashlib.sha256(f"{identity}:{window}".encode()).hexdigest()
+    expires_at = datetime.fromtimestamp((window + 2) * 60, timezone.utc)
+    try:
+        web_episode_rate_limits_collection.update_one(
+            {"_id": bucket_id}, {"$inc": {"count": 1}, "$setOnInsert": {"expires_at": expires_at}}, upsert=True
+        )
+    except DuplicateKeyError:
+        web_episode_rate_limits_collection.update_one({"_id": bucket_id}, {"$inc": {"count": 1}}, upsert=False)
+    count_doc = web_episode_rate_limits_collection.find_one({"_id": bucket_id}, {"count": 1})
+    return int((count_doc or {}).get("count", 0)) <= max_requests, max(1, int((window + 1) * 60 - now))
+
+
+def _acquire_episode_lookup_lock(anime_id: str, token: str) -> bool:
+    now = datetime.now(timezone.utc)
+    try:
+        lock = web_episode_locks_collection.find_one_and_update(
+            {"_id": anime_id, "$or": [{"lease_until": {"$lte": now}}, {"lease_until": {"$exists": False}}]},
+            {"$set": {"token": token, "lease_until": now + timedelta(seconds=40)}},
+            upsert=True,
+            return_document=ReturnDocument.AFTER,
+        )
+        return bool(lock and lock.get("token") == token)
+    except DuplicateKeyError:
+        return False
 
 
 def check_web_invite_rate_limit(max_requests: int = 30) -> tuple[bool, int]:
@@ -3161,6 +3234,7 @@ async def share_handler(message: Message):
     # (for example due to an old Bot API server), report it on the existing panel
     # instead of throwing and causing Telegram to redeliver /share repeatedly.
     pending_share[user_id] = {
+        "owner_id": user_id,
         "chat_id": message.chat.id,
         "panel_message_id": panel.message_id,
         "picker_message_id": None,
@@ -3250,18 +3324,40 @@ async def share_handler(message: Message):
 
 async def run_share_export(session: dict, destination_chat_id: int):
     panel_chat_id, panel_message_id = session["chat_id"], session["panel_message_id"]
+    owner_id = int(session.get("owner_id") or panel_chat_id)
+    job_id = f"{owner_id}:{int(destination_chat_id)}"
     records = await asyncio.to_thread(lambda: list(anime_collection.find(
         {}, {"_id": 0, "id": 1, "link": 1, "key": 1}
     ).sort([("id", 1)])))
     button_cfg = await asyncio.to_thread(get_result_button_settings)
     for record in records:
         record["_result_cfg"] = button_cfg
-    total, sent, index, last_sent_at = len(records), 0, 0, 0.0
+    total = len(records)
+    job = await asyncio.to_thread(web_share_exports_collection.find_one, {"_id": job_id})
+    if not job:
+        try:
+            await asyncio.to_thread(web_share_exports_collection.insert_one, {
+                "_id": job_id, "next_index": 0, "total": total, "status": "in_progress",
+                "destination_chat_id": int(destination_chat_id), "updated_at": datetime.now(timezone.utc)
+            })
+        except DuplicateKeyError:
+            pass
+        job = await asyncio.to_thread(web_share_exports_collection.find_one, {"_id": job_id}) or {}
+    elif job.get("status") == "completed":
+        await asyncio.to_thread(web_share_exports_collection.update_one, {"_id": job_id}, {"$set": {
+            "next_index": 0, "total": total, "status": "in_progress", "updated_at": datetime.now(timezone.utc)
+        }})
+        job = {"next_index": 0}
+    index = max(0, min(total, int(job.get("next_index", 0))))
+    sent, last_sent_at = index, 0.0
+    await asyncio.to_thread(web_share_exports_collection.update_one, {"_id": job_id}, {"$set": {
+        "total": total, "status": "in_progress", "updated_at": datetime.now(timezone.utc)
+    }})
     def status_text(status, count):
         return ("<b>Export All Saved Anime Search Results</b> <i>In any selected chats:</i>\n\n"
                 f"<b><i>{status}</i></b>\n<i>{count} / {total} sent</i>")
     await bot.edit_message_text(chat_id=panel_chat_id, message_id=panel_message_id,
-                                text=status_text("Processing...", 0))
+                                text=status_text("Resuming..." if index else "Processing...", sent))
     while index < total:
         record = records[index]
         try:
@@ -3276,6 +3372,10 @@ async def run_share_export(session: dict, destination_chat_id: int):
             last_sent_at = time.monotonic()
             sent += 1
             index += 1
+            await asyncio.to_thread(web_share_exports_collection.update_one, {"_id": job_id}, {"$set": {
+                "next_index": index, "total": total, "status": "in_progress",
+                "updated_at": datetime.now(timezone.utc)
+            }})
             if sent % 10 == 0 or sent == total:
                 await bot.edit_message_text(chat_id=panel_chat_id, message_id=panel_message_id,
                                             text=status_text("Processing...", sent))
@@ -3289,11 +3389,19 @@ async def run_share_export(session: dict, destination_chat_id: int):
         except Exception:
             log.exception("Share export stopped at record %s/%s id=%s",
                           index + 1, total, record.get("id"))
+            await asyncio.to_thread(web_share_exports_collection.update_one, {"_id": job_id}, {"$set": {
+                "next_index": index, "total": total, "status": "paused",
+                "updated_at": datetime.now(timezone.utc)
+            }})
             await bot.edit_message_text(
                 chat_id=panel_chat_id, message_id=panel_message_id,
                 text=status_text("Export paused — no records skipped. Fix destination and retry /share.", sent)
                      + f"\n<i>Failed record ID: {escape(str(record.get('id')))}</i>")
             return
+    await asyncio.to_thread(web_share_exports_collection.update_one, {"_id": job_id}, {"$set": {
+        "next_index": total, "total": total, "status": "completed",
+        "updated_at": datetime.now(timezone.utc)
+    }})
     await bot.edit_message_text(chat_id=panel_chat_id, message_id=panel_message_id,
                                 text=status_text("Completed successfully.", sent))
 
@@ -3849,7 +3957,8 @@ async def revoke_expired_web_invites_loop():
         try:
             now = datetime.now(timezone.utc)
             records = await asyncio.to_thread(lambda: list(web_active_links_collection.find(
-                {"expires_at": {"$lte": now}}, {"_id": 0, "chat_id": 1, "invite_link": 1}
+                {"$or": [{"revoke_at": {"$lte": now}}, {"expires_at": {"$lte": now}}]},
+                {"_id": 0, "chat_id": 1, "invite_link": 1}
             ).limit(100)))
             for record in records:
                 try:
@@ -3921,6 +4030,7 @@ async def main():
             await asyncio.to_thread(anime_collection.create_index, [("id", 1)], name="anime_id_idx")
             await asyncio.to_thread(anime_collection.create_index, [("key", 1)], name="anime_key_idx")
             await asyncio.to_thread(web_catalog_collection.create_index, [("anime_id", 1)], unique=True, name="web_anime_id_unique")
+            await asyncio.to_thread(web_episode_rate_limits_collection.create_index, "expires_at", expireAfterSeconds=0, name="web_episode_rate_limit_ttl")
             # Keep the existing web_active_links_ttl TTL index. Recreating the same
             # expires_at key without expireAfterSeconds causes MongoDB IndexOptionsConflict.
             # The TTL index is already responsible for automatic expiry of invite records.
