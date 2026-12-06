@@ -236,6 +236,7 @@ def web_catalog_selections():
             "new_anime_ids": settings.get("new_anime_ids", [row["anime_id"] for row in web_catalog_collection.find({"is_hub": {"$ne": True}}, {"_id": 0, "anime_id": 1}).sort([("year", -1), ("title", 1)])]),
             "top_pick_ids": settings.get("top_pick_ids", [row["anime_id"] for row in web_catalog_collection.find({"is_hub": {"$ne": True}}, {"_id": 0, "anime_id": 1}).sort([("rating", -1), ("title", 1)])]),
             "hero_ids": settings.get("hero_ids", []),
+            "movie_ids": settings.get("movie_ids", [row["anime_id"] for row in web_catalog_collection.find({"is_hub": {"$ne": True}, "format": "Movie"}, {"_id": 0, "anime_id": 1}).sort("title", 1)]),
             "has_saved": True,
         })
     ongoing_ids = [row["anime_id"] for row in web_catalog_collection.find(
@@ -253,7 +254,8 @@ def web_catalog_selections():
         {"is_hub": {"$ne": True}}, {"_id": 0, "anime_id": 1}).sort([("year", -1), ("title", 1)])]
     top_pick_ids = [row["anime_id"] for row in web_catalog_collection.find(
         {"is_hub": {"$ne": True}}, {"_id": 0, "anime_id": 1}).sort([("rating", -1), ("title", 1)])]
-    return jsonify({"ongoing_ids": ongoing_ids, "trending_ids": trending_ids, "new_anime_ids": new_anime_ids, "top_pick_ids": top_pick_ids, "hero_ids": hero_ids, "has_saved": False})
+    movie_ids = [row["anime_id"] for row in web_catalog_collection.find({"is_hub": {"$ne": True}, "format": "Movie"}, {"_id": 0, "anime_id": 1}).sort("title", 1)]
+    return jsonify({"ongoing_ids": ongoing_ids, "trending_ids": trending_ids, "new_anime_ids": new_anime_ids, "top_pick_ids": top_pick_ids, "hero_ids": hero_ids, "movie_ids": movie_ids, "has_saved": False})
 
 
 @health_app.put("/api/admin/catalog-selections")
@@ -275,7 +277,8 @@ def admin_catalog_selections_update():
         new_anime_ids = clean_ids("new_anime_ids", 500)
         top_pick_ids = clean_ids("top_pick_ids", 500)
         hero_ids = clean_ids("hero_ids", 10)
-        all_ids = set(ongoing_ids + trending_ids + new_anime_ids + top_pick_ids + hero_ids)
+        movie_ids = clean_ids("movie_ids", 500)
+        all_ids = set(ongoing_ids + trending_ids + new_anime_ids + top_pick_ids + hero_ids + movie_ids)
         found = {row["anime_id"] for row in web_catalog_collection.find(
             {"anime_id": {"$in": list(all_ids)}, "is_hub": {"$ne": True}},
             {"_id": 0, "anime_id": 1})}
@@ -290,6 +293,7 @@ def admin_catalog_selections_update():
                 "new_anime_ids": new_anime_ids,
                 "top_pick_ids": top_pick_ids,
                 "hero_ids": hero_ids,
+                "movie_ids": movie_ids,
                 "updated_at": datetime.now(timezone.utc),
             }},
             upsert=True,
@@ -313,7 +317,7 @@ def admin_catalog_selections_update():
                 {"anime_id": {"$in": hero_ids}},
                 {"$set": {"is_featured": True}},
             )
-        return jsonify({"ok": True, "ongoing_ids": ongoing_ids, "trending_ids": trending_ids, "new_anime_ids": new_anime_ids, "top_pick_ids": top_pick_ids, "hero_ids": hero_ids})
+        return jsonify({"ok": True, "ongoing_ids": ongoing_ids, "trending_ids": trending_ids, "new_anime_ids": new_anime_ids, "top_pick_ids": top_pick_ids, "hero_ids": hero_ids, "movie_ids": movie_ids})
     except ValueError as exc:
         return jsonify({"error": str(exc)}), 400
 
@@ -369,6 +373,7 @@ def admin_catalog_delete(anime_id):
                 "hero_ids": anime_id,
                 "new_anime_ids": anime_id,
                 "top_pick_ids": anime_id,
+                "movie_ids": anime_id,
             }},
         )
         return jsonify({"ok": True}), 200
