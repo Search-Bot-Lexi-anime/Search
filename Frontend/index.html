@@ -3070,3 +3070,62 @@ img[data-lx-poster],[data-poster-id] img{image-rendering:auto!important;backface
   }
 }
 </style>
+
+
+<style id="lexi-search-refined-size-and-position">
+/* Refine the existing reference bar: 20% shorter, 15% thinner stroke, and a higher top position. */
+#lxSearchPage .lx-search{
+  min-height:clamp(51px,8.66vw,354px)!important;
+  margin:3svh auto 0!important;
+  border-width:clamp(2.55px,.442vw,18.7px)!important;
+  border-radius:clamp(17px,2.9vw,119px)!important;
+}
+#lxSearchPage .lx-search input,
+#lxSearchPage #lxSearchInput{
+  font-size:clamp(16.2px,1.035vw,34.2px)!important;
+}
+#lxSearchPage .lx-search button{
+  width:clamp(29px,2.16vw,79px)!important;
+  min-width:clamp(29px,2.16vw,79px)!important;
+  max-width:clamp(29px,2.16vw,79px)!important;
+  height:clamp(29px,2.16vw,79px)!important;
+}
+#lxSearchPage .lx-search button svg{
+  width:clamp(16px,1.125vw,43px)!important;
+  height:clamp(16px,1.125vw,43px)!important;
+}
+@media(max-width:600px){
+  #lxSearchPage .lx-search{
+    height:51.2px!important;
+    min-height:51.2px!important;
+    margin-top:2.5svh!important;
+    border-width:2.55px!important;
+    border-radius:16.8px!important;
+    padding:0 10px!important;
+    gap:7px!important;
+  }
+  #lxSearchPage .lx-search input,
+  #lxSearchPage #lxSearchInput{
+    height:100%!important;
+    font-size:16.2px!important;
+    line-height:1.2!important;
+    padding:0 4.5px!important;
+  }
+  #lxSearchPage .lx-search button{
+    width:28.8px!important;
+    min-width:28.8px!important;
+    max-width:28.8px!important;
+    height:28.8px!important;
+  }
+  #lxSearchPage .lx-search button svg{
+    width:17.1px!important;
+    height:17.1px!important;
+  }
+}
+@media(min-width:601px) and (max-width:900px){
+  #lxSearchPage .lx-search{
+    min-height:clamp(60.8px,8.66vw,96px)!important;
+    margin-top:3svh!important;
+  }
+}
+</style>
