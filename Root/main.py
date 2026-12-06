@@ -9,6 +9,8 @@ import math
 import os
 import re
 import signal
+import sys
+from pathlib import Path
 import threading
 import time
 import uuid
@@ -29,6 +31,10 @@ from pymongo import MongoClient, ReturnDocument
 from pymongo.errors import DuplicateKeyError
 from rapidfuzz import fuzz
 from vercel.queue import send as queue_send
+_ROOT_MODULE_DIR = str(Path(__file__).resolve().parent)
+if _ROOT_MODULE_DIR not in sys.path:
+    sys.path.insert(0, _ROOT_MODULE_DIR)
+
 from about import about_text
 
 logging.basicConfig(level=logging.INFO)
