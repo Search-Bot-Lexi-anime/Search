@@ -660,7 +660,7 @@ header.glass-nav{display:none!important}
    const [catalogueResult,selectionsResult,postersResult]=await Promise.allSettled([
     fetch('/api/animes?limit=500',{headers:{'Accept':'application/json'},cache:'no-store'}),
     fetch('/api/catalog-selections',{headers:{'Accept':'application/json'},cache:'no-store'}),
-    fetch('https://raw.githubusercontent.com/Search-Bot-Lexi-anime/Posters/main/posters.json',{headers:{'Accept':'application/json'},cache:'force-cache'})
+    fetch('https://raw.githubusercontent.com/Search-Bot-Lexi-anime/Posters/main/posters.json',{headers:{'Accept':'application/json'},cache:'default'})
    ]);
    if(catalogueResult.status!=='fulfilled')throw catalogueResult.reason;
    const response=catalogueResult.value;
