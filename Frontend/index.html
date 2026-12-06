@@ -3179,3 +3179,57 @@ img[data-lx-poster],[data-poster-id] img{image-rendering:auto!important;backface
  }
 }
 </style>
+
+
+<style id="lexi-final-responsive-backdrop-renderer">
+/* Use the matching artwork source at every breakpoint; do not let legacy inline styles select the wrong crop. */
+#animePageView #pageBackdrop{
+  background-image:var(--lx-desktop-banner)!important;
+  background-position:center top!important;
+  background-size:cover!important;
+  background-repeat:no-repeat!important;
+}
+@media (max-width:767px){
+  #animePageView>div:first-child{
+    aspect-ratio:3 / 4!important;
+    min-height:0!important;
+    height:auto!important;
+  }
+  #animePageView #pageBackdrop{
+    background-image:var(--lx-mobile-banner)!important;
+    background-position:center top!important;
+    background-size:cover!important;
+  }
+}
+@media (min-width:768px){
+  #animePageView>div:first-child{
+    aspect-ratio:16 / 9!important;
+    min-height:0!important;
+    height:auto!important;
+  }
+  #animePageView #pageBackdrop{
+    background-image:var(--lx-desktop-banner)!important;
+    background-position:center center!important;
+    background-size:cover!important;
+  }
+}
+</style>
+<script id="lexi-sync-detail-banner-sources">
+(function(){
+  if(typeof window.renderDetail!=='function')return;
+  const original=window.renderDetail;
+  window.renderDetail=function(anime){
+    const backdrop=document.getElementById('pageBackdrop');
+    if(backdrop&&anime){
+      const safe=value=>typeof value==='string'&&/^https?:\/\//i.test(value.trim())?value.trim():'';
+      const desktop=safe(anime.banner_url);
+      const mobile=safe(anime.mobile_banner_url)||safe(anime.poster_url);
+      if(desktop)backdrop.style.setProperty('--lx-desktop-banner','url("'+desktop.replace(/["\\]/g,'')+'")');
+      else backdrop.style.removeProperty('--lx-desktop-banner');
+      if(mobile)backdrop.style.setProperty('--lx-mobile-banner','url("'+mobile.replace(/["\\]/g,'')+'")');
+      else backdrop.style.removeProperty('--lx-mobile-banner');
+    }
+    return original.apply(this,arguments);
+  };
+})();
+</script>
