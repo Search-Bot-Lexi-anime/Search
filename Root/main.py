@@ -401,6 +401,22 @@ def health():
         webhook_info = telegram_api_call("getWebhookInfo", {})
         expected_url = f"{WEB_APP_URL}/telegram/webhook" if WEB_APP_URL else ""
         webhook_ready = bool(expected_url and webhook_info.get("url") == expected_url)
+        # Self-heal a missing or stale Telegram webhook. The Mini App can remain
+        # healthy while Telegram sends updates to an old URL, leaving /start silent.
+        if expected_url and not webhook_ready:
+            if not re.fullmatch(r"[A-Za-z0-9_-]{1,256}", WEBHOOK_SECRET):
+                raise RuntimeError("WEBHOOK_SECRET must contain only A-Z, a-z, 0-9, underscore or hyphen and be 1-256 characters")
+            telegram_api_call("setWebhook", {
+                "url": expected_url,
+                "secret_token": WEBHOOK_SECRET,
+                "allowed_updates": dp.resolve_used_update_types(),
+                "drop_pending_updates": False,
+            })
+            webhook_info = telegram_api_call("getWebhookInfo", {})
+            webhook_ready = webhook_info.get("url") == expected_url
+            if not webhook_ready:
+                raise RuntimeError("Telegram webhook registration could not be verified")
+            log.info("Telegram webhook repaired and verified: %s", expected_url)
         expected_menu_url = WEB_APP_URL + "/" if WEB_APP_URL else ""
         menu_button = telegram_api_call("getChatMenuButton", {})
         menu_button_url = (menu_button.get("web_app") or {}).get("url", "")
