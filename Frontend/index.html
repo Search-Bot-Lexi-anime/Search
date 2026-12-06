@@ -564,7 +564,7 @@ header.glass-nav{display:none!important}
 </div></div>
 <div id="lxCategoriesPage" class="lx-page" style="display:none"><div class="lx-browse-topbar"><span class="lx-browse-label">Browse</span><button class="lx-iconbtn" id="lxBrowseSearch" aria-label="Search"><svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></button></div><div id="lxCategoryRows"></div></div>
 <div id="lxSearchPage" style="display:none;background:#000;min-height:75vh">
- <div class="lx-search"><button type="button" id="lxSearchBack" aria-label="Back" style="background:none;border:0;color:white"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/><path d="M9 12h11"/></svg></button><input id="lxSearchInput" placeholder="Search" autocomplete="off"><span id="lxSearchCaretHandle" aria-hidden="true"></span><button type="button" id="lxSearchClear" aria-label="Clear search" style="background:none;border:0;color:white"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+ <div class="lx-search"><button type="button" id="lxSearchBack" aria-label="Back" style="background:none;border:0;color:white"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/><path d="M9 12h11"/></svg></button><input id="lxSearchInput" placeholder="Search" autocomplete="off"><button type="button" id="lxSearchClear" aria-label="Clear search" style="background:none;border:0;color:white"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
  <div class="lx-searchresults" id="lxSearchResults"></div>
 </div>
 <div id="lxSavedPage" style="display:none" class="lx-page"><h2 style="font-size:22px;font-weight:800;margin-bottom:18px">Saved</h2><div id="lxSavedGrid" class="lx-track" style="padding:0;flex-wrap:wrap"></div></div>
@@ -3007,53 +3007,9 @@ img[data-lx-poster],[data-poster-id] img{image-rendering:auto!important;backface
 #lxSearchPage .lx-search input::placeholder{color:#a3a3a3!important;opacity:1!important}
 #lxSearchPage .lx-search button{position:relative!important;z-index:3!important;flex:0 0 auto!important;background:transparent!important;color:#fff!important}
 #lxSearchPage #lxSearchClear{color:#F47521!important}
-#lxSearchPage #lxSearchCaretHandle{
-  position:absolute;z-index:2;left:0;top:0;width:0;height:0;display:none;pointer-events:none;
-}
-#lxSearchPage .lx-search.is-caret-visible #lxSearchCaretHandle{display:block}
-#lxSearchPage #lxSearchCaretHandle::before{
-  content:"";position:absolute;left:-2px;top:0;width:4px;height:calc(84px - 31px);
-  border-radius:4px;background:#F47521;box-shadow:0 0 2px rgba(244,117,33,.35);
-}
-#lxSearchPage #lxSearchCaretHandle::after{
-  content:"";position:absolute;left:-15px;top:calc(84px - 31px - 2px);
-  width:30px;height:30px;box-sizing:border-box;border:4px solid #F47521;
-  border-radius:50%;background:#fff;
-}
 @media(max-width:480px){
  #lxSearchPage .lx-search{height:76px!important;min-height:76px!important;padding:8px 16px!important;border-width:3px!important}
  #lxSearchPage .lx-search input,#lxSearchPage #lxSearchInput{height:54px!important;min-height:54px!important;font-size:25px!important}
- #lxSearchPage #lxSearchCaretHandle::before{height:calc(76px - 31px)}
- #lxSearchPage #lxSearchCaretHandle::after{top:calc(76px - 31px - 2px);width:27px;height:27px;left:-13.5px}
 }
 </style>
 
-<script id="lexi-search-caret-handle">
-(()=>{
- const install=()=>{
-  const page=document.getElementById('lxSearchPage');
-  const bar=page?.querySelector('.lx-search');
-  const input=document.getElementById('lxSearchInput');
-  const handle=document.getElementById('lxSearchCaretHandle');
-  if(!page||!bar||!input||!handle||input.dataset.lxCaretHandleBound)return;
-  input.dataset.lxCaretHandleBound='1';
-  const measure=()=>{
-   if(document.activeElement!==input){bar.classList.remove('is-caret-visible');return;}
-   const style=getComputedStyle(input);
-   const canvas=measure.canvas||(measure.canvas=document.createElement('canvas'));
-   const ctx=canvas.getContext('2d');ctx.font=style.font;
-   const value=input.value.slice(0,input.selectionStart??input.value.length);
-   const width=ctx.measureText(value).width;
-   const letterSpacing=parseFloat(style.letterSpacing)||0;
-   const x=Math.max(0,Math.min(input.clientWidth-2,input.offsetLeft+parseFloat(style.paddingLeft||0)+width+Math.max(0,value.length-1)*letterSpacing-input.scrollLeft));
-   handle.style.left=x+'px';handle.style.top='0px';
-   bar.classList.add('is-caret-visible');
-  };
-  ['focus','input','keyup','click','select','scroll'].forEach(name=>input.addEventListener(name,measure,{passive:true}));
-  input.addEventListener('blur',()=>bar.classList.remove('is-caret-visible'));
-  window.addEventListener('resize',measure,{passive:true});
-  document.addEventListener('selectionchange',()=>{if(document.activeElement===input)measure()});
- };
- if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',install,{once:true});else install();
-})();
-</script>
