@@ -153,6 +153,8 @@ def _catalog_list(value, limit=80):
 
 
 def admin_catalog_payload(payload: dict, existing: dict | None = None) -> dict:
+    if not isinstance(payload, dict):
+        raise ValueError("Request body must be a JSON object")
     title = str(payload.get("title", "")).strip()[:160]
     if not title:
         raise ValueError("Catalogue title is required")
@@ -309,7 +311,9 @@ def web_catalog_selections():
 def admin_catalog_selections_update():
     if not verify_catalog_admin():
         return jsonify({"error": "Owner authentication required"}), 403
-    payload = request.get_json(silent=True) or {}
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict):
+        return jsonify({"error": "Request body must be a JSON object"}), 400
     def clean_ids(key, maximum):
         values = payload.get(key, [])
         if not isinstance(values, list):
@@ -882,7 +886,9 @@ def admin_catalog_refresh_visuals(anime_id):
 def admin_catalog_visuals_update(anime_id):
     if not verify_catalog_admin():
         return jsonify({"error": "Owner authentication required"}), 403
-    payload = request.get_json(silent=True) or {}
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict):
+        return jsonify({"error": "Request body must be a JSON object"}), 400
     raw_gallery = payload.get("gallery", [])
     if not isinstance(raw_gallery, list):
         return jsonify({"error": "gallery must be a list"}), 400
@@ -1086,8 +1092,10 @@ def check_web_invite_rate_limit(max_requests: int = 30) -> tuple[bool, int]:
 
 @health_app.post("/api/get-channel-link")
 def web_create_channel_link():
-    payload = request.get_json(silent=True) or {}
-    anime_id = str(payload.get("anime_id") or "").strip()
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict):
+        return jsonify({"error": "Request body must be a JSON object"}), 400
+    anime_id = str(payload.get("anime_id") or "").strip()[:100]
     log.info("Mini App invite request received: anime_id=%s", anime_id or "<missing>")
     try:
         season_no = int(payload.get("season_no", 1))
@@ -1095,6 +1103,8 @@ def web_create_channel_link():
         return jsonify({"error": "Invalid season number"}), 400
     if not anime_id:
         return jsonify({"error": "Anime ID is required"}), 400
+    if season_no < 1 or season_no > 30:
+        return jsonify({"error": "Season number must be between 1 and 30"}), 400
 
     try:
         web_invite_rate_limits_collection.create_index("expires_at", expireAfterSeconds=0, name="web_invite_rate_limit_ttl")
