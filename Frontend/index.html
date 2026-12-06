@@ -704,8 +704,6 @@ header.glass-nav{display:none!important}
     container.innerHTML='<section class="lx-row"><h2 class="lx-rowhead">Anime Catalogue</h2><p style="color:#aaa">Current catalogue could not be loaded. Please retry.</p></section>';
     container.classList.remove('hidden');
    }
-   const loadingStyle=$('lx-catalogue-loading-guard');
-   if(loadingStyle)loadingStyle.remove();
   }
  }
  document.addEventListener('DOMContentLoaded',()=>{const manage=$('ownerManageLink');if(manage&&!manage.classList.contains('hidden')&&$('lxManage'))$('lxManage').style.display='block';});
@@ -856,7 +854,7 @@ header.glass-nav{display:none!important}
   const container=$('carouselsContainer');if(container)container.classList.add('hidden');
   try{await loadLexiCatalog();}
   catch(error){console.error('Unified catalogue bootstrap failed:',error);}
-  finally{const guard=$('lx-catalogue-loading-guard');if(guard)guard.remove();}
+  finally{if(Array.isArray(ANIME_CATALOG)&&ANIME_CATALOG.length){const guard=$('lx-catalogue-loading-guard');if(guard)guard.remove();}}
  };
  if(document.readyState==='loading'){
   document.addEventListener('DOMContentLoaded',bootLexiCatalog,{once:true});
