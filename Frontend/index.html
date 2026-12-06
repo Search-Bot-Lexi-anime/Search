@@ -983,11 +983,18 @@ header.glass-nav{display:none!important}
    lxRenderRow('All',ANIME_CATALOG,'catalog',false)
   ].filter(Boolean);
   const nextMarkup=sections.join('');
+  // Hash the generated catalogue markup so the signature stays tiny instead of duplicating
+  // the entire HTML string in a DOM attribute.
+  let signature=2166136261;
+  for(let i=0;i<nextMarkup.length;i++){
+   signature^=nextMarkup.charCodeAt(i);
+   signature=Math.imul(signature,16777619);
+  }
+  const renderSignature=(signature>>>0)+':'+nextMarkup.length;
   // Keep existing poster nodes (and their decoded image state) when the home catalogue is unchanged.
-  // This prevents a Home re-entry or duplicate render from destroying and recreating every <img>.
-  if(container.dataset.lxRenderSignature!==nextMarkup){
+  if(container.dataset.lxRenderSignature!==renderSignature){
    container.innerHTML=nextMarkup;
-   container.dataset.lxRenderSignature=nextMarkup;
+   container.dataset.lxRenderSignature=renderSignature;
   }
   container.classList.remove('hidden');
   $('homeView').classList.remove('hidden');$('heroSection')?.classList.add('hidden');$('hubsSection')?.classList.add('hidden');$('filteredSection')?.classList.add('hidden');
