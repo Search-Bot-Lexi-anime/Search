@@ -899,7 +899,9 @@ def web_get_anime_episodes(anime_id):
     try:
         web_episode_rate_limits_collection.create_index(
             "expires_at", expireAfterSeconds=0, name="web_episode_rate_limit_ttl"
-        )    except Exception:        log.debug("Could not ensure episode rate-limit TTL index", exc_info=True)
+        )
+    except Exception:
+        log.debug("Could not ensure episode rate-limit TTL index", exc_info=True)
     allowed, retry_after = check_web_episode_rate_limit()
     if not allowed:
         response = jsonify({"error": "Too many episode-guide requests. Please wait before retrying."})
@@ -1798,7 +1800,8 @@ def get_start_settings() -> dict:
     saved = bot_settings_collection.find_one({"_id": START_SETTINGS_ID}) or {}
     return {**DEFAULT_START, **saved}
 async def render_start_text(template: str, user) -> str:
-    global bot_profile    if bot_profile is None:
+    global bot_profile
+    if bot_profile is None:
         bot_profile = await bot.get_me()
     me = bot_profile
     user_name = escape(user.full_name if user else "there")
@@ -3633,7 +3636,8 @@ async def all_messages_handler(message: Message):
         shared = message.chat_shared
         if shared.request_id not in share_session["request_ids"]:
             return
-        for mid in (message.message_id, share_session.get("picker_message_id")):            if mid:
+        for mid in (message.message_id, share_session.get("picker_message_id")):
+            if mid:
                 try:
                     await bot.delete_message(chat_id=message.chat.id, message_id=mid)
                 except Exception:
