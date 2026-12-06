@@ -1333,6 +1333,16 @@ body.lx-drawer-open{overflow:hidden!important;overscroll-behavior:none!important
  }
  function renderDetail(anime){
   const view=$('animePageView');if(!view||!anime)return;
+  const backdropNode=$('pageBackdrop');
+  if(backdropNode){
+    const validArtwork=value=>typeof value==='string'&&/^https?:\/\//i.test(value.trim())?value.trim():'';
+    const desktopArtwork=validArtwork(anime.banner_url);
+    const mobileArtwork=validArtwork(anime.mobile_banner_url)||validArtwork(anime.poster_url);
+    if(desktopArtwork)backdropNode.style.setProperty('--lx-desktop-banner','url("'+desktopArtwork.replace(/["\\]/g,'')+'")');
+    else backdropNode.style.removeProperty('--lx-desktop-banner');
+    if(mobileArtwork)backdropNode.style.setProperty('--lx-mobile-banner','url("'+mobileArtwork.replace(/["\\]/g,'')+'")');
+    else backdropNode.style.removeProperty('--lx-mobile-banner');
+  }
   view.querySelectorAll('.lx-detailhero').forEach(n=>n.remove());
   document.querySelectorAll('.lx-detailcta').forEach(n=>n.remove());
   view.querySelectorAll('p').forEach(p=>{if(p.textContent.trim()==='Select Start Watching to open the official Telegram channel.')p.remove();});
