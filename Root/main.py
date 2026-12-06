@@ -753,10 +753,28 @@ def _refresh_anime_visual_assets(anime: dict) -> dict:
             return (int(item.get("width") or 0), float(item.get("vote_average") or 0), -ratio_score)
         return max(valid, key=rank)
 
+    # Mobile detail-page banner is a separate portrait key visual, never the
+    # catalogue cover poster or the desktop cinematic backdrop.
+    def best_distinct_portrait(items, excluded_path=""):
+        candidates = [
+            item for item in items
+            if item.get("file_path") and item.get("file_path") != excluded_path
+            and int(item.get("width") or 0) >= 500
+            and 0.62 <= float(item.get("aspect_ratio") or 0) <= 0.90
+        ]
+        if not candidates:
+            return None
+        return max(candidates, key=lambda item: (
+            -abs(float(item.get("aspect_ratio") or 0) - 0.75),
+            int(item.get("width") or 0),
+            float(item.get("vote_average") or 0),
+        ))
+
     posters = tmdb_images.get("posters") or []
     backdrops = tmdb_images.get("backdrops") or []
     logos = tmdb_images.get("logos") or []
     primary_poster = best_image(posters, 2 / 3)
+    mobile_banner = best_distinct_portrait(posters, primary_poster.get('file_path') if primary_poster else '')
     primary_backdrop = best_image(backdrops, 16 / 9)
     # Never fall back to the first raw search result. It may be a live-action
     # title with a similar name (this caused unrelated K-drama posters to be saved).
@@ -770,6 +788,7 @@ def _refresh_anime_visual_assets(anime: dict) -> dict:
 
     poster_url = _tmdb_image_url(primary_poster.get("file_path"), 2000) if primary_poster else ""
     banner_url = _tmdb_image_url(primary_backdrop.get("file_path"), 3840) if primary_backdrop else ""
+    mobile_banner_url = _tmdb_image_url(mobile_banner.get("file_path"), 2000) if mobile_banner else ""
     logo = best_image(logos)
     logo_url = _tmdb_image_url(logo.get("file_path"), 2000) if logo else ""
 
@@ -820,6 +839,10 @@ def _refresh_anime_visual_assets(anime: dict) -> dict:
                     poster_url = kitsu_poster
                 if not banner_url and kitsu_cover:
                     banner_url = kitsu_cover
+                # Kitsu poster artwork may fill the mobile-banner slot only when
+                # it is not the catalogue poster already assigned above.
+                if not mobile_banner_url and kitsu_poster and kitsu_poster != poster_url:
+                    mobile_banner_url = kitsu_poster
         except Exception:
             log.info("Kitsu fallback unavailable for %s", title, exc_info=True)
 
@@ -841,6 +864,8 @@ def _refresh_anime_visual_assets(anime: dict) -> dict:
                             add(jikan_image, "Anime Key Visual", "jikan")
                             if not poster_url and jikan_image:
                                 poster_url = jikan_image
+                            elif not mobile_banner_url and jikan_image and jikan_image != poster_url:
+                                mobile_banner_url = jikan_image
             except Exception:
                 log.info("Jikan fallback unavailable for %s", title, exc_info=True)
 
@@ -853,6 +878,7 @@ def _refresh_anime_visual_assets(anime: dict) -> dict:
         # provider result exists. Empty values let the UI use its neutral fallback.
         "poster_url": poster_url,
         "banner_url": banner_url,
+        "mobile_banner_url": mobile_banner_url,
         "logo_url": logo_url,
         "gallery": visuals[:40],
         "visual_count": len(visuals[:40]),
@@ -875,7 +901,7 @@ def admin_catalog_refresh_visuals(anime_id):
         assets = _refresh_anime_visual_assets(anime)
         web_catalog_collection.update_one({"anime_id": anime_id}, {"$set": assets})
         return jsonify({"ok": True, "anime_id": anime_id, "poster_url": assets["poster_url"],
-                        "banner_url": assets["banner_url"], "logo_url": assets["logo_url"], "visual_count": len(assets["gallery"]), "gallery": assets["gallery"],
+                        "banner_url": assets["banner_url"], "mobile_banner_url": assets["mobile_banner_url"], "logo_url": assets["logo_url"], "visual_count": len(assets["gallery"]), "gallery": assets["gallery"],
                         "source": assets["visual_source"], "tmdb_id": assets["tmdb_id"]})
     except ValueError as exc:
         return jsonify({"ok": False, "error": str(exc), "anime_id": anime_id}), 422
