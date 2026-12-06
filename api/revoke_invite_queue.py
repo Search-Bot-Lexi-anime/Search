@@ -76,7 +76,7 @@ def _revoke_record(record):
 
 
 @subscribe(topic="telegram-invite-revoke", consumer_group="api/revoke_invite_queue.py")
-async def handle_expired_invite(message: dict):
+async def handle_expired_invite(message):
     raw_link_id = str((message or {}).get("link_id") or "").strip()
     try:
         link_id = ObjectId(raw_link_id)
