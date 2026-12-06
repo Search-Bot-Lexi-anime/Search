@@ -10,7 +10,7 @@ from datetime import datetime, timezone
 
 from bson import ObjectId
 from pymongo import MongoClient
-from vercel.queue import RetryAfter, asgi_app, subscribe
+from vercel.queue import RetryAfter, subscribe
 
 log = logging.getLogger("telegram-invite-revoke")
 BOT_TOKEN = (os.getenv("BOT_TOKEN") or "").strip()
@@ -94,6 +94,3 @@ async def handle_expired_invite(message: dict):
         raise RetryAfter(delay)
 
     await asyncio.to_thread(_revoke_record, record)
-
-
-app = asgi_app()
