@@ -1026,7 +1026,10 @@ def web_get_animes():
             {"title": {"$gt": anchor.get("title", "")}},
             {"title": anchor.get("title", ""), "anime_id": {"$gt": after_id}},
         ]}
-        mongo_filter.setdefault("$and", []).append(after_filter) if "$and" in mongo_filter else mongo_filter.update({"$and": [after_filter]})
+        if "$and" in mongo_filter:
+            mongo_filter["$and"].append(after_filter)
+        else:
+            mongo_filter["$and"] = [after_filter]
 
     projection = {"_id": 0, "seasons.telegram_channel_id": 0, "seasons.chat_id": 0, "chat_id": 0}
     total = web_catalog_collection.count_documents(mongo_filter)
