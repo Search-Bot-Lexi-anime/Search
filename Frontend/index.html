@@ -3243,3 +3243,28 @@ img[data-lx-poster],[data-poster-id] img{image-rendering:auto!important;backface
   };
 })();
 </script>
+
+
+<style id="lexi-frosted-glass-detail-back-button">
+/* Frosted-glass back control over the detail banner (iOS + Android + desktop). */
+#animePageView > .lx-detailhero > button.lx-close{
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  width:44px!important;
+  height:44px!important;
+  border-radius:50%!important;
+  background:rgba(20,20,24,.34)!important;
+  background-color:rgba(20,20,24,.34)!important;
+  border:1px solid rgba(255,255,255,.28)!important;
+  -webkit-backdrop-filter:blur(16px) saturate(180%)!important;
+  backdrop-filter:blur(16px) saturate(180%)!important;
+  box-shadow:0 4px 18px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.12)!important;
+  color:#fff!important;
+  opacity:1!important;
+}
+#animePageView > .lx-detailhero > button.lx-close:active{
+  background:rgba(35,35,40,.48)!important;
+  transform:scale(.96)!important;
+}
+</style>
