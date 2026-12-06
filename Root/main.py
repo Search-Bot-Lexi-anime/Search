@@ -28,6 +28,7 @@ from flask import Flask, jsonify, request, send_from_directory
 from pymongo import MongoClient, ReturnDocument
 from pymongo.errors import DuplicateKeyError
 from rapidfuzz import fuzz
+from vercel.queue import send as queue_send
 from about import about_text
 
 logging.basicConfig(level=logging.INFO)
@@ -493,51 +494,20 @@ def telegram_webhook():
     update_data = request.get_json(silent=True)
     if not isinstance(update_data, dict):
         return jsonify({"error": "Invalid Telegram update"}), 400
-
     try:
         update_id = int(update_data.get("update_id"))
     except (TypeError, ValueError):
         return jsonify({"error": "Telegram update_id is required"}), 400
-    try:
-        claimed = claim_telegram_webhook_update(update_id)
-    except Exception:
-        log.exception("Could not claim Telegram webhook update")
-        return jsonify({"error": "Webhook idempotency storage unavailable"}), 503
-    if not claimed:
-        existing_update = webhook_updates_collection.find_one({"_id": update_id}) or {}
-        if existing_update.get("status") == "processed":
-            return jsonify({"ok": True, "duplicate": True})
-        # Do not acknowledge an in-flight update: Telegram must retry if the
-        # original serverless invocation dies before marking it processed.
-        response = jsonify({"error": "Update is still being processed"})
-        response.headers["Retry-After"] = "2"
-        return response, 503
 
-    async def dispatch_update():
-        try:
-            update = Update.model_validate(update_data, context={"bot": bot})
-            await dp.feed_update(bot, update)
-            await asyncio.to_thread(
-                webhook_updates_collection.update_one, {"_id": update_id},
-                {"$set": {"status": "processed", "processed_at": datetime.now(timezone.utc)},
-                 "$unset": {"lease_until": "", "last_error": ""}},
-            )
-        except Exception as exc:
-            await asyncio.to_thread(
-                webhook_updates_collection.update_one, {"_id": update_id},
-                {"$set": {"status": "failed", "last_error": str(exc)[:500], "lease_until": datetime.now(timezone.utc)}},
-            )
-            raise
+    # Acknowledge Telegram as soon as the durable queue accepts the update.
+    # The queue worker owns idempotency and can retry slow or failed handlers
+    # without making Telegram wait for the full bot command to finish.
     try:
-        future = asyncio.run_coroutine_threadsafe(dispatch_update(), _get_webhook_loop())
-        future.result(timeout=50)
-        return jsonify({"ok": True})
-    except TimeoutError:
-        log.exception("Telegram webhook update exceeded the synchronous request budget")
-        return jsonify({"error": "Update processing timed out"}), 504
+        asyncio.run(queue_send("telegram-updates", {"update": update_data}))
     except Exception:
-        log.exception("Telegram webhook update processing failed")
-        return jsonify({"error": "Update processing failed"}), 500
+        log.exception("Could not enqueue Telegram webhook update id=%s", update_id)
+        return jsonify({"error": "Could not queue Telegram update"}), 503
+    return jsonify({"ok": True, "queued": True})
 
 
 @health_app.post("/api/telegram/configure")
