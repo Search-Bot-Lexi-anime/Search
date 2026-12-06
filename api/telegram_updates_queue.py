@@ -18,7 +18,7 @@ log = logging.getLogger("telegram-updates")
 
 
 @subscribe(topic="telegram-updates", consumer_group="api/telegram_updates_queue.py")
-async def handle_telegram_update(message: dict):
+async def handle_telegram_update(message):
     update_data = (message or {}).get("update")
     if not isinstance(update_data, dict):
         raise ValueError("Queue message does not contain a Telegram update")
