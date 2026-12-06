@@ -650,7 +650,7 @@ def _refresh_anime_visual_assets(anime: dict) -> dict:
     valid_matches = []
     # Try the canonical title first, then the AniList and alternate titles.
     # Stop as soon as a verified Japanese/Chinese animation match is found.
-    for search_title in search_titles[:6]:
+    for search_title in (search_titles[:6] if not (anime.get("tmdb_id") and str(anime.get("tmdb_media_type") or "").lower() in ("tv", "movie")) else []):
         tmdb_params = urlencode({**tmdb_auth, "query": search_title, "include_adult": "false"})
         for kind in ("tv", "movie"):
             try:
