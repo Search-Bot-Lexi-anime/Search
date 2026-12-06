@@ -1,0 +1,22 @@
+[project]
+name = "lexi-search-bot"
+version = "0.1.0"
+requires-python = ">=3.10"
+dependencies = [
+  "aiogram>=3.3.0,<4.0",
+  "pymongo>=4.8,<5.0",
+  "dnspython>=2.6,<3.0",
+  "Flask>=3.0,<4.0",
+  "rapidfuzz>=3.9,<4.0",
+  "Pillow>=10.0,<13.0",
+  "vercel-queue==0.10.0",
+]
+
+[tool.uv]
+package = false
+
+[[tool.vercel.subscribers]]
+entrypoint = "api.telegram_updates_queue:handle_telegram_update"
+
+[[tool.vercel.subscribers]]
+entrypoint = "api.revoke_invite_queue:handle_expired_invite"
