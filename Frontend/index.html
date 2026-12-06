@@ -982,7 +982,14 @@ header.glass-nav{display:none!important}
    lxRenderRow('Sports',ANIME_CATALOG.filter(a=>(a.categories||[]).includes('sports')),'sports',false),
    lxRenderRow('All',ANIME_CATALOG,'catalog',false)
   ].filter(Boolean);
-  container.innerHTML=sections.join('');container.classList.remove('hidden');
+  const nextMarkup=sections.join('');
+  // Keep existing poster nodes (and their decoded image state) when the home catalogue is unchanged.
+  // This prevents a Home re-entry or duplicate render from destroying and recreating every <img>.
+  if(container.dataset.lxRenderSignature!==nextMarkup){
+   container.innerHTML=nextMarkup;
+   container.dataset.lxRenderSignature=nextMarkup;
+  }
+  container.classList.remove('hidden');
   $('homeView').classList.remove('hidden');$('heroSection')?.classList.add('hidden');$('hubsSection')?.classList.add('hidden');$('filteredSection')?.classList.add('hidden');
   $('lxFeaturedHero')?.classList.remove('hidden');lxRenderFeature(lxFeatureIndex);lxStartFeatureTimer();bindPosterLoading(container);
  };
