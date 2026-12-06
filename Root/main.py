@@ -825,7 +825,7 @@ def _refresh_anime_visual_assets(anime: dict) -> dict:
 
     # Kitsu and Jikan are strict fallbacks: never mix their artwork into a
     # TMDB-complete gallery. Use them only to fill a genuine TMDB shortfall.
-    if len(visuals) < 10:
+    if len(visuals) < 10 or not mobile_banner_url:
         try:
             kitsu_url = "https://kitsu.io/api/edge/anime?" + urlencode({"filter[text]": title, "page[limit]": 5})
             kitsu_data = _visual_http_json(kitsu_url, {"Accept": "application/vnd.api+json"})
@@ -856,7 +856,7 @@ def _refresh_anime_visual_assets(anime: dict) -> dict:
         except Exception:
             log.info("Kitsu fallback unavailable for %s", title, exc_info=True)
 
-        if len(visuals) < 10:
+        if len(visuals) < 10 or not mobile_banner_url:
             try:
                 jikan_search = _visual_http_json("https://api.jikan.moe/v4/anime?" + urlencode({"q": title, "limit": 5}))
                 jikan_items = jikan_search.get("data") or []
