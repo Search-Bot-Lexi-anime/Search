@@ -564,7 +564,7 @@ header.glass-nav{display:none!important}
 </div></div>
 <div id="lxCategoriesPage" class="lx-page" style="display:none"><div class="lx-browse-topbar"><span class="lx-browse-label">Browse</span><button class="lx-iconbtn" id="lxBrowseSearch" aria-label="Search"><svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></button></div><div id="lxCategoryRows"></div></div>
 <div id="lxSearchPage" style="display:none;background:#000;min-height:75vh">
- <div class="lx-search"><button type="button" id="lxSearchBack" aria-label="Back" style="background:none;border:0;color:white"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/><path d="M9 12h11"/></svg></button><input id="lxSearchInput" placeholder="Search" autocomplete="off"><button type="button" id="lxSearchClear" aria-label="Clear search" style="background:none;border:0;color:white"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+ <div class="lx-search"><button type="button" id="lxSearchBack" aria-label="Back" style="background:none;border:0;color:white"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/><path d="M9 12h11"/></svg></button><input id="lxSearchInput" placeholder="Search" autocomplete="off"><button type="button" id="lxSearchClear" aria-label="Clear search" hidden style="background:none;border:0;color:white"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
  <div class="lx-searchresults" id="lxSearchResults"></div>
 </div>
 <div id="lxSavedPage" style="display:none" class="lx-page"><h2 style="font-size:22px;font-weight:800;margin-bottom:18px">Saved</h2><div id="lxSavedGrid" class="lx-track" style="padding:0;flex-wrap:wrap"></div></div>
@@ -622,7 +622,7 @@ header.glass-nav{display:none!important}
  }
  function searchRender(q){const term=String(q||'').trim();const box=$('lxSearchResults');if(!term){box.innerHTML='';return;}box.innerHTML='<p style="color:#999;padding:20px 0">Search results are loading…</p>';window.dispatchEvent(new CustomEvent('lexi:search',{detail:{query:term,target:'mini'}}));}
  $('lxMenuOpen').onclick=()=>{const name=tgUser?([tgUser.first_name,tgUser.last_name].filter(Boolean).join(' ')):'Guest User';const username=tgUser&&tgUser.username?'@'+tgUser.username:'Web profile';const avatar=tgUser&&tgUser.photo_url?tgUser.photo_url:'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#282832"/><circle cx="50" cy="37" r="19" fill="#999"/><path d="M15 100c3-25 17-37 35-37s32 12 35 37" fill="#999"/></svg>');$('lxDrawerName').textContent=name;$('lxDrawerUsername').textContent=username;$('lxDrawerPhoto').src=avatar;$('lxDrawer').classList.add('open')};const closeDrawer=()=>{$('lxDrawer').classList.remove('open')};$('lxDrawer').onclick=e=>{if(e.target===$('lxDrawer'))closeDrawer()};$('lxDrawerProfile').onclick=()=>{closeDrawer();showProfile()};
- $('lxSearchOpen').onclick=openSearch;$('lxBrowseSearch')?.addEventListener('click',openSearch);$('lxBrowseSearchCatalog')?.addEventListener('click',openSearch);$('lxSearchBack').onclick=showHome;$('lxSearchClear').style.display='none';$('lxSearchClear').onclick=()=>{$('lxSearchInput').value='';$('lxSearchClear').style.display='none';searchRender('');$('lxSearchInput').focus()};$('lxSearchInput').addEventListener('input',e=>{$('lxSearchClear').style.display=e.target.value.trim()?'block':'none';searchRender(e.target.value)});$('lxSearchInput').addEventListener('keydown',e=>{if(e.key==='Enter'){const q=e.target.value.trim().toLowerCase();const exact=ANIME_CATALOG.find(a=>(a.title||'').trim().toLowerCase()===q||(a.alt_titles||[]).some(t=>String(t).trim().toLowerCase()===q));if(exact)navigateToAnime(exact.anime_id)}});
+ $('lxSearchOpen').onclick=openSearch;$('lxBrowseSearch')?.addEventListener('click',openSearch);$('lxBrowseSearchCatalog')?.addEventListener('click',openSearch);$('lxSearchBack').onclick=showHome;$('lxSearchClear').setAttribute('hidden','');$('lxSearchClear').onclick=()=>{$('lxSearchInput').value='';$('lxSearchClear').setAttribute('hidden','');searchRender('');$('lxSearchInput').focus()};$('lxSearchInput').addEventListener('input',e=>{$('lxSearchClear').toggleAttribute('hidden',!e.target.value.trim());searchRender(e.target.value)});$('lxSearchInput').addEventListener('keydown',e=>{if(e.key==='Enter'){const q=e.target.value.trim().toLowerCase();const exact=ANIME_CATALOG.find(a=>(a.title||'').trim().toLowerCase()===q||(a.alt_titles||[]).some(t=>String(t).trim().toLowerCase()===q));if(exact)navigateToAnime(exact.anime_id)}});
  document.querySelectorAll('[data-lx-filter]').forEach(b=>b.onclick=()=>{$('lxDrawer').classList.remove('open');setFilter(b.dataset.lxFilter)});
  document.querySelectorAll('[data-lx-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-lx-tab]').forEach(x=>x.classList.toggle('active',x===b));if(b.dataset.lxTab==='home')showHome();if(b.dataset.lxTab==='categories')openCategory();if(b.dataset.lxTab==='saved')showSaved();if(b.dataset.lxTab==='profile')showProfile()});
  document.addEventListener('click',e=>{const w=e.target.closest('[data-watch]');if(w){e.preventDefault();e.stopImmediatePropagation();const a=ANIME_CATALOG.find(x=>String(x.anime_id)===String(w.dataset.watch));if(a)lxStartWatchingDirect(a.anime_id,a.title,w)}});
@@ -2966,7 +2966,7 @@ img[data-lx-poster],[data-poster-id] img{image-rendering:auto!important;backface
   const miniInput=$('lxSearchInput');
   if(miniInput){
    miniInput.addEventListener('input',e=>{
-    e.stopImmediatePropagation();const q=e.target.value.trim();$('lxSearchClear').style.display=q?'block':'none';
+    e.stopImmediatePropagation();const q=e.target.value.trim();$('lxSearchClear').toggleAttribute('hidden',!q);
     clearTimeout(miniTimer);
     if(!q){miniSeq++;lastMini=[];$('lxSearchResults').innerHTML='';return;}
     if(q.length<2){miniSeq++;lastMini=[];$('lxSearchResults').innerHTML='<p style="color:#999;padding:20px 0">Type at least 2 characters to search.</p>';return;}
@@ -2974,7 +2974,7 @@ img[data-lx-poster],[data-poster-id] img{image-rendering:auto!important;backface
    },true);
    miniInput.addEventListener('keydown',e=>{if(e.key!=='Enter')return;e.preventDefault();e.stopImmediatePropagation();if(lastMini.length)window.navigateToAnime?.(lastMini[0].anime_id);},true);
   }
-  $('lxSearchClear')?.addEventListener('click',e=>{e.stopImmediatePropagation();if(miniInput)miniInput.value='';miniSeq++;lastMini=[];$('lxSearchResults').innerHTML='';$('lxSearchClear').style.display='none';},true);
+  $('lxSearchClear')?.addEventListener('click',e=>{e.stopImmediatePropagation();if(miniInput)miniInput.value='';miniSeq++;lastMini=[];$('lxSearchResults').innerHTML='';$('lxSearchClear').setAttribute('hidden','');},true);
   $('lxSearchResults')?.addEventListener('click',e=>{const item=e.target.closest('.lx-result[data-anime]');if(item)window.navigateToAnime?.(item.dataset.anime)});
   $('filteredGrid')?.addEventListener('click',e=>{const item=e.target.closest('[data-universal-anime]');if(item)window.navigateToAnime?.(item.dataset.universalAnime)});
  }
@@ -2990,7 +2990,7 @@ img[data-lx-poster],[data-poster-id] img{image-rendering:auto!important;backface
   box-sizing:border-box!important;width:91.2%!important;max-width:100%!important;
   height:auto!important;min-height:clamp(64px,10.82vw,443px)!important;
   aspect-ratio:8.43 / 1!important;
-  margin:19.14vh auto 0!important;padding:0 clamp(12px,2.2vw,90px)!important;
+  margin:17vh auto 0!important;padding:0 clamp(12px,2.2vw,90px)!important;
   display:flex!important;align-items:center!important;gap:clamp(8px,1.1vw,45px)!important;
   border:clamp(3px,.52vw,22px) solid #FFFFFF!important;
   border-radius:clamp(21px,3.63vw,148px)!important;
@@ -3015,11 +3015,11 @@ img[data-lx-poster],[data-poster-id] img{image-rendering:auto!important;backface
   padding:0!important;background:transparent!important;color:#FFFFFF!important;
 }
 #lxSearchPage .lx-search button svg{width:clamp(18px,1.25vw,48px)!important;height:clamp(18px,1.25vw,48px)!important}
-#lxSearchPage #lxSearchClear{color:#FFFFFF!important}
+#lxSearchPage #lxSearchClear{color:#FFFFFF!important}\n#lxSearchPage #lxSearchClear[hidden]{display:none!important}
 @media(max-width:600px){
  #lxSearchPage .lx-search{
   width:91.2%!important;min-height:64px!important;aspect-ratio:auto!important;
-  height:64px!important;margin-top:12vh!important;padding:0 12px!important;
+  height:64px!important;margin-top:10vh!important;padding:0 12px!important;
   gap:8px!important;border-width:3px!important;border-radius:21px!important;
  }
  #lxSearchPage .lx-search input,#lxSearchPage #lxSearchInput{
