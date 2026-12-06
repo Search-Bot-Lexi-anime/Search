@@ -913,6 +913,7 @@ def web_universal_search():
         }}},
         {"$match": filters},
         {"$addFields": {"search_score": {"$meta": "searchScore"}}},
+        {"$match": {"search_score": {"$gte": 35}}},
         {"$sort": {"search_score": -1, "title": 1}},
         {"$limit": limit + 1},
         {"$project": {**projection, "search_score": 1}},
