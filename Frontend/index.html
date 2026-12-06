@@ -2951,3 +2951,33 @@ img{background-color:#17181f}
  window.addEventListener('hashchange',schedule);window.addEventListener('popstate',schedule);schedule();
 })();
 </script>
+
+<script id="lx-android-render-diagnostics">
+(function(){
+ 'use strict';
+ if(new URLSearchParams(location.search).get('lxdiag')!=='1')return;
+ const panel=document.createElement('pre');
+ panel.id='lxAndroidDiagPanel';
+ panel.style.cssText='position:fixed;z-index:999999;left:6px;right:6px;top:68px;max-height:34vh;overflow:auto;margin:0;padding:8px;background:rgba(0,0,0,.94);color:#9ff;font:10px/1.35 monospace;white-space:pre-wrap;border:1px solid #59a;border-radius:6px;pointer-events:auto';
+ const copy=document.createElement('button');
+ copy.textContent='COPY DIAGNOSTICS';
+ copy.style.cssText='position:fixed;z-index:1000000;right:12px;top:72px;background:#f47521;color:#fff;padding:6px;border:0;border-radius:4px;font:10px sans-serif';
+ document.body.append(panel,copy);
+ let mutations=0,lastMutation=0,scrolls=0,lastScroll=0;
+ const observer=new MutationObserver(records=>{mutations+=records.length;lastMutation=Date.now();});
+ observer.observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:['src','style','class','loading','hidden']});
+ addEventListener('scroll',()=>{scrolls++;lastScroll=Date.now();},{passive:true});
+ function visible(el){const r=el.getBoundingClientRect();return r.bottom>0&&r.top<innerHeight&&r.right>0&&r.left<innerWidth;}
+ function snapshot(){
+  const imgs=[...document.images],onScreen=imgs.filter(visible);
+  const summarize=img=>{
+   const c=getComputedStyle(img),p=img.parentElement,pc=p?getComputedStyle(p):null,r=img.getBoundingClientRect();
+   return {alt:(img.alt||'').slice(0,35),src:img.currentSrc||img.src,complete:img.complete,naturalWidth:img.naturalWidth,naturalHeight:img.naturalHeight,loading:img.loading,display:c.display,visibility:c.visibility,opacity:c.opacity,filter:c.filter,transform:c.transform,backface:c.backfaceVisibility,parentDisplay:pc?.display,parentVisibility:pc?.visibility,parentOpacity:pc?.opacity,parentContain:pc?.contain,rect:[Math.round(r.x),Math.round(r.y),Math.round(r.width),Math.round(r.height)]};
+  };
+  const report={time:new Date().toISOString(),url:location.href,scrollY,viewport:[innerWidth,innerHeight],route:location.hash,bodyChildren:document.body.children.length,homeHidden:document.getElementById('homeView')?.classList.contains('hidden'),categoryDisplay:document.getElementById('lxCategoriesPage')?.style.display,carouselChildren:document.getElementById('carouselsContainer')?.childElementCount,imageCount:imgs.length,visibleImageCount:onScreen.length,visibleLoaded:onScreen.filter(i=>i.complete&&i.naturalWidth>0).length,visibleBroken:onScreen.filter(i=>i.complete&&i.naturalWidth===0).length,scrollEvents:scrolls,msSinceScroll:lastScroll?Date.now()-lastScroll:null,mutationRecords:mutations,msSinceMutation:lastMutation?Date.now()-lastMutation:null,images:onScreen.slice(0,12).map(summarize),visibleSections:[...document.querySelectorAll('#carouselsContainer section,#lxCategoryRows section')].filter(visible).slice(0,8).map(e=>({heading:e.querySelector('h2,h3')?.innerText,display:getComputedStyle(e).display,visibility:getComputedStyle(e).visibility,opacity:getComputedStyle(e).opacity,images:e.querySelectorAll('img').length}))};
+  window.__lxAndroidDiagReport=report;panel.textContent=JSON.stringify(report,null,1);
+ }
+ copy.onclick=()=>{const area=document.createElement('textarea');area.value=JSON.stringify(window.__lxAndroidDiagReport||{},null,2);document.body.appendChild(area);area.select();try{document.execCommand('copy');copy.textContent='COPIED';}catch(e){copy.textContent='SELECT TEXT';area.style.cssText='position:fixed;inset:40% 5%;z-index:1000001'}};
+ snapshot();setInterval(snapshot,700);
+})();
+</script>
