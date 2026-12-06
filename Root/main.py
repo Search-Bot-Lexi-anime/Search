@@ -677,7 +677,21 @@ def _refresh_anime_visual_assets(anime: dict) -> dict:
     tmdb_id = None
     tmdb_kind = None
     tmdb_images = {"posters": [], "backdrops": [], "logos": []}
-    if valid_matches:
+    # A verified TMDB ID is authoritative. This prevents similarly named
+    # remakes/adaptations (notably the 2025 Netflix Devil May Cry) from being
+    # silently replaced by older titles during an artwork refresh.
+    pinned_id = anime.get("tmdb_id")
+    pinned_kind = str(anime.get("tmdb_media_type") or "").lower()
+    if pinned_id and pinned_kind in ("tv", "movie"):
+        tmdb_id = int(pinned_id)
+        tmdb_kind = pinned_kind
+        try:
+            tmdb_images = _visual_http_json(
+                f"{tmdb_root}/{tmdb_kind}/{tmdb_id}/images?{urlencode({**tmdb_auth, 'include_image_language': 'en,null'})}", tmdb_headers
+            )
+        except Exception:
+            log.exception("Pinned TMDB images lookup failed for %s (%s/%s)", title, tmdb_kind, tmdb_id)
+    elif valid_matches:
         _, tmdb_kind, selected = valid_matches[0]
         tmdb_id = selected.get("id")
         try:
