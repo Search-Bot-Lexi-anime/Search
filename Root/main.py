@@ -1255,7 +1255,30 @@ def load_search_catalog() -> list[dict]:
                     "$ifNull": [{"$arrayElemAt": ["$_result_cfg", 0]}, {}]
                 }
             }},
-            {"$project": {"key": 1, "id": 1, "link": 1, "_result_cfg": 1}},
+            # Enrich Telegram aliases from the website catalogue while retaining
+            # the original bot IDs and sale links as the source of truth.
+            {"$lookup": {
+                "from": "web_anime_catalog",
+                "let": {
+                    "aliases": {
+                        "$map": {
+                            "input": {"$split": [{"$ifNull": ["$key", ""]}, ","]},
+                            "as": "alias",
+                            "in": {"$toLower": {"$trim": {"input": "$alias"}}},
+                        }
+                    }
+                },
+                "pipeline": [
+                    {"$match": {"$expr": {"$in": [{"$toLower": "$title"}, "$aliases"]}}},
+                    {"$project": {
+                        "_id": 0, "alt_titles": 1, "title_english": 1,
+                        "title_romaji": 1, "title_japanese": 1,
+                        "title_hindi": 1, "search_aliases": 1, "anilist_query": 1,
+                    }},
+                ],
+                "as": "_web_search_aliases",
+            }},
+            {"$project": {"key": 1, "id": 1, "link": 1, "_result_cfg": 1, "_web_search_aliases": 1}},
         ]))
         _search_catalog_cache["value"] = catalog
         _search_catalog_cache["expires_at"] = time.monotonic() + _SEARCH_CATALOG_CACHE_TTL
@@ -1276,7 +1299,18 @@ def match_anime(query: str, catalog: list[dict]):
     best_doc, best_score, best_coverage = None, -1, 0.0
 
     for doc in catalog:
-        for alias in doc.get("key", "").split(","):
+        aliases = list(doc.get("key", "").split(","))
+        for web_doc in doc.get("_web_search_aliases", []):
+            aliases.extend([
+                web_doc.get("title_english", ""),
+                web_doc.get("title_romaji", ""),
+                web_doc.get("title_japanese", ""),
+                web_doc.get("title_hindi", ""),
+                web_doc.get("anilist_query", ""),
+            ])
+            aliases.extend(web_doc.get("alt_titles") or [])
+            aliases.extend(web_doc.get("search_aliases") or [])
+        for alias in aliases:
             candidate = clean_query(alias)
             if not candidate:
                 continue
