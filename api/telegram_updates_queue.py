@@ -4,7 +4,7 @@ import asyncio
 import logging
 from datetime import datetime, timezone
 
-from vercel.queue import RetryAfter, asgi_app, subscribe
+from vercel.queue import RetryAfter, subscribe
 
 from Root.main import (
     Update,
@@ -66,6 +66,3 @@ async def handle_telegram_update(message: dict):
         )
         log.exception("Telegram queue update failed id=%s", update_id)
         raise
-
-
-app = asgi_app()
