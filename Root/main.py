@@ -897,8 +897,7 @@ def web_get_anime_episodes(anime_id):
     try:
         web_episode_rate_limits_collection.create_index(
             "expires_at", expireAfterSeconds=0, name="web_episode_rate_limit_ttl"
-        )
-    except Exception:
+        )    except Exception:
         log.debug("Could not ensure episode rate-limit TTL index", exc_info=True)
     allowed, retry_after = check_web_episode_rate_limit()
     if not allowed:
@@ -1797,7 +1796,6 @@ DEFAULT_START["caption_custom"] = False
 def get_start_settings() -> dict:
     saved = bot_settings_collection.find_one({"_id": START_SETTINGS_ID}) or {}
     return {**DEFAULT_START, **saved}
-
 async def render_start_text(template: str, user) -> str:
     global bot_profile
     if bot_profile is None:
@@ -2471,7 +2469,7 @@ async def refresh_assets_handler(message: Message):
 
 @dp.message(Command("exportposters"))
 async def export_posters_handler(message: Message):
-    """Send one ZIP containing only unique, original catalogue poster images."""
+    """Send catalogue posters in sequential ZIP parts, each safely below Telegram's upload limit."""
     if not is_private_chat(message.chat) or not message.from_user or not is_owner(message.from_user.id):
         return
 
@@ -2480,12 +2478,17 @@ async def export_posters_handler(message: Message):
         {"_id": 0, "anime_id": 1, "title": 1, "poster_url": 1}
     ).sort("title", 1)))
     total = len(records)
-    status = await message.answer(f"Poster export: 00/{total:02d} processed. Preparing one ZIP file.")
+    status = await message.answer(f"Poster export: 00/{total:02d} processed. Preparing ZIP parts.")
     if not records:
         await status.edit_text("Poster export: 00/00. No catalogue posters were found.")
         return
 
+    # Keep a margin below Telegram's 50 MB bot upload ceiling for ZIP metadata.
+    part_limit = 48 * 1024 * 1024
+    archives = []
     archive = io.BytesIO()
+    bundle = zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_STORED)
+    part_files = 0
     seen_urls = set()
     seen_hashes = set()
     used_names = set()
@@ -2494,12 +2497,16 @@ async def export_posters_handler(message: Message):
     skipped = []
     processed = 0
 
+    def new_archive():
+        stream = io.BytesIO()
+        return stream, zipfile.ZipFile(stream, "w", compression=zipfile.ZIP_STORED)
+
     def download_original_poster(asset_url):
         from PIL import Image
         source_url = _original_asset_url(str(asset_url or "").strip())
         if not source_url.startswith(("https://", "http://")):
             raise ValueError("Unsupported poster URL")
-        source_url = re.sub(r"(/t/p/)(?:w[0-9]+|h[0-9]+|original)(/)", r"\1original\2", source_url)
+        source_url = re.sub(r"(/t/p/)(?:w[0-9]+|h[0-9]+|original)(/)", r"\\1original\\2", source_url)
         request = urllib.request.Request(
             source_url,
             headers={"User-Agent": "LexiAnimePosterExporter/1.0", "Accept": "image/*"}
@@ -2526,54 +2533,70 @@ async def export_posters_handler(message: Message):
         return source_url, raw, extension
 
     try:
-        with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_STORED) as bundle:
-            for index, anime in enumerate(records, start=1):
-                title = str(anime.get("title") or anime.get("anime_id") or f"Anime_{index}")
-                poster_url = str(anime.get("poster_url") or "").strip()
-                try:
-                    if not poster_url:
-                        raise ValueError("No poster URL in catalogue")
-                    source_url = _original_asset_url(poster_url)
-                    if source_url in seen_urls:
+        for index, anime in enumerate(records, start=1):
+            title = str(anime.get("title") or anime.get("anime_id") or f"Anime_{index}")
+            poster_url = str(anime.get("poster_url") or "").strip()
+            try:
+                if not poster_url:
+                    raise ValueError("No poster URL in catalogue")
+                source_url = _original_asset_url(poster_url)
+                if source_url in seen_urls:
+                    duplicates += 1
+                else:
+                    seen_urls.add(source_url)
+                    source_url, image_bytes, extension = await asyncio.to_thread(
+                        download_original_poster, poster_url
+                    )
+                    digest = hashlib.sha256(image_bytes).hexdigest()
+                    if digest in seen_hashes:
                         duplicates += 1
                     else:
-                        seen_urls.add(source_url)
-                        source_url, image_bytes, extension = await asyncio.to_thread(
-                            download_original_poster, poster_url
-                        )
-                        digest = hashlib.sha256(image_bytes).hexdigest()
-                        if digest in seen_hashes:
-                            duplicates += 1
-                        else:
-                            safe_title = re.sub(r"[^\w.-]+", "_", title, flags=re.UNICODE).strip("._")
-                            safe_title = safe_title[:110] or f"Anime_{index:03d}"
-                            filename = f"{safe_title}_Poster{extension}"
-                            if filename.casefold() in used_names:
-                                anime_suffix = re.sub(r"[^\w.-]+", "_", str(anime.get("anime_id") or index)).strip("._")
-                                filename = f"{safe_title}_{anime_suffix}_Poster{extension}"
-                            if filename.casefold() in used_names:
-                                filename = f"{safe_title}_{index:03d}_Poster{extension}"
-                            used_names.add(filename.casefold())
-                            bundle.writestr(filename, image_bytes)
-                            seen_hashes.add(digest)
-                            downloaded += 1
-                except Exception as exc:
-                    skipped.append(f"{title}: {str(exc)[:100]}")
-                    log.warning("Poster export skipped %s: %s", anime.get("anime_id"), exc)
+                        safe_title = re.sub(r"[^\\w.-]+", "_", title, flags=re.UNICODE).strip("._")
+                        safe_title = safe_title[:110] or f"Anime_{index:03d}"
+                        filename = f"{safe_title}_Poster{extension}"
+                        if filename.casefold() in used_names:
+                            anime_suffix = re.sub(r"[^\\w.-]+", "_", str(anime.get("anime_id") or index)).strip("._")
+                            filename = f"{safe_title}_{anime_suffix}_Poster{extension}"
+                        if filename.casefold() in used_names:
+                            filename = f"{safe_title}_{index:03d}_Poster{extension}"
+                        used_names.add(filename.casefold())
 
-                processed = index
-                try:
-                    await status.edit_text(
-                        f"Poster export processing: {processed:02d}/{total:02d}\n"
-                        f"Downloaded: {downloaded} · Duplicate: {duplicates} · Skipped: {len(skipped)}"
-                    )
-                except Exception:
-                    log.debug("Could not update poster export progress")
+                        # Rotate before adding a file that would push this ZIP near 50 MB.
+                        estimated_entry_size = len(image_bytes) + len(filename.encode("utf-8")) * 2 + 128
+                        if part_files and archive.tell() + estimated_entry_size > part_limit:
+                            bundle.close()
+                            archives.append(archive)
+                            archive, bundle = new_archive()
+                            part_files = 0
+                        bundle.writestr(filename, image_bytes)
+                        part_files += 1
+                        seen_hashes.add(digest)
+                        downloaded += 1
+            except Exception as exc:
+                skipped.append(f"{title}: {str(exc)[:100]}")
+                log.warning("Poster export skipped %s: %s", anime.get("anime_id"), exc)
+
+            processed = index
+            try:
+                await status.edit_text(
+                    f"Poster export processing: {processed:02d}/{total:02d}\n"
+                    f"Downloaded: {downloaded} · Duplicate: {duplicates} · Skipped: {len(skipped)}\n"
+                    f"ZIP parts prepared: {len(archives) + (1 if part_files else 0)}"
+                )
+            except Exception:
+                log.debug("Could not update poster export progress")
     except Exception:
-        log.exception("Could not build catalogue poster ZIP")
-        await status.edit_text("Poster export failed while building the ZIP. No file was sent.")
+        log.exception("Could not build catalogue poster ZIP parts")
+        try:
+            bundle.close()
+        except Exception:
+            pass
+        await status.edit_text("Poster export failed while building ZIP parts. No files were sent.")
         return
 
+    bundle.close()
+    if part_files:
+        archives.append(archive)
     if not downloaded:
         summary = f"Poster export finished: 00/{total:02d}. No valid unique poster images could be downloaded."
         if skipped:
@@ -2581,35 +2604,43 @@ async def export_posters_handler(message: Message):
         await status.edit_text(summary[:3900])
         return
 
-    archive.seek(0)
-    zip_size = archive.getbuffer().nbytes
-    if zip_size > 49 * 1024 * 1024:
-        await status.edit_text(
-            f"Poster ZIP is {zip_size / (1024 * 1024):.1f} MB, above Telegram's 50 MB bot upload limit. "
-            "No split archives were sent, so the one-ZIP requirement remains intact."
-        )
-        return
-
-    try:
-        await bot.send_document(
-            chat_id=message.chat.id,
-            document=BufferedInputFile(archive.getvalue(), filename="Anime_Catalogue_Posters.zip"),
-            caption=f"Catalogue posters · {downloaded} unique original images"
-        )
-    except Exception:
-        log.exception("Could not send combined catalogue poster ZIP")
-        await status.edit_text("The poster ZIP was prepared, but Telegram could not send the single file.")
-        return
+    sent_parts = 0
+    for part_number, part_archive in enumerate(archives, start=1):
+        part_archive.seek(0)
+        part_size = part_archive.getbuffer().nbytes
+        if part_size > 49 * 1024 * 1024:
+            await status.edit_text(
+                f"ZIP part {part_number} unexpectedly reached {part_size / (1024 * 1024):.1f} MB. "
+                "Stopped to avoid Telegram's upload limit."
+            )
+            return
+        try:
+            await bot.send_document(
+                chat_id=message.chat.id,
+                document=BufferedInputFile(
+                    part_archive.getvalue(),
+                    filename=f"Anime_Catalogue_Posters_Part_{part_number:02d}.zip"
+                ),
+                caption=f"Catalogue posters · Part {part_number}/{len(archives)} · "
+                        f"{part_size / (1024 * 1024):.1f} MB"
+            )
+            sent_parts += 1
+        except Exception:
+            log.exception("Could not send catalogue poster ZIP part %s", part_number)
+            await status.edit_text(
+                f"Poster export stopped: {sent_parts}/{len(archives)} ZIP parts were sent. "
+                f"Failed while sending part {part_number:02d}."
+            )
+            return
 
     summary = (
         f"Poster export complete: {processed:02d}/{total:02d} processed. "
-        f"ZIP sent with {downloaded} unique original poster images; "
+        f"Sent {sent_parts} ZIP parts (each below 50 MB) containing {downloaded} unique original poster images; "
         f"{duplicates} duplicates skipped; {len(skipped)} unavailable/invalid posters skipped."
     )
     if skipped:
         summary += "\nSkipped: " + "; ".join(skipped[:12])
     await status.edit_text(summary[:3900])
-
 
 @dp.message(Command("exportassets"))
 async def export_assets_handler(message: Message):
@@ -2697,8 +2728,7 @@ async def commands_handler(message: Message):
     # Send the fresh panel first; only after it exists, remove the previous panel and command.
     # Use send_message directly: never inherit/reuse the incoming command as a reply target.
     new_panel = await bot.send_message(
-        chat_id=message.chat.id,
-        text=settings_home_text(),
+        chat_id=message.chat.id,        text=settings_home_text(),
         reply_markup=settings_home_keyboard(),
         link_preview_options={"is_disabled": True},
         protect_content=content_protection(message.chat.id),
@@ -3597,8 +3627,7 @@ async def all_messages_handler(message: Message):
         shared = message.chat_shared
         if shared.request_id not in share_session["request_ids"]:
             return
-        for mid in (message.message_id, share_session.get("picker_message_id")):
-            if mid:
+        for mid in (message.message_id, share_session.get("picker_message_id")):            if mid:
                 try:
                     await bot.delete_message(chat_id=message.chat.id, message_id=mid)
                 except Exception:
