@@ -1007,10 +1007,11 @@ header.glass-nav{display:none!important}
   if(key==='ongoing')return (window.lexiCatalogSelections?.ongoing_ids||[]).map(id=>ANIME_CATALOG.find(a=>String(a.anime_id)===String(id))).filter(Boolean);
   if(key==='popular')return [...ANIME_CATALOG].sort((a,b)=>(Number(b.rating)||0)-(Number(a.rating)||0)).slice(0,24);
   if(key==='catalog')return [...ANIME_CATALOG].sort((a,b)=>(a.title||'').localeCompare(b.title||''));
+  if(key==='movies'){const ids=window.lexiCatalogSelections?.movie_ids;return Array.isArray(ids)?ids.map(id=>ANIME_CATALOG.find(a=>String(a.anime_id)===String(id))).filter(Boolean):ANIME_CATALOG.filter(a=>String(a.format||'').toLowerCase()==='movie');}
   return ANIME_CATALOG.filter(a=>Array.isArray(a.categories)&&a.categories.some(category=>String(category??'').toLowerCase().trim()===String(key??'').toLowerCase().trim()));
  }
  function lxOpenCategoryCatalogue(key){
-  const names={trending:'Most Popular',ongoing:'Ongoing',popular:'Most Popular',catalog:'All',action:'Action',isekai:'Isekai',romance:'Romance',fantasy:'Fantasy',sports:'Sports'};
+  const names={trending:'Most Popular',ongoing:'Ongoing',popular:'Most Popular',catalog:'All',movies:'Anime Movies',action:'Action',isekai:'Isekai',romance:'Romance',fantasy:'Fantasy',sports:'Sports'};
   const items=lxCategoryItems(key);
   $('homeView').classList.add('hidden');$('animePageView').classList.add('hidden');
   $('lxCategoriesPage').style.display='none';$('lxSavedPage').style.display='none';$('lxProfilePage').style.display='none';$('lxSearchPage').style.display='none';
