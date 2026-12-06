@@ -385,6 +385,7 @@ def admin_catalog_create():
         if web_catalog_collection.find_one({"anime_id": doc["anime_id"]}):
             return jsonify({"error": "Anime ID already exists"}), 409
         web_catalog_collection.insert_one(doc)
+        invalidate_search_catalog_cache()
         return jsonify({"ok": True, "anime_id": doc["anime_id"]}), 201
     except (TypeError, ValueError) as exc:
         return jsonify({"error": str(exc)}), 400
@@ -402,6 +403,7 @@ def admin_catalog_update(anime_id):
         result = web_catalog_collection.update_one({"anime_id": anime_id}, {"$set": doc})
         if not result.matched_count:
             return jsonify({"error": "Anime not found"}), 404
+        invalidate_search_catalog_cache()
         return jsonify({"ok": True, "anime_id": anime_id})
     except (TypeError, ValueError) as exc:
         return jsonify({"error": str(exc)}), 400
@@ -412,6 +414,7 @@ def admin_catalog_delete(anime_id):
         return jsonify({"error": "Owner authentication required"}), 403
     result = web_catalog_collection.delete_one({"anime_id": anime_id, "is_hub": {"$ne": True}})
     if result.deleted_count:
+        invalidate_search_catalog_cache()
         db["web_catalog_settings"].update_one(
             {"_id": "home_sections"},
             {"$pull": {
@@ -985,11 +988,11 @@ def web_universal_search():
 
 @health_app.get("/api/animes")
 def web_get_animes():
-    query = (request.args.get("q") or "").strip()
-    category = (request.args.get("category") or "").strip().lower()
+    query = (request.args.get("q") or "").strip()[:80]
+    category = (request.args.get("category") or "").strip().lower()[:40]
     mongo_filter = {}
     if query:
-        safe_query = re.escape(query[:80])
+        safe_query = re.escape(query)
         mongo_filter["$or"] = [
             {"title": {"$regex": safe_query, "$options": "i"}},
             {"alt_titles": {"$regex": safe_query, "$options": "i"}},
@@ -997,20 +1000,47 @@ def web_get_animes():
     if category and category != "all":
         mongo_filter["categories"] = category
     try:
-        page = max(1, min(100000, int(request.args.get("page", "1"))))
-        page_size = max(1, min(200, int(request.args.get("limit", "100"))))
+        page = max(1, min(10000, int(request.args.get("page", "1"))))
+        page_size = max(1, min(100, int(request.args.get("limit", "100"))))
     except (TypeError, ValueError):
         return jsonify({"error": "page and limit must be valid positive integers"}), 400
+
+    # Cursor pagination avoids increasingly expensive skip() scans for clients
+    # that need to walk a large catalogue. The legacy page/limit contract stays
+    # intact for existing Mini App clients.
+    after_id = (request.args.get("after") or "").strip()[:100]
+    cursor_mode = bool(after_id)
+    if cursor_mode:
+        anchor = web_catalog_collection.find_one(
+            {"anime_id": after_id}, {"_id": 0, "anime_id": 1, "title": 1}
+        )
+        if not anchor:
+            return jsonify({"error": "Pagination cursor is invalid or no longer exists"}), 400
+        after_filter = {"$or": [
+            {"title": {"$gt": anchor.get("title", "")}},
+            {"title": anchor.get("title", ""), "anime_id": {"$gt": after_id}},
+        ]}
+        mongo_filter.setdefault("$and", []).append(after_filter) if "$and" in mongo_filter else mongo_filter.update({"$and": [after_filter]})
+
     projection = {"_id": 0, "seasons.telegram_channel_id": 0, "seasons.chat_id": 0, "chat_id": 0}
     total = web_catalog_collection.count_documents(mongo_filter)
-    cursor = web_catalog_collection.find(mongo_filter, projection).sort("title", 1).skip((page - 1) * page_size).limit(page_size)
-    records = list(cursor)
+    db_cursor = web_catalog_collection.find(mongo_filter, projection).sort(
+        [("title", 1), ("anime_id", 1)]
+    )
+    if not cursor_mode:
+        db_cursor = db_cursor.skip((page - 1) * page_size)
+    records = list(db_cursor.limit(page_size + 1))
+    has_more = len(records) > page_size
+    records = records[:page_size]
     response = jsonify(records)
     response.headers["Cache-Control"] = "no-store"
     response.headers["X-Total-Count"] = str(total)
     response.headers["X-Page"] = str(page)
     response.headers["X-Page-Size"] = str(page_size)
-    if page * page_size < total:
+    response.headers["X-Has-More"] = "true" if has_more else "false"
+    if cursor_mode and has_more and records:
+        response.headers["X-Next-Cursor"] = str(records[-1].get("anime_id", ""))
+    elif not cursor_mode and has_more:
         response.headers["X-Next-Page"] = str(page + 1)
     return response
 
