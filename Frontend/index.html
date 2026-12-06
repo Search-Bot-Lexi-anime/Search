@@ -2811,7 +2811,6 @@ body>.lx-detailcta .lx-save svg{display:block!important;width:23px!important;hei
 #carouselsContainer .lx-track>.lx-ongoing{display:flex!important;flex-flow:row nowrap!important;align-items:center!important;gap:12px!important;flex:0 0 270px!important;width:270px!important;min-width:270px!important;max-width:320px!important}
 #carouselsContainer .lx-track>.lx-ongoing>img[data-lx-poster]{display:block!important;flex:0 0 72px!important;width:72px!important;height:112px!important;min-width:72px!important;max-width:72px!important;min-height:112px!important;max-height:112px!important;aspect-ratio:9/14!important;object-fit:cover!important;object-position:center!important;border-radius:5px!important}
 #carouselsContainer .lx-track>.lx-ongoing>.lx-ongoing-info{flex:1 1 0!important;min-width:0!important;width:auto!important}
-#carouselsContainer .lx-track>.lx-ongoing .lx-watchmini{max-width:100%!important}
 </style>
 
 
@@ -3131,20 +3130,8 @@ img[data-lx-poster],[data-poster-id] img{image-rendering:auto!important;backface
 </style>
 
 
-<style id="lexi-ongoing-button-and-search-border-tweak">
-/* Small requested UI-only adjustments: ongoing CTA alignment and thinner search frame. */
-#carouselsContainer .lx-ongoing-info{
-  align-self:stretch!important;
-  display:flex!important;
-  flex-direction:column!important;
-  align-items:flex-start!important;
-}
-#carouselsContainer .lx-ongoing-info .lx-watchmini{
-  align-self:center!important;
-  margin-top:auto!important;
-  transform:translateY(5px)!important;
-  color:#000000!important;
-}
+<style id="lexi-search-border-tweak">
+/* Preserve the separately requested search border adjustment. */
 #lxSearchPage .lx-search{
   border-width:clamp(2.17px,.376vw,15.9px)!important;
 }
