@@ -391,6 +391,8 @@ def admin_catalog_create():
         web_catalog_collection.insert_one(doc)
         invalidate_search_catalog_cache()
         return jsonify({"ok": True, "anime_id": doc["anime_id"]}), 201
+    except DuplicateKeyError:
+        return jsonify({"error": "Anime ID already exists"}), 409
     except (TypeError, ValueError) as exc:
         return jsonify({"error": str(exc)}), 400
 
