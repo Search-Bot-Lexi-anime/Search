@@ -1609,30 +1609,53 @@ def deactivate_user(user_id: int):
         upsert=True,
     )
 
+# Cache the matching catalogue briefly: every message must not repeat a full
+# MongoDB aggregation. The short TTL keeps owner edits visible quickly while
+# avoiding a database round-trip for each search request.
+_SEARCH_CATALOG_CACHE_TTL = 20.0
+_search_catalog_cache_lock = threading.Lock()
+_search_catalog_cache = {"expires_at": 0.0, "value": None}
+
+
+def invalidate_search_catalog_cache():
+    with _search_catalog_cache_lock:
+        _search_catalog_cache["expires_at"] = 0.0
+        _search_catalog_cache["value"] = None
+
+
 def load_search_catalog() -> list[dict]:
-    # One MongoDB aggregation fetches anime links and the shared custom-button config.
-    return list(anime_collection.aggregate([
-        {"$lookup": {
-            "from": "bot_settings",
-            "pipeline": [
-                {"$match": {"_id": RESULT_BUTTONS_ID}},
-                {"$project": {
-                    "_id": 0,
-                    "fixed_button_text": 1,
-                    "custom_enabled": 1,
-                    "custom_button_text": 1,
-                    "custom_button_url": 1,
-                }},
-            ],
-            "as": "_result_cfg",
-        }},
-        {"$set": {
-            "_result_cfg": {
-                "$ifNull": [{"$arrayElemAt": ["$_result_cfg", 0]}, {}]
-            }
-        }},
-        {"$project": {"key": 1, "id": 1, "link": 1, "_result_cfg": 1}},
-    ]))
+    now = time.monotonic()
+    with _search_catalog_cache_lock:
+        cached = _search_catalog_cache["value"]
+        if cached is not None and now < _search_catalog_cache["expires_at"]:
+            return cached
+
+        # One MongoDB aggregation fetches anime links and the shared custom-button config.
+        catalog = list(anime_collection.aggregate([
+            {"$lookup": {
+                "from": "bot_settings",
+                "pipeline": [
+                    {"$match": {"_id": RESULT_BUTTONS_ID}},
+                    {"$project": {
+                        "_id": 0,
+                        "fixed_button_text": 1,
+                        "custom_enabled": 1,
+                        "custom_button_text": 1,
+                        "custom_button_url": 1,
+                    }},
+                ],
+                "as": "_result_cfg",
+            }},
+            {"$set": {
+                "_result_cfg": {
+                    "$ifNull": [{"$arrayElemAt": ["$_result_cfg", 0]}, {}]
+                }
+            }},
+            {"$project": {"key": 1, "id": 1, "link": 1, "_result_cfg": 1}},
+        ]))
+        _search_catalog_cache["value"] = catalog
+        _search_catalog_cache["expires_at"] = time.monotonic() + _SEARCH_CATALOG_CACHE_TTL
+        return catalog
 
 
 def match_anime(query: str, catalog: list[dict]):
@@ -3877,6 +3900,7 @@ async def all_messages_handler(message: Message):
                 )
                 if not result.matched_count:
                     raise RuntimeError("Anime record not found during fixed-link update")
+                invalidate_search_catalog_cache()
             except Exception:
                 log.exception("Could not update anime fixed link")
                 try:
@@ -3993,6 +4017,7 @@ async def all_messages_handler(message: Message):
                             "link": url,
                         },
                     )
+                    invalidate_search_catalog_cache()
                     success_text = "✨ Anime record and Fixed Button link saved successfully."
                 else:
                     result = await asyncio.to_thread(
@@ -4002,6 +4027,7 @@ async def all_messages_handler(message: Message):
                     )
                     if not result.matched_count:
                         raise RuntimeError("Anime record to replace was not found")
+                    invalidate_search_catalog_cache()
                     success_text = "✨ Replacement saved successfully."
             except Exception:
                 session["committing"] = False
