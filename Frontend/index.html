@@ -3268,3 +3268,37 @@ img[data-lx-poster],[data-poster-id] img{image-rendering:auto!important;backface
   transform:scale(.96)!important;
 }
 </style>
+
+<style id="lexi-ios-frosted-back-button">
+/* iOS-style frosted glass treatment for the back control on every anime detail page. */
+#animePageView button[onclick="goBackToBrowse()"]{
+  position:relative!important;
+  isolation:isolate!important;
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:8px!important;
+  color:rgba(255,255,255,.98)!important;
+  background:rgba(255,255,255,.13)!important;
+  background-color:rgba(255,255,255,.13)!important;
+  border:1px solid rgba(255,255,255,.28)!important;
+  border-top-color:rgba(255,255,255,.38)!important;
+  border-radius:9999px!important;
+  box-shadow:0 4px 18px rgba(0,0,0,.18),inset 0 1px 0 rgba(255,255,255,.18)!important;
+  -webkit-backdrop-filter:blur(22px) saturate(190%)!important;
+  backdrop-filter:blur(22px) saturate(190%)!important;
+  text-shadow:0 1px 3px rgba(0,0,0,.35)!important;
+  transition:background-color .18s ease,border-color .18s ease,transform .18s ease!important;
+}
+#animePageView button[onclick="goBackToBrowse()"]:hover{
+  background:rgba(255,255,255,.20)!important;
+  border-color:rgba(255,255,255,.38)!important;
+}
+#animePageView button[onclick="goBackToBrowse()"]:active{
+  transform:scale(.96)!important;
+  background:rgba(255,255,255,.24)!important;
+}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  #animePageView button[onclick="goBackToBrowse()"]{background:rgba(25,27,32,.78)!important}
+}
+</style>
