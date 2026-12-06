@@ -571,6 +571,7 @@ def configure_telegram_webhook():
         {"command": "broadcast", "description": "Broadcast a message"},
         {"command": "pbroadcast", "description": "Broadcast and pin a message"},
         {"command": "exportassets", "description": "Export anime images as JPG archives"},
+        {"command": "exportposters", "description": "Export catalogue posters in one ZIP"},
         {"command": "refreshassets", "description": "Refresh verified anime artwork"},
         {"command": "share", "description": "Export saved anime posts to a chat"},
         {"command": "commands", "description": "Open bot settings"},
@@ -2468,6 +2469,148 @@ async def refresh_assets_handler(message: Message):
     await status.edit_text(summary[:4000])
 
 
+@dp.message(Command("exportposters"))
+async def export_posters_handler(message: Message):
+    """Send one ZIP containing only unique, original catalogue poster images."""
+    if not is_private_chat(message.chat) or not message.from_user or not is_owner(message.from_user.id):
+        return
+
+    records = await asyncio.to_thread(lambda: list(web_catalog_collection.find(
+        {"is_hub": {"$ne": True}},
+        {"_id": 0, "anime_id": 1, "title": 1, "poster_url": 1}
+    ).sort("title", 1)))
+    total = len(records)
+    status = await message.answer(f"Poster export: 00/{total:02d} processed. Preparing one ZIP file.")
+    if not records:
+        await status.edit_text("Poster export: 00/00. No catalogue posters were found.")
+        return
+
+    archive = io.BytesIO()
+    seen_urls = set()
+    seen_hashes = set()
+    used_names = set()
+    downloaded = 0
+    duplicates = 0
+    skipped = []
+    processed = 0
+
+    def download_original_poster(asset_url):
+        from PIL import Image
+        source_url = _original_asset_url(str(asset_url or "").strip())
+        if not source_url.startswith(("https://", "http://")):
+            raise ValueError("Unsupported poster URL")
+        source_url = re.sub(r"(/t/p/)(?:w[0-9]+|h[0-9]+|original)(/)", r"\1original\2", source_url)
+        request = urllib.request.Request(
+            source_url,
+            headers={"User-Agent": "LexiAnimePosterExporter/1.0", "Accept": "image/*"}
+        )
+        with urllib.request.urlopen(request, timeout=35) as response:
+            raw = response.read(30 * 1024 * 1024 + 1)
+            content_type = (response.headers.get("Content-Type") or "").split(";", 1)[0].lower()
+        if len(raw) > 30 * 1024 * 1024:
+            raise ValueError("Poster exceeds 30 MB")
+        if not raw or not content_type.startswith("image/"):
+            raise ValueError("URL did not return an image")
+        with Image.open(io.BytesIO(raw)) as image:
+            image.verify()
+            image_format = (image.format or "").upper()
+        extensions = {"JPEG": ".jpg", "JPG": ".jpg", "PNG": ".png", "WEBP": ".webp",
+                      "GIF": ".gif", "AVIF": ".avif", "BMP": ".bmp", "TIFF": ".tiff"}
+        extension = extensions.get(image_format)
+        if not extension:
+            extension = {"image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp",
+                         "image/gif": ".gif", "image/avif": ".avif", "image/bmp": ".bmp",
+                         "image/tiff": ".tiff"}.get(content_type)
+        if not extension:
+            raise ValueError("Unsupported image format")
+        return source_url, raw, extension
+
+    try:
+        with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_STORED) as bundle:
+            for index, anime in enumerate(records, start=1):
+                title = str(anime.get("title") or anime.get("anime_id") or f"Anime_{index}")
+                poster_url = str(anime.get("poster_url") or "").strip()
+                try:
+                    if not poster_url:
+                        raise ValueError("No poster URL in catalogue")
+                    source_url = _original_asset_url(poster_url)
+                    if source_url in seen_urls:
+                        duplicates += 1
+                    else:
+                        seen_urls.add(source_url)
+                        source_url, image_bytes, extension = await asyncio.to_thread(
+                            download_original_poster, poster_url
+                        )
+                        digest = hashlib.sha256(image_bytes).hexdigest()
+                        if digest in seen_hashes:
+                            duplicates += 1
+                        else:
+                            safe_title = re.sub(r"[^\w.-]+", "_", title, flags=re.UNICODE).strip("._")
+                            safe_title = safe_title[:110] or f"Anime_{index:03d}"
+                            filename = f"{safe_title}_Poster{extension}"
+                            if filename.casefold() in used_names:
+                                anime_suffix = re.sub(r"[^\w.-]+", "_", str(anime.get("anime_id") or index)).strip("._")
+                                filename = f"{safe_title}_{anime_suffix}_Poster{extension}"
+                            if filename.casefold() in used_names:
+                                filename = f"{safe_title}_{index:03d}_Poster{extension}"
+                            used_names.add(filename.casefold())
+                            bundle.writestr(filename, image_bytes)
+                            seen_hashes.add(digest)
+                            downloaded += 1
+                except Exception as exc:
+                    skipped.append(f"{title}: {str(exc)[:100]}")
+                    log.warning("Poster export skipped %s: %s", anime.get("anime_id"), exc)
+
+                processed = index
+                try:
+                    await status.edit_text(
+                        f"Poster export processing: {processed:02d}/{total:02d}\n"
+                        f"Downloaded: {downloaded} · Duplicate: {duplicates} · Skipped: {len(skipped)}"
+                    )
+                except Exception:
+                    log.debug("Could not update poster export progress")
+    except Exception:
+        log.exception("Could not build catalogue poster ZIP")
+        await status.edit_text("Poster export failed while building the ZIP. No file was sent.")
+        return
+
+    if not downloaded:
+        summary = f"Poster export finished: 00/{total:02d}. No valid unique poster images could be downloaded."
+        if skipped:
+            summary += "\nSkipped: " + "; ".join(skipped[:10])
+        await status.edit_text(summary[:3900])
+        return
+
+    archive.seek(0)
+    zip_size = archive.getbuffer().nbytes
+    if zip_size > 49 * 1024 * 1024:
+        await status.edit_text(
+            f"Poster ZIP is {zip_size / (1024 * 1024):.1f} MB, above Telegram's 50 MB bot upload limit. "
+            "No split archives were sent, so the one-ZIP requirement remains intact."
+        )
+        return
+
+    try:
+        await bot.send_document(
+            chat_id=message.chat.id,
+            document=BufferedInputFile(archive.getvalue(), filename="Anime_Catalogue_Posters.zip"),
+            caption=f"Catalogue posters · {downloaded} unique original images"
+        )
+    except Exception:
+        log.exception("Could not send combined catalogue poster ZIP")
+        await status.edit_text("The poster ZIP was prepared, but Telegram could not send the single file.")
+        return
+
+    summary = (
+        f"Poster export complete: {processed:02d}/{total:02d} processed. "
+        f"ZIP sent with {downloaded} unique original poster images; "
+        f"{duplicates} duplicates skipped; {len(skipped)} unavailable/invalid posters skipped."
+    )
+    if skipped:
+        summary += "\nSkipped: " + "; ".join(skipped[:12])
+    await status.edit_text(summary[:3900])
+
+
 @dp.message(Command("exportassets"))
 async def export_assets_handler(message: Message):
     if not is_private_chat(message.chat) or not message.from_user or not is_owner(message.from_user.id):
@@ -4095,6 +4238,7 @@ async def main():
                 BotCommand(command="broadcast", description=small_caps("Broadcast a message")),
                 BotCommand(command="pbroadcast", description=small_caps("Broadcast and pin a message")),
                 BotCommand(command="exportassets", description=small_caps("Export all anime images as JPG archives")),
+                BotCommand(command="exportposters", description=small_caps("Export catalogue posters in one ZIP")),
                 BotCommand(command="refreshassets", description=small_caps("Refresh verified anime artwork")),
                 BotCommand(command="share", description=small_caps("Export saved anime posts to a chat")),
                 BotCommand(command="commands", description=small_caps("Open bot settings")),
