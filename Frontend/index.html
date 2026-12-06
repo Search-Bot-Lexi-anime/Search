@@ -3027,3 +3027,33 @@ img[data-lx-poster],[data-poster-id] img{image-rendering:auto!important;backface
  #lxSearchPage #lxSearchCaretHandle::after{top:calc(76px - 31px - 2px);width:27px;height:27px;left:-13.5px}
 }
 </style>
+
+<script id="lexi-search-caret-handle">
+(()=>{
+ const install=()=>{
+  const page=document.getElementById('lxSearchPage');
+  const bar=page?.querySelector('.lx-search');
+  const input=document.getElementById('lxSearchInput');
+  const handle=document.getElementById('lxSearchCaretHandle');
+  if(!page||!bar||!input||!handle||input.dataset.lxCaretHandleBound)return;
+  input.dataset.lxCaretHandleBound='1';
+  const measure=()=>{
+   if(document.activeElement!==input){bar.classList.remove('is-caret-visible');return;}
+   const style=getComputedStyle(input);
+   const canvas=measure.canvas||(measure.canvas=document.createElement('canvas'));
+   const ctx=canvas.getContext('2d');ctx.font=style.font;
+   const value=input.value.slice(0,input.selectionStart??input.value.length);
+   const width=ctx.measureText(value).width;
+   const letterSpacing=parseFloat(style.letterSpacing)||0;
+   const x=Math.max(0,Math.min(input.clientWidth-2,input.offsetLeft+parseFloat(style.paddingLeft||0)+width+Math.max(0,value.length-1)*letterSpacing-input.scrollLeft));
+   handle.style.left=x+'px';handle.style.top='0px';
+   bar.classList.add('is-caret-visible');
+  };
+  ['focus','input','keyup','click','select','scroll'].forEach(name=>input.addEventListener(name,measure,{passive:true}));
+  input.addEventListener('blur',()=>bar.classList.remove('is-caret-visible'));
+  window.addEventListener('resize',measure,{passive:true});
+  document.addEventListener('selectionchange',()=>{if(document.activeElement===input)measure()});
+ };
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',install,{once:true});else install();
+})();
+</script>
