@@ -3035,3 +3035,38 @@ img[data-lx-poster],[data-poster-id] img{image-rendering:auto!important;backface
  #lxSearchPage .lx-search{min-height:clamp(76px,10.82vw,120px)!important}
 }</style>
 
+
+
+<style id="lexi-search-keyboard-stability-and-clear-visibility">
+/* Keep the search screen anchored to the stable viewport while Android's keyboard opens/closes. */
+#lxSearchPage{
+  position:fixed!important;
+  inset:0!important;
+  z-index:700!important;
+  width:100%!important;
+  height:100%!important;
+  min-height:100svh!important;
+  box-sizing:border-box!important;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+  overscroll-behavior:contain!important;
+  -webkit-overflow-scrolling:touch!important;
+}
+#lxSearchPage .lx-search{
+  margin:13svh auto 0!important;
+}
+/* The clear control is only visible when the input contains a non-empty query. */
+#lxSearchPage .lx-search #lxSearchClear[hidden],
+#lxSearchPage .lx-search #lxSearchInput:placeholder-shown ~ #lxSearchClear{
+  display:none!important;
+  visibility:hidden!important;
+}
+#lxSearchPage .lx-search #lxSearchClear:not([hidden]){
+  visibility:visible!important;
+}
+@media(max-width:600px){
+  #lxSearchPage .lx-search{
+    margin-top:8svh!important;
+  }
+}
+</style>
