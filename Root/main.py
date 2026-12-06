@@ -653,6 +653,16 @@ def _tmdb_image_url(path: str, width: int) -> str:
     # wsrv.nl is an optional delivery/format CDN; it cannot create detail absent from the source.
     return "https://wsrv.nl/?" + urlencode({"url": source, "w": width, "fit": "inside", "output": "webp", "q": 92})
 
+def _mobile_banner_delivery_url(source: str) -> str:
+    """Deliver portrait anime key art in a consistent 3:4 frame."""
+    source = str(source or "").strip()
+    if not source.startswith(("https://", "http://")):
+        return ""
+    return "https://wsrv.nl/?" + urlencode({
+        "url": source, "w": 1200, "h": 1600, "fit": "cover",
+        "output": "webp", "q": 92,
+    })
+
 
 def _refresh_anime_visual_assets(anime: dict) -> dict:
     api_key = (os.getenv("TMDB_API") or "").strip()
@@ -788,7 +798,7 @@ def _refresh_anime_visual_assets(anime: dict) -> dict:
 
     poster_url = _tmdb_image_url(primary_poster.get("file_path"), 2000) if primary_poster else ""
     banner_url = _tmdb_image_url(primary_backdrop.get("file_path"), 3840) if primary_backdrop else ""
-    mobile_banner_url = _tmdb_image_url(mobile_banner.get("file_path"), 2000) if mobile_banner else ""
+    mobile_banner_url = _mobile_banner_delivery_url("https://image.tmdb.org/t/p/original/" + mobile_banner["file_path"].lstrip("/")) if mobile_banner else ""
     logo = best_image(logos)
     logo_url = _tmdb_image_url(logo.get("file_path"), 2000) if logo else ""
 
@@ -842,7 +852,7 @@ def _refresh_anime_visual_assets(anime: dict) -> dict:
                 # Kitsu poster artwork may fill the mobile-banner slot only when
                 # it is not the catalogue poster already assigned above.
                 if not mobile_banner_url and kitsu_poster and kitsu_poster != poster_url:
-                    mobile_banner_url = kitsu_poster
+                    mobile_banner_url = _mobile_banner_delivery_url(kitsu_poster)
         except Exception:
             log.info("Kitsu fallback unavailable for %s", title, exc_info=True)
 
@@ -865,7 +875,7 @@ def _refresh_anime_visual_assets(anime: dict) -> dict:
                             if not poster_url and jikan_image:
                                 poster_url = jikan_image
                             elif not mobile_banner_url and jikan_image and jikan_image != poster_url:
-                                mobile_banner_url = jikan_image
+                                mobile_banner_url = _mobile_banner_delivery_url(jikan_image)
             except Exception:
                 log.info("Jikan fallback unavailable for %s", title, exc_info=True)
 
