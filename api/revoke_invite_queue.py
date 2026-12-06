@@ -24,9 +24,15 @@ if not MONGODB_URI:
 
 mongo = MongoClient(
     MONGODB_URI,
-    serverSelectionTimeoutMS=10000,
-    connectTimeoutMS=10000,
+    appname="Search-Bot-Lexi-anime-invite-worker",
+    serverSelectionTimeoutMS=8000,
+    connectTimeoutMS=8000,
     socketTimeoutMS=15000,
+    waitQueueTimeoutMS=5000,
+    maxPoolSize=5,
+    minPoolSize=0,
+    maxIdleTimeMS=45000,
+    retryWrites=True,
 )
 active_links = mongo[DATABASE_NAME]["web_active_links"]
 
