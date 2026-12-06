@@ -3269,6 +3269,68 @@ img[data-lx-poster],[data-poster-id] img{image-rendering:auto!important;backface
 }
 </style>
 
+
+<style id="lexi-unified-native-frosted-back-control">
+/* One identical iOS-inspired circular frosted-glass back control on every device. */
+#animePageView .lx-close,
+#animePageView button[onclick="goBackToBrowse()"]{
+  box-sizing:border-box!important;
+  position:absolute!important;
+  z-index:120!important;
+  top:16px!important;
+  left:16px!important;
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  width:44px!important;
+  min-width:44px!important;
+  max-width:44px!important;
+  height:44px!important;
+  min-height:44px!important;
+  max-height:44px!important;
+  padding:0!important;
+  margin:0!important;
+  gap:0!important;
+  border-radius:50%!important;
+  overflow:hidden!important;
+  color:#fff!important;
+  font-size:0!important;
+  line-height:0!important;
+  background:rgba(245,247,250,.16)!important;
+  background-color:rgba(245,247,250,.16)!important;
+  border:1px solid rgba(255,255,255,.32)!important;
+  border-top-color:rgba(255,255,255,.48)!important;
+  box-shadow:0 2px 12px rgba(0,0,0,.20),inset 0 1px 0 rgba(255,255,255,.22)!important;
+  -webkit-backdrop-filter:blur(24px) saturate(180%)!important;
+  backdrop-filter:blur(24px) saturate(180%)!important;
+  text-shadow:none!important;
+  transform:none;
+  transition:background-color .16s ease,border-color .16s ease,transform .16s ease!important;
+  -webkit-tap-highlight-color:transparent!important;
+  touch-action:manipulation!important;
+}
+#animePageView .lx-close svg,
+#animePageView button[onclick="goBackToBrowse()"] svg{
+  display:block!important;
+  width:21px!important;
+  height:21px!important;
+  flex:none!important;
+  margin:0!important;
+  color:#fff!important;
+}
+#animePageView .lx-close:active,
+#animePageView button[onclick="goBackToBrowse()"]:active{
+  background:rgba(245,247,250,.24)!important;
+  transform:scale(.96)!important;
+}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  #animePageView .lx-close,
+  #animePageView button[onclick="goBackToBrowse()"]{
+    background:rgba(30,32,38,.82)!important;
+  }
+}
+</style>
+
 <style id="lexi-ios-frosted-back-button">
 /* iOS-style frosted glass treatment for the back control on every anime detail page. */
 #animePageView button[onclick="goBackToBrowse()"]{
