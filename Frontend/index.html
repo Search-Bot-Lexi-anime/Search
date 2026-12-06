@@ -2936,7 +2936,7 @@ img[data-lx-poster],[data-poster-id] img{image-rendering:auto!important;backface
    $('heroSection')?.classList.add('hidden');$('hubsSection')?.classList.add('hidden');$('carouselsContainer')?.classList.add('hidden');$('filteredSection')?.classList.remove('hidden');
    if($('filteredHeading'))$('filteredHeading').textContent='Search: "'+query+'"';
    if($('filteredCount'))$('filteredCount').textContent=(data.results?.length||0)+' matching anime'+(data.has_more?' · showing top results':'');
-   if($('filteredGrid'))$('filteredGrid').innerHTML=(data.results||[]).map(a=>'<article class="lx-card" data-universal-anime="'+escHtml(a.anime_id)+'"><img loading="lazy" decoding="async" src="'+escHtml(posterUrlFor(a))+'" alt=""><div class="lx-card-title">'+escHtml(a.title)+'</div></article>').join('');
+   if($('filteredGrid'))$('filteredGrid').innerHTML=(data.results||[]).map(a=>'<article class="lx-card" data-anime="'+escHtml(a.anime_id)+'" data-universal-anime="'+escHtml(a.anime_id)+'"><img loading="lazy" decoding="async" src="'+escHtml(posterUrlFor(a))+'" alt=""><div class="lx-card-title">'+escHtml(a.title)+'</div></article>').join('');
    if($('emptyState'))$('emptyState').classList.toggle('hidden',!!(data.results||[]).length);
   }
  }
@@ -2946,8 +2946,10 @@ img[data-lx-poster],[data-poster-id] img{image-rendering:auto!important;backface
    mainInput.addEventListener('input',e=>{
     e.stopImmediatePropagation();const q=e.target.value.trim();
     $('clearSearchBtn')?.classList.toggle('hidden',!q);
-    if(!q){mainSeq++;window.navigateHome?.();return;}if(q.length<2)return;
-    const seq=++mainSeq;clearTimeout(mainTimer);mainTimer=setTimeout(()=>runSearch(q,'main',seq).catch(err=>console.error('[Lexi search]',err)),180);
+    if(!q){mainSeq++;clearTimeout(mainTimer);window.navigateHome?.();return;}
+    clearTimeout(mainTimer);
+    if(q.length<2){mainSeq++;if($('filteredGrid'))$('filteredGrid').innerHTML='';if($('filteredHeading'))$('filteredHeading').textContent='Search';if($('filteredCount'))$('filteredCount').textContent='Type at least 2 characters';if($('emptyState'))$('emptyState').classList.add('hidden');return;}
+    const seq=++mainSeq;mainTimer=setTimeout(()=>runSearch(q,'main',seq).catch(err=>{if(seq===mainSeq){if($('filteredCount'))$('filteredCount').textContent='Search temporarily unavailable';console.error('[Lexi search]',err);}}),180);
    },true);
    $('clearSearchBtn')?.addEventListener('click',e=>{e.stopImmediatePropagation();mainInput.value='';mainSeq++;window.navigateHome?.();},true);
   }
@@ -2955,8 +2957,10 @@ img[data-lx-poster],[data-poster-id] img{image-rendering:auto!important;backface
   if(miniInput){
    miniInput.addEventListener('input',e=>{
     e.stopImmediatePropagation();const q=e.target.value.trim();$('lxSearchClear').style.display=q?'block':'none';
-    clearTimeout(miniTimer);if(!q){miniSeq++;lastMini=[];$('lxSearchResults').innerHTML='';return;}if(q.length<2)return;
-    const seq=++miniSeq;miniTimer=setTimeout(()=>runSearch(q,'mini',seq).catch(err=>{$('lxSearchResults').innerHTML='<p style="color:#ff9b9b;padding:20px 0">Search temporarily unavailable.</p>';console.error(err)}),180);
+    clearTimeout(miniTimer);
+    if(!q){miniSeq++;lastMini=[];$('lxSearchResults').innerHTML='';return;}
+    if(q.length<2){miniSeq++;lastMini=[];$('lxSearchResults').innerHTML='<p style="color:#999;padding:20px 0">Type at least 2 characters to search.</p>';return;}
+    const seq=++miniSeq;miniTimer=setTimeout(()=>runSearch(q,'mini',seq).catch(err=>{if(seq===miniSeq){lastMini=[];$('lxSearchResults').innerHTML='<p style="color:#ff9b9b;padding:20px 0">Search temporarily unavailable. Please try again.</p>';console.error('[Lexi mini search]',err);}}),180);
    },true);
    miniInput.addEventListener('keydown',e=>{if(e.key!=='Enter')return;e.preventDefault();e.stopImmediatePropagation();if(lastMini.length)window.navigateToAnime?.(lastMini[0].anime_id);},true);
   }
