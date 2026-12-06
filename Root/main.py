@@ -71,7 +71,18 @@ try:
 except ValueError as exc:
     raise RuntimeError("DATA_CHANNEL must be a numeric Telegram channel ID") from exc
 
-mongo = MongoClient(MONGODB_URI, serverSelectionTimeoutMS=10000, connectTimeoutMS=10000, socketTimeoutMS=10000)
+mongo = MongoClient(
+    MONGODB_URI,
+    appname="Search-Bot-Lexi-anime",
+    serverSelectionTimeoutMS=8000,
+    connectTimeoutMS=8000,
+    socketTimeoutMS=10000,
+    waitQueueTimeoutMS=5000,
+    maxPoolSize=20,
+    minPoolSize=0,
+    maxIdleTimeMS=45000,
+    retryWrites=True,
+)
 db = mongo[DATABASE_NAME]
 anime_collection = db["anime"]
 users_collection = db["users"]
@@ -248,13 +259,28 @@ def admin_catalog_access():
 def web_catalog_selections():
     settings = db["web_catalog_settings"].find_one({"_id": "home_sections"}) or {}
     if settings:
+        # Avoid eager evaluation of dict.get defaults: the old code queried the
+        # catalogue repeatedly even when every selection was already saved.
+        defaults = {}
+        if "new_anime_ids" not in settings:
+            defaults["new_anime_ids"] = [row["anime_id"] for row in web_catalog_collection.find(
+                {"is_hub": {"$ne": True}}, {"_id": 0, "anime_id": 1}
+            ).sort([("year", -1), ("title", 1)])]
+        if "top_pick_ids" not in settings:
+            defaults["top_pick_ids"] = [row["anime_id"] for row in web_catalog_collection.find(
+                {"is_hub": {"$ne": True}}, {"_id": 0, "anime_id": 1}
+            ).sort([("rating", -1), ("title", 1)])]
+        if "movie_ids" not in settings:
+            defaults["movie_ids"] = [row["anime_id"] for row in web_catalog_collection.find(
+                {"is_hub": {"$ne": True}, "format": "Movie"}, {"_id": 0, "anime_id": 1}
+            ).sort("title", 1)]
         return jsonify({
             "ongoing_ids": settings.get("ongoing_ids", []),
             "trending_ids": settings.get("trending_ids", []),
-            "new_anime_ids": settings.get("new_anime_ids", [row["anime_id"] for row in web_catalog_collection.find({"is_hub": {"$ne": True}}, {"_id": 0, "anime_id": 1}).sort([("year", -1), ("title", 1)])]),
-            "top_pick_ids": settings.get("top_pick_ids", [row["anime_id"] for row in web_catalog_collection.find({"is_hub": {"$ne": True}}, {"_id": 0, "anime_id": 1}).sort([("rating", -1), ("title", 1)])]),
+            "new_anime_ids": settings.get("new_anime_ids", defaults.get("new_anime_ids", [])),
+            "top_pick_ids": settings.get("top_pick_ids", defaults.get("top_pick_ids", [])),
             "hero_ids": settings.get("hero_ids", []),
-            "movie_ids": settings.get("movie_ids", [row["anime_id"] for row in web_catalog_collection.find({"is_hub": {"$ne": True}, "format": "Movie"}, {"_id": 0, "anime_id": 1}).sort("title", 1)]),
+            "movie_ids": settings.get("movie_ids", defaults.get("movie_ids", [])),
             "has_saved": True,
         })
     ongoing_ids = [row["anime_id"] for row in web_catalog_collection.find(
@@ -272,8 +298,11 @@ def web_catalog_selections():
         {"is_hub": {"$ne": True}}, {"_id": 0, "anime_id": 1}).sort([("year", -1), ("title", 1)])]
     top_pick_ids = [row["anime_id"] for row in web_catalog_collection.find(
         {"is_hub": {"$ne": True}}, {"_id": 0, "anime_id": 1}).sort([("rating", -1), ("title", 1)])]
-    movie_ids = [row["anime_id"] for row in web_catalog_collection.find({"is_hub": {"$ne": True}, "format": "Movie"}, {"_id": 0, "anime_id": 1}).sort("title", 1)]
-    return jsonify({"ongoing_ids": ongoing_ids, "trending_ids": trending_ids, "new_anime_ids": new_anime_ids, "top_pick_ids": top_pick_ids, "hero_ids": hero_ids, "movie_ids": movie_ids, "has_saved": False})
+    movie_ids = [row["anime_id"] for row in web_catalog_collection.find(
+        {"is_hub": {"$ne": True}, "format": "Movie"}, {"_id": 0, "anime_id": 1}).sort("title", 1)]
+    return jsonify({"ongoing_ids": ongoing_ids, "trending_ids": trending_ids,
+                    "new_anime_ids": new_anime_ids, "top_pick_ids": top_pick_ids,
+                    "hero_ids": hero_ids, "movie_ids": movie_ids, "has_saved": False})
 
 
 @health_app.put("/api/admin/catalog-selections")
