@@ -956,7 +956,7 @@ def web_universal_search():
         {"$match": {"search_score": {"$gte": 35}}},
         {"$sort": {"search_score": -1, "title": 1}},
         {"$limit": limit + 1},
-        {"$project": {**projection, "search_score": 1}},
+        {"$project": projection},
     ]
     try:
         records = list(web_catalog_collection.aggregate(pipeline, maxTimeMS=1800))
