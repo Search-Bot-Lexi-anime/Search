@@ -3129,3 +3129,28 @@ img[data-lx-poster],[data-poster-id] img{image-rendering:auto!important;backface
   }
 }
 </style>
+
+
+<style id="lexi-ongoing-button-and-search-border-tweak">
+/* Small requested UI-only adjustments: ongoing CTA alignment and thinner search frame. */
+#carouselsContainer .lx-ongoing-info{
+  align-self:stretch!important;
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:flex-start!important;
+}
+#carouselsContainer .lx-ongoing-info .lx-watchmini{
+  align-self:center!important;
+  margin-top:auto!important;
+  transform:translateY(5px)!important;
+  color:#000000!important;
+}
+#lxSearchPage .lx-search{
+  border-width:clamp(2.17px,.376vw,15.9px)!important;
+}
+@media(max-width:600px){
+  #lxSearchPage .lx-search{
+    border-width:2.17px!important;
+  }
+}
+</style>
