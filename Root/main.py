@@ -14,6 +14,7 @@ from pathlib import Path
 import threading
 import time
 import uuid
+import unicodedata
 import urllib.error
 import urllib.request
 from datetime import datetime, timedelta, timezone
@@ -149,9 +150,16 @@ def admin_catalog_payload(payload: dict, existing: dict | None = None) -> dict:
         raise ValueError("A valid catalogue ID is required")
     genres = _catalog_list(payload.get("genres", []), 40)[:20]
     categories = [x.lower() for x in _catalog_list(payload.get("categories", []), 40)[:20]]
-    alt_titles = _catalog_list(payload.get("alt_titles", []), 160)[:30]
+    alt_titles = _catalog_list(payload.get("alt_titles", existing.get("alt_titles", []) if existing else []), 160)[:30]
     if title not in alt_titles:
         alt_titles.insert(0, title)
+    # Multilingual titles are owner-curated; never invent translations.
+    title_english = str(payload.get("title_english", (existing or {}).get("title_english", "")) or "").strip()[:160]
+    title_romaji = str(payload.get("title_romaji", (existing or {}).get("title_romaji", "")) or "").strip()[:160]
+    title_japanese = str(payload.get("title_japanese", (existing or {}).get("title_japanese", "")) or "").strip()[:160]
+    title_hindi = str(payload.get("title_hindi", (existing or {}).get("title_hindi", "")) or "").strip()[:160]
+    search_aliases = _catalog_list(payload.get("search_aliases", (existing or {}).get("search_aliases", [])), 160)[:60]
+    search_aliases = list(dict.fromkeys(search_aliases))
     gallery_input = payload.get("gallery", payload.get("gallery_urls", []))
     if isinstance(gallery_input, str):
         try: gallery_input = json.loads(gallery_input)
@@ -216,7 +224,10 @@ def admin_catalog_payload(payload: dict, existing: dict | None = None) -> dict:
         year = int(payload.get("year") if payload.get("year") not in (None, "") else (existing or {}).get("year") or 0)
     except (TypeError, ValueError): raise ValueError("Rating and release year must be valid numbers")
     return {
-        "anime_id": anime_id, "title": title, "alt_titles": alt_titles, "is_hub": False,
+        "anime_id": anime_id, "title": title, "alt_titles": alt_titles,
+        "title_english": title_english, "title_romaji": title_romaji,
+        "title_japanese": title_japanese, "title_hindi": title_hindi,
+        "search_aliases": search_aliases, "is_hub": False,
         "poster_url": clean_url("poster_url"), "banner_url": clean_url("banner_url"),
         "gallery": gallery[:60], "details": details,
         "rating": max(0, min(10, rating)), "year": year,
@@ -863,6 +874,85 @@ def admin_catalog_visuals_update(anime_id):
     return jsonify({"ok": True, "anime_id": anime_id, "visual_count": len(visuals)})
 
 
+@health_app.get("/api/search")
+def web_universal_search():
+    """Universal anime search backed by Atlas Search, with a safe local fallback."""
+    query = unicodedata.normalize("NFKC", (request.args.get("q") or "")).strip()[:100]
+    if len(query) < 2:
+        return jsonify({"query": query, "results": [], "total": 0, "engine": "none", "has_more": False})
+    try:
+        limit = max(1, min(50, int(request.args.get("limit", "30"))))
+    except (TypeError, ValueError):
+        return jsonify({"error": "limit must be a valid positive integer"}), 400
+    category = (request.args.get("category") or "").strip().lower()
+    filters = {"is_hub": {"$ne": True}}
+    if category and category not in ("all", "catalog"):
+        filters["$or"] = ([{"is_ongoing": True}, {"status": "RELEASING"}, {"categories": "ongoing"}]
+                          if category == "ongoing" else [{"categories": category}])
+    year_raw = (request.args.get("year") or "").strip()
+    if year_raw:
+        try: filters["year"] = int(year_raw)
+        except ValueError: return jsonify({"error": "year must be numeric"}), 400
+    for key in ("format", "status"):
+        value = (request.args.get(key) or "").strip()
+        if value: filters[key] = value
+    projection = {"_id": 0, "seasons.telegram_channel_id": 0, "seasons.chat_id": 0, "chat_id": 0}
+    paths = ["title", "alt_titles", "title_english", "title_romaji", "title_japanese",
+             "title_hindi", "search_aliases", "anilist_query"]
+    pipeline = [
+        {"$search": {"index": "lexi_anime_search", "compound": {
+            "should": (
+                [{"autocomplete": {"query": query, "path": path,
+                    "fuzzy": {"maxEdits": 1, "prefixLength": 1, "maxExpansions": 50},
+                    "score": {"boost": {"value": 8 if path in ("title", "title_english", "title_romaji") else 5}}}
+                  } for path in paths]
+                + [{"text": {"query": query, "path": paths,
+                    "fuzzy": {"maxEdits": 1, "prefixLength": 1, "maxExpansions": 50},
+                    "score": {"boost": {"value": 4}}}}]
+            ), "minimumShouldMatch": 1,
+        }}},
+        {"$match": filters},
+        {"$addFields": {"search_score": {"$meta": "searchScore"}}},
+        {"$sort": {"search_score": -1, "title": 1}},
+        {"$limit": limit + 1},
+        {"$project": {**projection, "search_score": 1}},
+    ]
+    try:
+        records = list(web_catalog_collection.aggregate(pipeline, maxTimeMS=1800))
+        has_more = len(records) > limit
+        return jsonify({"query": query, "results": records[:limit], "total": min(len(records), limit),
+                        "engine": "atlas-search", "has_more": has_more})
+    except Exception as exc:
+        log.warning("Atlas Search unavailable; using fuzzy fallback: %s", exc)
+    normalized = clean_query(query)
+    candidates = list(web_catalog_collection.find(filters, projection).limit(2500))
+    ranked = []
+    for anime in candidates:
+        aliases = [anime.get("title", ""), anime.get("anilist_query", ""),
+                   anime.get("title_english", ""), anime.get("title_romaji", ""),
+                   anime.get("title_japanese", ""), anime.get("title_hindi", "")]
+        aliases.extend(anime.get("alt_titles") or [])
+        aliases.extend(anime.get("search_aliases") or [])
+        best = 0
+        for alias in aliases:
+            candidate = clean_query(alias)
+            if not candidate: continue
+            if candidate == normalized: score = 100
+            elif candidate.startswith(normalized): score = 96
+            elif normalized in candidate: score = 90
+            else: score = fuzz.WRatio(normalized, candidate)
+            best = max(best, score)
+        for value in (anime.get("genres") or []) + (anime.get("categories") or []):
+            if normalized in clean_query(value): best = max(best, 68)
+        if best >= (55 if len(normalized) <= 4 else 62):
+            anime["search_score"] = best
+            ranked.append(anime)
+    ranked.sort(key=lambda item: (-item.get("search_score", 0), str(item.get("title", "")).casefold()))
+    has_more = len(ranked) > limit
+    return jsonify({"query": query, "results": ranked[:limit], "total": len(ranked),
+                    "engine": "rapidfuzz-fallback", "has_more": has_more})
+
+
 @health_app.get("/api/animes")
 def web_get_animes():
     query = (request.args.get("q") or "").strip()
@@ -1058,7 +1148,8 @@ def small_caps(value: str) -> str:
     return value.lower().translate(table)
 
 def clean_query(value: str) -> str:
-    value = value.casefold()
+    # NFKC normalizes full-width Latin and half-width Japanese text.
+    value = unicodedata.normalize("NFKC", str(value or "")).casefold()
     value = re.sub(r"[^\w\s]", " ", value, flags=re.UNICODE)
     return " ".join(value.split())
 
