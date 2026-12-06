@@ -1110,8 +1110,10 @@ header.glass-nav{display:none!important}
   if(!bar)return;
   bar.style.setProperty('opacity','1','important');
   bar.style.setProperty('pointer-events','auto','important');
-  bar.style.setProperty('background-color','rgba(11,12,16,.96)','important');
-  bar.style.setProperty('border-bottom-color','rgba(255,255,255,.07)','important');
+  bar.style.setProperty('background','none','important');
+  bar.style.setProperty('background-color','transparent','important');
+  bar.style.setProperty('border','0','important');
+  bar.style.setProperty('box-shadow','none','important');
   bar.style.setProperty('backdrop-filter','none','important');
   bar.style.setProperty('-webkit-backdrop-filter','none','important');
  }
@@ -1756,8 +1758,10 @@ body>.lx-detailcta button:first-child,body>.lx-detailcta .lx-save{transform:none
   const alpha=Math.max(0,Math.min(1,window.scrollY/Math.max(1,fadeEnd)));
   bar.style.setProperty('opacity','1','important');
   bar.style.setProperty('pointer-events','auto','important');
-  bar.style.setProperty('background-color','rgba(11,12,16,.96)','important');
-  bar.style.setProperty('border-bottom-color','rgba(255,255,255,.07)','important');
+  bar.style.setProperty('background','none','important');
+  bar.style.setProperty('background-color','transparent','important');
+  bar.style.setProperty('border','0','important');
+  bar.style.setProperty('box-shadow','none','important');
   bar.style.setProperty('backdrop-filter','none','important');
   bar.style.setProperty('-webkit-backdrop-filter','none','important');
  }
@@ -1882,8 +1886,10 @@ body>.lx-detailcta button:first-child,body>.lx-detailcta .lx-save{transform:none
   const fadeEnd=watch?watch.getBoundingClientRect().bottom+window.scrollY:(hero?hero.offsetTop+hero.offsetHeight:window.innerHeight);
   const alpha=Math.max(0,Math.min(1,window.scrollY/Math.max(1,fadeEnd)));
   bar.style.setProperty('opacity','1','important');
-  bar.style.setProperty('background-color','rgba(11,12,16,.96)','important');
-  bar.style.setProperty('border-bottom-color','rgba(255,255,255,.07)','important');
+  bar.style.setProperty('background','none','important');
+  bar.style.setProperty('background-color','transparent','important');
+  bar.style.setProperty('border','0','important');
+  bar.style.setProperty('box-shadow','none','important');
   bar.style.setProperty('backdrop-filter','none','important');
   bar.style.setProperty('-webkit-backdrop-filter','none','important');
  }
@@ -2891,6 +2897,7 @@ img[data-lx-poster],
 </style>
 
 <style id="lexi-stable-topbar-and-browser-managed-poster-memory">
-#lxTopbar{opacity:1!important;pointer-events:auto!important;background:rgba(11,12,16,.96)!important;border-bottom:1px solid rgba(255,255,255,.07)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;transition:none!important}
+#lxTopbar{opacity:1!important;pointer-events:auto!important;background:none!important;background-color:transparent!important;background-image:none!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;transition:none!important}
+#lxTopbar::before,#lxTopbar::after{content:none!important;display:none!important;background:none!important;box-shadow:none!important}
 img[data-lx-poster],[data-poster-id] img{image-rendering:auto!important;backface-visibility:auto!important;-webkit-backface-visibility:auto!important}
 </style>
