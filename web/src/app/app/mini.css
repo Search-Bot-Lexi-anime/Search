@@ -194,3 +194,46 @@ html[data-telegram="true"] body{background:#000}
 @media(min-width:601px) and (max-width:900px){
  .lexi-classic #lxSearchPage .lx-search{min-height:clamp(54.72px,7.794vw,86.4px);margin-top:2svh}
 }
+
+/* 9242119: search field occupies the top-bar slot, not a second row below it. */
+.lexi-classic #lxSearchPage{top:0}
+.lexi-classic #lxSearchPage .lx-search{margin-top:1.5svh}
+.lexi-classic .mini-catalog.lx-saved-catalog{padding-top:0}
+.lexi-classic .lx-detail-back{top:16px}
+.lexi-classic .lx-detail-hero{padding-top:54px}
+@media(max-width:767px){.lexi-classic .lx-detail-hero{padding-top:54px}}
+/* 9242119 hero: five-pixel progress tracks after the hero's action buttons. */
+.lexi-classic .lx-featured-progress{
+  position:relative;display:flex;gap:7px;width:100%;
+  margin-top:24px;padding:0;align-items:center;z-index:3;
+}
+.lexi-classic .lx-featured-progress button{
+  appearance:none;display:block;position:relative;height:5px;min-width:0;
+  flex:1;border:0;border-radius:8px;background:#292929;overflow:hidden;padding:0;
+  cursor:pointer;
+}
+.lexi-classic .lx-featured-progress button.active{background:#292929}
+.lexi-classic .lx-featured-progress button.active::after{
+  content:"";display:block;width:100%;height:100%;
+  background:#ff5e00;transform-origin:left;animation:lxFeatureFill 10s linear forwards;
+}
+@keyframes lxFeatureFill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@media(prefers-reduced-motion:reduce){.lexi-classic .lx-featured-progress button.active::after{animation:none;transform:none}}
+/* Legacy detail CTA: the upper edge is transparent, bottom turns black.
+   Side fade is masked to keep the upper strip truly transparent. */
+.lexi-classic .lx-fixed-detail-actions{
+  position:fixed;left:0;right:0;bottom:0;
+  display:flex;gap:12px;align-items:center;
+  padding:28px max(18px,calc((100vw - 720px)/2)) calc(8px + env(safe-area-inset-bottom,0px));
+  min-height:0;border:0;box-shadow:none;backdrop-filter:none;
+  background:linear-gradient(to bottom,rgba(0,0,0,0) 0%,rgba(0,0,0,.10) 16%,rgba(0,0,0,.72) 52%,#000 82%);
+  isolation:isolate;overflow:visible;
+}
+.lexi-classic .lx-fixed-detail-actions::before{
+  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:linear-gradient(to right,rgba(0,0,0,.32) 0%,#000 8%,#000 92%,rgba(0,0,0,.32) 100%);
+  -webkit-mask-image:linear-gradient(to bottom,transparent 0%,rgba(0,0,0,.6) 52%,black 100%);
+  mask-image:linear-gradient(to bottom,transparent 0%,rgba(0,0,0,.6) 52%,black 100%);
+}
+.lexi-classic .lx-fixed-start{min-height:52px!important;height:52px;border-radius:28px!important}
+.lexi-classic .lx-fixed-save{min-height:52px!important;height:52px;width:52px;flex:0 0 52px}

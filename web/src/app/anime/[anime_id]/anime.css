@@ -119,3 +119,21 @@
 .anime-page{box-sizing:border-box;padding-top:var(--lexi-header-height,62px)}
 .anime-page .anime-article{margin-top:0}
 @media(max-width:767px){.anime-page .anime-article{margin-top:0}}
+
+/* Title pages have no shared search/header bar and no unused top gutter. */
+.anime-page{padding-top:0}
+.anime-page .anime-article{margin-top:0}
+@media(max-width:767px){.anime-page .anime-article{margin-top:0}}
+/* Original 9242119 vertical transparent-to-black detail CTA fade and side softening. */
+.anime-fixed-actions{
+  padding:28px max(18px,calc((100vw - 700px)/2)) calc(8px + env(safe-area-inset-bottom,0px));
+  min-height:0;border:0;box-shadow:none;backdrop-filter:none;
+  background:linear-gradient(to bottom,rgba(0,0,0,0) 0%,rgba(0,0,0,.10) 16%,rgba(0,0,0,.72) 52%,#000 82%);
+  isolation:isolate;overflow:visible;
+}
+.anime-fixed-actions::before{
+  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:linear-gradient(to right,rgba(0,0,0,.32) 0%,#000 8%,#000 92%,rgba(0,0,0,.32) 100%);
+  -webkit-mask-image:linear-gradient(to bottom,transparent 0%,rgba(0,0,0,.6) 52%,black 100%);
+  mask-image:linear-gradient(to bottom,transparent 0%,rgba(0,0,0,.6) 52%,black 100%);
+}
