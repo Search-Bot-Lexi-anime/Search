@@ -60,7 +60,7 @@ func visualAliases(anime bson.M) []string {
 	values:=[]string{}
 	for _,key:=range []string{"title","anilist_query","title_english","title_romaji","title_japanese"} { if s,ok:=anime[key].(string);ok&&strings.TrimSpace(s)!=""{values=append(values,strings.TrimSpace(s))} }
 	if rows,ok:=anime["alt_titles"].(bson.A);ok{for _,v:=range rows{if s,ok:=v.(string);ok&&strings.TrimSpace(s)!=""{values=append(values,strings.TrimSpace(s))}}}
-	if rows,ok:=anime["alt_titles"].([]any);ok{for _,v:=range rows{if s,ok:=v.(string)&&strings.TrimSpace(s)!=""{values=append(values,strings.TrimSpace(s))}}}
+	if rows,ok:=anime["alt_titles"].([]any);ok{for _,v:=range rows{if s,ok:=v.(string);ok&&strings.TrimSpace(s)!=""{values=append(values,strings.TrimSpace(s))}}}
 	return values
 }
 func bestVisualMatch(aliases []string, candidate, original string) int {
