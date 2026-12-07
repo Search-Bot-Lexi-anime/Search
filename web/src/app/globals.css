@@ -8,3 +8,20 @@ html[data-telegram="true"] body{min-height:var(--tg-viewport-stable-height,100vh
 html[data-telegram="true"] .topbar{padding-top:var(--tg-content-safe-top,0px)}
 html[data-telegram="true"] .shell{padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
 html[data-telegram="true"] .footer{padding-bottom:calc(24px + env(safe-area-inset-bottom,0px) + var(--tg-safe-bottom,0px))}
+
+/* Shared transparent home-style search bar on every frontend route. */
+:root{--lexi-header-height:62px}
+.lx-global-header{position:fixed;top:0;left:0;right:0;z-index:70;box-sizing:border-box;height:var(--lexi-header-height);display:flex;align-items:center;gap:12px;padding:0 18px;background:transparent;border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;color:#fff}
+.lx-global-header .lx-global-icon{appearance:none;flex:0 0 44px;width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;padding:9px;margin:0;background:transparent;border:0;border-radius:10px;color:#fff;opacity:1;visibility:visible;transform:none;filter:none;cursor:pointer;text-decoration:none}
+.lx-global-header .lx-global-icon svg{display:block;width:25px;height:25px;flex:none}
+.lx-global-header .lx-global-menu{margin-left:-9px}
+.lx-global-header .lx-global-search{margin-left:auto;margin-right:-9px}
+.lx-global-header .lx-global-brand{appearance:none;display:inline-flex;align-items:center;gap:4px;padding:0;margin:0;border:0;background:transparent;font:900 clamp(20px,4vw,25px)/1 Outfit,"DM Sans",sans-serif;white-space:nowrap;color:#fff;letter-spacing:-.4px;cursor:pointer}
+.lx-global-header .lx-global-brand span{color:#ff5e00}
+.lx-global-nav-shade{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.76)}
+.lx-global-nav-panel{box-sizing:border-box;width:min(84vw,340px);height:100%;overflow:auto;background:#111218;padding:24px 18px;color:#fff}
+.lx-global-nav-title{display:flex;align-items:center;justify-content:space-between;margin-bottom:22px;font:900 20px Outfit,sans-serif}
+.lx-global-nav-title strong span{color:#ff5e00}
+.lx-global-nav-title button{background:transparent;border:0;color:#fff;font-size:28px}
+.lx-global-nav-panel>a{display:flex;align-items:center;justify-content:space-between;min-height:50px;border-bottom:1px solid #25252b;color:#eee;font-size:14px;font-weight:750}
+.lx-global-nav-panel>a span{color:#ff5e00;font-size:23px}

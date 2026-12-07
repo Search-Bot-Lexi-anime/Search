@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import "./anime.css";
 import PosterImage from "@/components/PosterImage";
+import LexiHeader from "@/components/LexiHeader";
 import AnimeActions from "./AnimeActions";
 import { cleanSynopsis } from "@/lib/cleanSynopsis";
 
@@ -116,13 +117,7 @@ export default async function AnimePage({ params }: PageProps) {
 
   return (
     <main className="anime-page">
-      <header className="anime-nav">
-        <a href="/" className="anime-brand" aria-label="Lexi Anime home">LEXI <span>ANIME</span></a>
-        <nav aria-label="Anime navigation">
-          <a href="/">Discover</a>
-          <a className="anime-nav-cta" href="/app">Open Mini App <span aria-hidden="true">↗</span></a>
-        </nav>
-      </header>
+      <LexiHeader/>
 
       <article className="anime-article">
         <section className="anime-hero" aria-labelledby="anime-title">
