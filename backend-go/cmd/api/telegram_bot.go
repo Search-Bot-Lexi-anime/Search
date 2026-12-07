@@ -104,7 +104,11 @@ func (s *apiServer) processBotMessage(ctx context.Context,db *mongo.Database,m t
 			if err:=s.saveSession(ctx,db,userID,botSession{Stage:"broadcast_wait",ChatID:m.Chat.ID,MessageID:0,AnimeID:strconv.FormatBool(pin)});err!=nil{return err}
 			if pin{return s.sendText(ctx,m.Chat.ID,"Send the message to broadcast and pin. Its media and formatting will be copied.",nil)}
 			return s.sendText(ctx,m.Chat.ID,"Send the message to broadcast. Its media and formatting will be copied.",nil)
-		case "share","setstart","refreshassets","exportposters","exportassets":
+		case "setstart":
+			if !s.botOwner(userID)||m.Chat.Type!="private" { return s.sendText(ctx,m.Chat.ID,"Owner-only command.",nil) }
+			if err:=s.saveSession(ctx,db,userID,botSession{Stage:"start_text",ChatID:m.Chat.ID});err!=nil{return err}
+			return s.sendText(ctx,m.Chat.ID,"Send the new start-message text.",nil)
+		case "share","refreshassets","exportposters","exportassets":
 			if !s.botOwner(userID)||m.Chat.Type!="private" { return s.sendText(ctx,m.Chat.ID,"Owner-only command.",nil) }
 			return s.sendText(ctx,m.Chat.ID,"This workflow is still being migrated to Go.",nil)
 		default:
