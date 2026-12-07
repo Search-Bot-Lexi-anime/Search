@@ -200,8 +200,8 @@ func (s *apiServer) searchAnime(c *gin.Context) {
 	candidates:=make([]bson.M,0,2500)
 	for fallback.Next(ctx){var row bson.M;if fallback.Decode(&row)!=nil{continue};candidates=append(candidates,row)}
 	if fallback.Err()!=nil { c.JSON(503,gin.H{"error":"Search is temporarily unavailable"});return }
-	rows,hasMore:=rankFuzzyCandidates(query,candidates,limit)
-	c.JSON(200,gin.H{"query":query,"results":rows,"total":len(rows),"engine":"go-fuzzy-fallback","has_more":hasMore})
+	rows,hasMore,total:=rankFuzzyCandidates(query,candidates,limit)
+	c.JSON(200,gin.H{"query":query,"results":rows,"total":total,"engine":"go-fuzzy-fallback","has_more":hasMore})
 }
 
 func idsFromRows(ctx context.Context, collection *mongo.Collection, filter bson.M, sort bson.D, limit int64) ([]string,error) {
