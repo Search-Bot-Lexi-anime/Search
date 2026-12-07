@@ -1,0 +1,121 @@
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"math"
+	"net/http"
+	"net/url"
+	"sort"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/gin-gonic/gin"
+	"go.mongodb.org/mongo-driver/bson"
+)
+
+type visualHTTPClient struct { client *http.Client }
+
+func newVisualHTTPClient() *visualHTTPClient {
+	return &visualHTTPClient{client: &http.Client{Timeout: 14 * time.Second}}
+}
+func (v *visualHTTPClient) get(ctx context.Context, endpoint string, headers map[string]string, out any) error {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint, nil)
+	if err != nil { return err }
+	req.Header.Set("User-Agent", "LexiAnimeCatalog/1.0")
+	req.Header.Set("Accept", "application/json")
+	for k, value := range headers { req.Header.Set(k, value) }
+	resp, err := v.client.Do(req)
+	if err != nil { return err }
+	defer resp.Body.Close()
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 { return fmt.Errorf("provider returned HTTP %d", resp.StatusCode) }
+	return json.NewDecoder(resp.Body).Decode(out)
+}
+func visualNormalize(s string) string {
+	s = strings.ToLower(strings.TrimSpace(s))
+	var b strings.Builder
+	space := false
+	for _, r := range s {
+		if (r >= 'a' && r <= 'z') || (r >= '0' && r <= '9') {
+			b.WriteRune(r); space = false
+		} else if r > 127 {
+			b.WriteRune(r); space = false
+		} else if !space && b.Len() > 0 { b.WriteByte(' '); space = true }
+	}
+	return strings.TrimSpace(b.String())
+}
+func visualSimilarity(a,b string) int {
+	a,b=visualNormalize(a),visualNormalize(b)
+	if a==""||b=="" { return 0 }
+	ar,br:=[]rune(a),[]rune(b)
+	prev:=make([]int,len(br)+1);for j:=range prev{prev[j]=j}
+	for i,x:=range ar { cur:=make([]int,len(br)+1);cur[0]=i+1;for j,y:=range br{cost:=0;if x!=y{cost=1};cur[j+1]=minInt(cur[j]+1,prev[j+1]+1,prev[j]+cost)};prev=cur }
+	n:=len(ar);if len(br)>n{n=len(br)};return int(math.Round(float64(n-prev[len(br)])/float64(n)*100))
+}
+func minInt(values ...int) int { m:=values[0];for _,v:=range values[1:]{if v<m{m=v}};return m }
+func visualAliases(anime bson.M) []string {
+	values:=[]string{}
+	for _,key:=range []string{"title","anilist_query","title_english","title_romaji","title_japanese"} { if s,ok:=anime[key].(string);ok&&strings.TrimSpace(s)!=""{values=append(values,strings.TrimSpace(s))} }
+	if rows,ok:=anime["alt_titles"].(bson.A);ok{for _,v:=range rows{if s,ok:=v.(string);ok&&strings.TrimSpace(s)!=""{values=append(values,strings.TrimSpace(s))}}}
+	if rows,ok:=anime["alt_titles"].([]any);ok{for _,v:=range rows{if s,ok:=v.(string)&&strings.TrimSpace(s)!=""{values=append(values,strings.TrimSpace(s))}}}
+	return values
+}
+func bestVisualMatch(aliases []string, candidate, original string) int {
+	best:=0;for _,alias:=range aliases{if n:=visualSimilarity(alias,candidate);n>best{best=n};if n:=visualSimilarity(alias,original);n>best{best=n}};return best
+}
+type tmdbSearchResult struct { ID int64 `json:"id"`; Name string `json:"name"`; Title string `json:"title"`; OriginalName string `json:"original_name"`; OriginalTitle string `json:"original_title"`; Language string `json:"original_language"`; Countries []string `json:"origin_country"`; Genres []int `json:"genre_ids"`; Popularity float64 `json:"popularity"`; Poster string `json:"poster_path"`; Backdrop string `json:"backdrop_path"` }
+type tmdbImage struct { Path string `json:"file_path"`; Width int `json:"width"`; Ratio float64 `json:"aspect_ratio"`; Votes float64 `json:"vote_average"` }
+type tmdbImages struct { Posters []tmdbImage `json:"posters"`; Backdrops []tmdbImage `json:"backdrops"`; Logos []tmdbImage `json:"logos"` }
+func tmdbURL(path string,width int) string { if path==""{return ""};q:=url.Values{"url":{"https://image.tmdb.org/t/p/original/"+strings.TrimLeft(path,"/")},"w":{strconv.Itoa(width)},"fit":{"inside"},"output":{"webp"},"q":{"92"}};return "https://wsrv.nl/?"+q.Encode() }
+func chooseTMDBImage(items []tmdbImage, ratio float64) *tmdbImage {
+	valid:=[]tmdbImage{};for _,x:=range items{if x.Path!=""&&x.Width>0{valid=append(valid,x)}};if len(valid)==0{return nil}
+	sort.SliceStable(valid,func(i,j int)bool{a,b:=valid[i],valid[j];as,bs:=float64(a.Width)-math.Abs(a.Ratio-ratio)*300,float64(b.Width)-math.Abs(b.Ratio-ratio)*300;if as==bs{return a.Votes>b.Votes};return as>bs})
+	return &valid[0]
+}
+func (s *apiServer) refreshCatalogVisuals(c *gin.Context) {
+	if !s.isOwner(c) { c.JSON(403,gin.H{"error":"Owner authentication required"});return }
+	db,ok:=s.requireDatabase(c);if !ok{return}
+	ctx,cancel:=context.WithTimeout(c.Request.Context(),35*time.Second);defer cancel()
+	id:=c.Param("anime_id");var anime bson.M
+	if err:=db.Collection("web_anime_catalog").FindOne(ctx,bson.M{"anime_id":id,"is_hub":bson.M{"$ne":true}}).Decode(&anime);err!=nil{c.JSON(404,gin.H{"error":"Anime not found"});return}
+	apiKey:=strings.TrimSpace(getEnv("TMDB_API"));if apiKey==""{c.JSON(503,gin.H{"error":"TMDB_API is not configured"});return}
+	aliases:=visualAliases(anime);if len(aliases)==0{c.JSON(422,gin.H{"error":"Anime has no searchable title"});return}
+	httpClient:=newVisualHTTPClient();headers:=map[string]string{};auth:=url.Values{}
+	if strings.HasPrefix(apiKey,"eyJ"){headers["Authorization"]="Bearer "+apiKey}else{auth.Set("api_key",apiKey)}
+	type match struct{ result tmdbSearchResult; kind string; score int; anime bool; japanese bool }
+	matches:=[]match{}
+	pinnedID,_:=strconv.ParseInt(fmt.Sprint(anime["tmdb_id"]),10,64);pinnedKind:=strings.ToLower(fmt.Sprint(anime["tmdb_media_type"]))
+	if pinnedID>0&&(pinnedKind=="tv"||pinnedKind=="movie"){
+		matches=append(matches,match{result:tmdbSearchResult{ID:pinnedID},kind:pinnedKind,score:100,anime:true,japanese:true})
+	}else{
+		for _,alias:=range aliases[:minInt(len(aliases),6)] { for _,kind:=range []string{"tv","movie"} {
+			q:=url.Values{};for k,vs:=range auth{for _,v:=range vs{q.Add(k,v)}};q.Set("query",alias);q.Set("include_adult","false")
+			var payload struct{ Results []tmdbSearchResult `json:"results"` }
+			if err:=httpClient.get(ctx,"https://api.themoviedb.org/3/search/"+kind+"?"+q.Encode(),headers,&payload);err!=nil{continue}
+			for _,item:=range payload.Results { candidate:=item.Name;if candidate==""{candidate=item.Title};original:=item.OriginalName;if original==""{original=item.OriginalTitle};score:=bestVisualMatch(aliases,candidate,original);genre:=false;for _,g:=range item.Genres{if g==16{genre=true}};jp:=item.Language=="ja"||item.Language=="zh";for _,country:=range item.Countries{if country=="JP"||country=="CN"{jp=true}};if score>=88&&genre&&jp{matches=append(matches,match{item,kind,score,genre,jp})} }
+		} }
+		sort.SliceStable(matches,func(i,j int)bool{if matches[i].score==matches[j].score{return matches[i].result.Popularity>matches[j].result.Popularity};return matches[i].score>matches[j].score})
+	}
+	var selected *match;if len(matches)>0{selected=&matches[0]}
+	if selected==nil{c.JSON(422,gin.H{"error":"No confidently verified Japanese/Chinese animation match was found; existing artwork was left unchanged"});return}
+	q:=url.Values{};for k,vs:=range auth{for _,v:=range vs{q.Add(k,v)}};q.Set("include_image_language","en,null")
+	var images tmdbImages
+	if err:=httpClient.get(ctx,fmt.Sprintf("https://api.themoviedb.org/3/%s/%d/images?%s",selected.kind,selected.result.ID,q.Encode()),headers,&images);err!=nil{c.JSON(502,gin.H{"error":"TMDB image lookup failed"});return}
+	poster:=chooseTMDBImage(images.Posters,2.0/3.0);backdrop:=chooseTMDBImage(images.Backdrops,16.0/9.0);logo:=chooseTMDBImage(images.Logos,0)
+	posterURL,backdropURL,logoURL:="","","";if poster!=nil{posterURL=tmdbURL(poster.Path,2000)};if backdrop!=nil{backdropURL=tmdbURL(backdrop.Path,3840)};if logo!=nil{logoURL=tmdbURL(logo.Path,2000)}
+	visuals:=[]bson.M{};seen:=map[string]bool{}
+	add:=func(raw,label string){if raw==""||!strings.HasPrefix(raw,"https://")||seen[raw]{return};seen[raw]=true;visuals=append(visuals,bson.M{"url":raw,"label":label,"source":"tmdb"})}
+	add(posterURL,"Official Poster");add(backdropURL,"Official Backdrop")
+	for _,item:=range images.Backdrops{add(tmdbURL(item.Path,3840),"Cinematic Backdrop")}
+	for _,item:=range images.Posters{add(tmdbURL(item.Path,2000),"Official Poster")}
+	add(logoURL,"Title Logo")
+	mobile:=""
+	for _,item:=range images.Posters{if item.Path!=""&&item.Width>=500&&item.Ratio>=0.62&&item.Ratio<=0.90&&(poster==nil||item.Path!=poster.Path){mobile=tmdbURL(item.Path,1200);break}}
+	update:=bson.M{"visuals_updated_at":time.Now().UTC(),"tmdb_id":selected.result.ID,"tmdb_media_type":selected.kind,"visual_source":"tmdb","gallery":visuals}
+	if posterURL!=""{update["poster_url"]=posterURL};if backdropURL!=""{update["banner_url"]=backdropURL};if logoURL!=""{update["logo_url"]=logoURL};if mobile!=""{update["mobile_banner_url"]=mobile}
+	if _,err:=db.Collection("web_anime_catalog").UpdateOne(ctx,bson.M{"anime_id":id},bson.M{"$set":update});err!=nil{c.JSON(503,gin.H{"error":"Could not save refreshed visuals"});return}
+	c.JSON(200,gin.H{"ok":true,"anime_id":id,"poster_url":posterURL,"banner_url":backdropURL,"mobile_banner_url":mobile,"logo_url":logoURL,"visual_count":len(visuals),"gallery":visuals,"source":"tmdb","tmdb_id":selected.result.ID})
+}
+func getEnv(key string) string { return strings.TrimSpace(getenv(key)) }
