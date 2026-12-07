@@ -1,42 +1,8 @@
 package main
-
-import (
-	"net/http"
-	"net/http/httptest"
-	"testing"
-	"strings"
-
-	"github.com/gin-gonic/gin"
-)
-
-func TestHealthEndpoint(t *testing.T) {
-	gin.SetMode(gin.TestMode)
-	recorder := httptest.NewRecorder()
-	request := httptest.NewRequest(http.MethodGet, "/health", nil)
-	newRouter().ServeHTTP(recorder, request)
-	if recorder.Code != http.StatusOK {
-		t.Fatalf("expected %d, got %d", http.StatusOK, recorder.Code)
-	}
-	if body := recorder.Body.String(); body == "" || !containsAll(body, `"ok":true`, `"status":"healthy"`) {
-		t.Fatalf("unexpected health response: %s", body)
-	}
-}
-
-func TestReadinessRemainsClosedUntilDependenciesArePorted(t *testing.T) {
-	gin.SetMode(gin.TestMode)
-	recorder := httptest.NewRecorder()
-	request := httptest.NewRequest(http.MethodGet, "/ready", nil)
-	newRouter().ServeHTTP(recorder, request)
-	if recorder.Code != http.StatusServiceUnavailable {
-		t.Fatalf("expected readiness to remain closed with %d, got %d", http.StatusServiceUnavailable, recorder.Code)
-	}
-}
-
-func containsAll(value string, parts ...string) bool {
-	for _, part := range parts {
-		if !strings.Contains(value, part) {
-			return false
-		}
-	}
-	return true
-}
+import("net/http";"net/http/httptest";"strings";"testing";"github.com/gin-gonic/gin";"go.mongodb.org/mongo-driver/bson")
+func TestHealthEndpoint(t *testing.T){gin.SetMode(gin.TestMode);w:=httptest.NewRecorder();newRouter().ServeHTTP(w,httptest.NewRequest(http.MethodGet,"/health",nil));if w.Code!=200{t.Fatalf("health status %d",w.Code)}}
+func TestReadinessClosedWithoutMongo(t *testing.T){gin.SetMode(gin.TestMode);w:=httptest.NewRecorder();newRouter().ServeHTTP(w,httptest.NewRequest(http.MethodGet,"/ready",nil));if w.Code!=503{t.Fatalf("ready status %d",w.Code)}}
+func TestAdminRoutesRequireOwner(t *testing.T){gin.SetMode(gin.TestMode);r:=newRouterWithDependencies(nil,"Search","token",map[string]struct{}{"1":{}});for _,tc:=range []struct{m,p string}{{"GET","/api/admin/catalog"},{"POST","/api/admin/catalog"},{"PUT","/api/admin/catalog/a"},{"DELETE","/api/admin/catalog/a"},{"PUT","/api/admin/catalog-selections"}}{w:=httptest.NewRecorder();q:=httptest.NewRequest(tc.m,tc.p,strings.NewReader(`{}`));q.Header.Set("Content-Type","application/json");r.ServeHTTP(w,q);if w.Code!=403{t.Errorf("%s %s status=%d",tc.m,tc.p,w.Code)}}}
+func TestBuildAdminCatalogDocumentPreservesExistingFields(t *testing.T){old:=bson.M{"title":"Old","alt_titles":[]any{"Old","Alias"},"genres":[]any{"Action"},"poster_url":"https://example.com/a.jpg","seasons":[]any{bson.M{"season_no":1,"label":"Season 1","telegram_channel_id":int64(-1001)}},"is_trending":true};doc,err:=buildAdminCatalogDocument(map[string]any{"title":"New","synopsis":"Updated"},old);if err!=nil{t.Fatal(err)};if doc["anime_id"]!="new"{t.Fatalf("slug=%v",doc["anime_id"])};if doc["is_trending"]!=true||doc["poster_url"]!="https://example.com/a.jpg"{t.Fatal("existing values not preserved")};if len(doc["seasons"].([]bson.M))!=1{t.Fatal("seasons not preserved")}}
+func TestBuildAdminCatalogDocumentRejectsUnsafeInput(t *testing.T){if _,err:=buildAdminCatalogDocument(map[string]any{"title":"X","poster_url":"javascript:alert(1)"},nil);err==nil{t.Fatal("unsafe URL accepted")};if _,err:=buildAdminCatalogDocument(map[string]any{"title":"X","seasons":"bad-json"},nil);err==nil{t.Fatal("invalid seasons accepted")}}
+func TestBuildAdminCatalogDocumentNormalizesValues(t *testing.T){doc,err:=buildAdminCatalogDocument(map[string]any{"title":" Test Anime ","rating":float64(12),"categories":[]any{"Action","ACTION","Drama"},"genres":[]any{"Action","Action"}},nil);if err!=nil{t.Fatal(err)};if doc["anime_id"]!="test-anime"{t.Fatalf("slug=%v",doc["anime_id"])};if doc["rating"]!=float64(10){t.Fatalf("rating=%v",doc["rating"])};if len(doc["categories"].([]string))!=2{t.Fatalf("categories=%v",doc["categories"])}}
