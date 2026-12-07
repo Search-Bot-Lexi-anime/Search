@@ -10,3 +10,6 @@ export type AnimeSearchResponse = {
 };
 export type TelegramInviteRequest = { anime_id: string; season_no: number };
 export type ApiError = { error: string; retry_after?: number };
+
+export type SavedTitlesRequest = { anime_ids: string[] };
+export type SavedTitlesResponse = { anime_ids: string[] };
