@@ -12,6 +12,7 @@ const nextConfig: NextConfig = {
       rules.push({ source: "/api/get-channel-link", destination: goApi + "/api/get-channel-link" });
       rules.push({ source: "/api/saved", destination: goApi + "/api/saved" });
       rules.push({ source: "/api/anime/:anime_id", destination: goApi + "/api/anime/:anime_id" });
+      rules.push({ source: "/api/admin/catalog/:anime_id/visuals", destination: goApi + "/api/admin/catalog/:anime_id/visuals" });
     }
     if (legacyApi) rules.push({ source: "/api/:path*", destination: legacyApi + "/api/:path*" });
     return rules;
