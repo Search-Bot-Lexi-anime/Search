@@ -283,10 +283,12 @@ func (s *apiServer) processBotCallback(ctx context.Context,db *mongo.Database,q 
 		default:return s.answerCallback(ctx,q.ID,"This settings section is not ported yet.",true)}
 	case "startcfg":
 		if len(parts)>1&&parts[1]=="edit"{if err:=s.saveSession(ctx,db,q.From.ID,botSession{Stage:"start_text",ChatID:q.Message.Chat.ID,MessageID:q.Message.MessageID});err!=nil{return err};return s.editText(ctx,q.Message.Chat.ID,q.Message.MessageID,"Send the new start-message text.",nil)}
+		return s.answerCallback(ctx,q.ID,"Unknown start-message action",true)
 	case "resultcfg":
 		if len(parts)>1&&parts[1]=="fixed_edit"{if err:=s.saveSession(ctx,db,q.From.ID,botSession{Stage:"fixed_label",ChatID:q.Message.Chat.ID,MessageID:q.Message.MessageID});err!=nil{return err};return s.editText(ctx,q.Message.Chat.ID,q.Message.MessageID,"Send the fixed result-button label.",nil)}
 		if len(parts)>1&&parts[1]=="custom_edit"{if err:=s.saveSession(ctx,db,q.From.ID,botSession{Stage:"custom_label",ChatID:q.Message.Chat.ID,MessageID:q.Message.MessageID});err!=nil{return err};return s.editText(ctx,q.Message.Chat.ID,q.Message.MessageID,"Send the custom button label.",nil)}
 		if len(parts)>1&&parts[1]=="custom_toggle"{var cfg bson.M;_ = db.Collection("bot_settings").FindOne(ctx,bson.M{"_id":"result_buttons"}).Decode(&cfg);enabled:=cfg["custom_enabled"]==true;_,err:=db.Collection("bot_settings").UpdateOne(ctx,bson.M{"_id":"result_buttons"},bson.M{"$set":bson.M{"custom_enabled":!enabled}},options.Update().SetUpsert(true));if err!=nil{return err};return s.answerCallback(ctx,q.ID,"Custom button setting updated.",false)}
+		return s.answerCallback(ctx,q.ID,"Unknown result-button action",true)
 	case "page":
 		if len(parts)!=2{return s.answerCallback(ctx,q.ID,"Invalid page",true)};p,e:=strconv.Atoi(parts[1]);if e!=nil||p<0{return s.answerCallback(ctx,q.ID,"Invalid page",true)}
 		text,markup,err:=buildAnimePage(ctx,db,p);if err!=nil{return err};_ = s.answerCallback(ctx,q.ID,"",false);return s.editText(ctx,q.Message.Chat.ID,q.Message.MessageID,text,markup)
