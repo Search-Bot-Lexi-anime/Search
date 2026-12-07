@@ -300,3 +300,19 @@ html[data-telegram="true"] body{background:#000}
  object-fit:contain;object-position:center;transform:none!important;
  display:block;background:#111218
 }
+
+/* Restore all 9242119 homepage rows, and a full-page view for each row's See All. */
+.lexi-classic .lx-section-catalog{padding-top:var(--lexi-header-height,62px)}
+.lexi-classic .lx-section-title{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:0 0 15px}
+.lexi-classic .lx-section-back{background:transparent;border:1px solid #ffffff33;border-radius:9px;color:#fff;padding:9px 13px;font-weight:700;white-space:nowrap}
+/* Hero uses 3:4 TMDB portrait image on phones and 16:9 TMDB backdrop on wider screens. */
+.lexi-classic .lx-featured-art{position:absolute;inset:0;display:block;overflow:hidden;transform:none;background:none}
+.lexi-classic .lx-featured-art img{display:block;width:100%;height:100%;object-fit:cover;object-position:center top}
+@media(min-width:768px){.lexi-classic .lx-featured-art img{object-position:center 35%}}
+@media(max-width:767px){.lexi-classic .lx-featured-art img{object-position:center top}}
+/* Menu header has no unused Explore Anime gap. */
+.lexi-classic .lx-drawer-heading{margin-bottom:6px}
+.lexi-classic .lx-drawer-link:first-of-type{padding-top:8px}
+/* Overlay consumes outside pointer/touch/wheel; scrolling inside the drawer is independent. */
+.lexi-classic .lx-drawer-shade{touch-action:none;overscroll-behavior:none}
+.lexi-classic .lx-drawer{touch-action:pan-y;overscroll-behavior:contain}
