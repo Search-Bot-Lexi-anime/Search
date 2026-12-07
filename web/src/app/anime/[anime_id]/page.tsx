@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import "./anime.css";
 import PosterImage from "@/components/PosterImage";
+import AnimeActions from "./AnimeActions";
+import { cleanSynopsis } from "@/lib/cleanSynopsis";
 
 type Anime = {
   anime_id: string;
@@ -13,6 +15,7 @@ type Anime = {
   alt_titles?: string[];
   poster_url?: string;
   banner_url?: string;
+  mobile_banner_url?: string;
   synopsis?: string;
   year?: number;
   status?: string;
@@ -53,7 +56,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const anime = await getAnime(anime_id);
   if (!anime) return { title: "Anime not found" };
 
-  const description = (anime.synopsis || `Explore ${anime.title} on Lexi Anime.`).slice(0, 300);
+  const description = (cleanSynopsis(anime.synopsis) || `Explore ${anime.title} on Lexi Anime.`).slice(0, 300);
   const canonical = process.env.NEXT_PUBLIC_SITE_URL
     ? new URL("/anime/" + encodeURIComponent(anime.anime_id), process.env.NEXT_PUBLIC_SITE_URL).toString()
     : undefined;
@@ -123,8 +126,8 @@ export default async function AnimePage({ params }: PageProps) {
 
       <article className="anime-article">
         <section className="anime-hero" aria-labelledby="anime-title">
-          {anime.banner_url ? (
-            <img className="anime-backdrop" src={anime.banner_url} alt="" fetchPriority="high" />
+          {anime.banner_url || anime.mobile_banner_url || anime.poster_url ? (
+            <picture className="anime-backdrop-picture"><source media="(max-width: 767px)" srcSet={anime.mobile_banner_url || anime.poster_url || anime.banner_url}/><img className="anime-backdrop" src={anime.banner_url || anime.mobile_banner_url || anime.poster_url} alt="" fetchPriority="high" draggable={false} /></picture>
           ) : null}
           <div className="anime-hero-shade" />
           <div className="anime-hero-content">
@@ -140,7 +143,7 @@ export default async function AnimePage({ params }: PageProps) {
               </div>
               <h1 id="anime-title">{anime.title}</h1>
               {aliases.length ? <p className="anime-aliases">{aliases.slice(0, 3).join(" · ")}</p> : null}
-              {anime.synopsis ? <p className="anime-hero-summary">{anime.synopsis}</p> : null}
+              {cleanSynopsis(anime.synopsis) ? <p className="anime-hero-summary">{cleanSynopsis(anime.synopsis)}</p> : null}
               <div className="anime-hero-actions">
                 <a className="anime-primary-cta" href="/app"><span aria-hidden="true">▶</span> Explore in Lexi Anime</a>
                 {anime.trailer_url ? (
@@ -163,13 +166,13 @@ export default async function AnimePage({ params }: PageProps) {
 
         <div className="anime-content">
           <div className="anime-content-main">
-            {anime.synopsis ? (
+            {cleanSynopsis(anime.synopsis) ? (
               <section className="anime-panel anime-synopsis">
                 <div className="anime-section-heading">
                   <span className="anime-section-index">01</span>
                   <div><p className="anime-overline">THE STORY</p><h2>Synopsis</h2></div>
                 </div>
-                <p>{anime.synopsis}</p>
+                <p>{cleanSynopsis(anime.synopsis)}</p>
               </section>
             ) : null}
 
@@ -181,10 +184,10 @@ export default async function AnimePage({ params }: PageProps) {
                 </div>
                 <div className="anime-gallery">
                   {gallery.map((item, index) => (
-                    <a className="anime-gallery-item" href={item.url} target="_blank" rel="noopener noreferrer" key={`${item.url ?? "gallery"}-${index}`}>
+                    <div className="anime-gallery-item" key={`${item.url ?? "gallery"}-${index}`}>
                       <img src={item.url} alt={item.label || anime.title + " artwork " + (index + 1)} loading="lazy" />
                       {item.label ? <span>{item.label}</span> : null}
-                    </a>
+                    </div>
                   ))}
                 </div>
               </section>
@@ -267,6 +270,7 @@ export default async function AnimePage({ params }: PageProps) {
           </section>
         ) : null}
       </article>
+      <AnimeActions animeId={anime.anime_id} title={anime.title} firstSeason={seasons[0]?.season_no ?? 1} />
 
       <footer className="anime-footer">
         <a className="anime-brand" href="/">LEXI <span>ANIME</span></a>
