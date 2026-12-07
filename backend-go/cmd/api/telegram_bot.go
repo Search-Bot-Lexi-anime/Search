@@ -71,7 +71,7 @@ func (s *apiServer) processBotMessage(ctx context.Context,db *mongo.Database,m t
 	if m.Chat.Type=="private" { _,_=db.Collection("users").UpdateOne(ctx,bson.M{"_id":fmt.Sprintf("user:%d",userID)},bson.M{"$set":bson.M{"active":true,"updated_at":time.Now().UTC()},"$setOnInsert":bson.M{"created_at":time.Now().UTC()}},options.Update().SetUpsert(true)) }
 	text:=strings.TrimSpace(m.Text);if text=="" { text=strings.TrimSpace(m.Caption) }
 	if strings.HasPrefix(text,"/") {
-		command,arg:=splitBotCommand(text)
+		command,_:=splitBotCommand(text)
 		switch command {
 		case "start":
 			if m.Chat.Type=="private" { return s.sendText(ctx,m.Chat.ID,"<b>Welcome!</b> I'm Lexi Anime. Send an anime title to search the saved catalogue.\n\nUse /commands to see available commands.",nil) }
