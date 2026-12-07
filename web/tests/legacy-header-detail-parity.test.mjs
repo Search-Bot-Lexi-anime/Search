@@ -7,8 +7,8 @@ const css=read("src/app/app/mini.css");
 const route=read("src/app/anime/[anime_id]/page.tsx");
 const routeCss=read("src/app/anime/[anime_id]/anime.css");
 
-test("Home/Browse/Profile retain the shared header, Saved/Search/details do not",()=>{
- assert.match(mini,/!selected&&tab!=="saved"&&tab!=="search"&&<LexiHeader/);
+test("Home/Browse retain shared header while Profile/Saved/Search/details do not",()=>{
+ assert.match(mini,/!selected&&tab!=="saved"&&tab!=="search"&&tab!=="profile"&&<LexiHeader/);
  assert.doesNotMatch(route,/<LexiHeader/);
  assert.match(css,/\.mini-catalog\.lx-saved-catalog\{padding-top:0\}/);
  assert.match(routeCss,/\.anime-page\{padding-top:0\}/);
