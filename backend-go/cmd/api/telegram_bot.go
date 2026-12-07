@@ -170,7 +170,7 @@ func (s *apiServer) processBotCallback(ctx context.Context,db *mongo.Database,q 
 	case "deliver":
 		if len(parts)<2{return s.answerCallback(ctx,q.ID,"Invalid anime",true)}
 		var row struct{ID string `bson:"id"`};if err:=db.Collection("anime").FindOne(ctx,bson.M{"id":parts[1]}).Decode(&row);err!=nil{return s.answerCallback(ctx,q.ID,"Record not found",true)}
-		postID,_:=strconv.ParseInt(row.ID,10,64);if err:=callTelegram(ctx,s.botToken,"copyMessage",map[string]any{"chat_id":q.Message.Chat.ID,"from_chat_id":getenv("DATA_CHANNEL"),"message_id":postID},nil);err!=nil{return err};return s.answerCallback(ctx,q.ID,"Sent",false)
+		postID,_:=strconv.ParseInt(row.ID,10,64);if err:=callTelegram(ctx,s.botToken,"copyMessage",map[string]any{"chat_id":q.Message.Chat.ID,"from_chat_id":os.Getenv("DATA_CHANNEL"),"message_id":postID},nil);err!=nil{return err};return s.answerCallback(ctx,q.ID,"Sent",false)
 	default:return s.answerCallback(ctx,q.ID,"Unknown action",true)
 	}
 }
