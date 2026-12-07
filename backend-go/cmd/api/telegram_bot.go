@@ -107,6 +107,23 @@ func (s *apiServer) processBotMessage(ctx context.Context,db *mongo.Database,m t
 	if s.botOwner(userID)&&m.Chat.Type=="private" {
 		if session,ok:=s.getSession(ctx,db,userID);ok {
 			switch session.Stage {
+			case "start_text":
+				if strings.TrimSpace(text)==""{return s.sendText(ctx,m.Chat.ID,"Send a non-empty start message.",nil)}
+				_,err:=db.Collection("bot_settings").UpdateOne(ctx,bson.M{"_id":"start_message"},bson.M{"$set":bson.M{"text":text}},options.Update().SetUpsert(true));if err!=nil{return err}
+				s.clearSession(ctx,db,userID);return s.sendText(ctx,m.Chat.ID,"Start message saved.",nil)
+			case "fixed_label":
+				label:=strings.TrimSpace(text);if label==""||len(label)>64{return s.sendText(ctx,m.Chat.ID,"Label must be 1–64 characters.",nil)}
+				_,err:=db.Collection("bot_settings").UpdateOne(ctx,bson.M{"_id":"result_buttons"},bson.M{"$set":bson.M{"fixed_button_text":label}},options.Update().SetUpsert(true));if err!=nil{return err}
+				s.clearSession(ctx,db,userID);return s.sendText(ctx,m.Chat.ID,"Fixed result-button label saved.",nil)
+			case "custom_label":
+				label:=strings.TrimSpace(text);if label==""||len(label)>64{return s.sendText(ctx,m.Chat.ID,"Label must be 1–64 characters.",nil)}
+				session.Stage="custom_url";session.Names=[]string{label};if err:=s.saveSession(ctx,db,userID,session);err!=nil{return err}
+				return s.sendText(ctx,m.Chat.ID,"Now send the custom button URL.",nil)
+			case "custom_url":
+				if !strings.HasPrefix(text,"https://")&&!strings.HasPrefix(text,"http://"){return s.sendText(ctx,m.Chat.ID,"Send a valid http:// or https:// URL.",nil)}
+				label:="Custom";if len(session.Names)>0{label=session.Names[0]}
+				_,err:=db.Collection("bot_settings").UpdateOne(ctx,bson.M{"_id":"result_buttons"},bson.M{"$set":bson.M{"custom_enabled":true,"custom_button_text":label,"custom_button_url":text}},options.Update().SetUpsert(true));if err!=nil{return err}
+				s.clearSession(ctx,db,userID);return s.sendText(ctx,m.Chat.ID,"Custom result button saved and enabled.",nil)
 			case "add_names":
 				names:=splitAliases(text);if len(names)==0{return s.sendText(ctx,m.Chat.ID,"Send anime names separated by commas or new lines.",nil)}
 				for _,name:=range names{
@@ -196,7 +213,22 @@ func (s *apiServer) processBotCallback(ctx context.Context,db *mongo.Database,q 
 		switch parts[1]{case "home":_ = s.answerCallback(ctx,q.ID,"",false);return s.editText(ctx,q.Message.Chat.ID,q.Message.MessageID,"<b>LEXI ANIME SETTINGS</b>",tgReplyMarkup{InlineKeyboard:[][]tgKeyboardButton{{{Text:"Add anime",CallbackData:"settings:add"},{Text:"Saved anime",CallbackData:"settings:show"}},{{Text:"Broadcast",CallbackData:"settings:broadcast"}}}})
 		case "add":if err:=s.saveSession(ctx,db,q.From.ID,botSession{Stage:"add_names",ChatID:q.Message.Chat.ID,MessageID:q.Message.MessageID});err!=nil{return err};return s.editText(ctx,q.Message.Chat.ID,q.Message.MessageID,"Send alternate anime names separated by commas or new lines.",nil)
 		case "show":_ = s.answerCallback(ctx,q.ID,"",false);return s.showAnimePage(ctx,db,q.Message.Chat.ID,0)
+		case "start":
+			if err:=s.saveSession(ctx,db,q.From.ID,botSession{Stage:"start_text",ChatID:q.Message.Chat.ID,MessageID:q.Message.MessageID});err!=nil{return err}
+			return s.editText(ctx,q.Message.Chat.ID,q.Message.MessageID,"Send the new start-message text.",nil)
+		case "results":
+			var cfg bson.M;_ = db.Collection("bot_settings").FindOne(ctx,bson.M{"_id":"result_buttons"}).Decode(&cfg)
+			fixed:=fmt.Sprint(cfg["fixed_button_text"]);if fixed=="<nil>"||fixed==""{fixed="· WATCH NOW ·"}
+			custom:="Disabled";if cfg["custom_enabled"]==true{custom="Enabled"}
+			_ = s.answerCallback(ctx,q.ID,"",false)
+			return s.editText(ctx,q.Message.Chat.ID,q.Message.MessageID,"<b>RESULT BUTTONS</b>\nFixed label: "+escapeHTML(fixed)+"\nCustom button: "+custom,tgReplyMarkup{InlineKeyboard:[][]tgKeyboardButton{{{Text:"Edit fixed label",CallbackData:"resultcfg:fixed_edit"}},{{Text:"Configure custom button",CallbackData:"resultcfg:custom_edit"}},{{Text:"Toggle custom",CallbackData:"resultcfg:custom_toggle"},{Text:"Back",CallbackData:"settings:home"}}}})
 		default:return s.answerCallback(ctx,q.ID,"This settings section is not ported yet.",true)}
+	case "startcfg":
+		if len(parts)>1&&parts[1]=="edit"{if err:=s.saveSession(ctx,db,q.From.ID,botSession{Stage:"start_text",ChatID:q.Message.Chat.ID,MessageID:q.Message.MessageID});err!=nil{return err};return s.editText(ctx,q.Message.Chat.ID,q.Message.MessageID,"Send the new start-message text.",nil)}
+	case "resultcfg":
+		if len(parts)>1&&parts[1]=="fixed_edit"{if err:=s.saveSession(ctx,db,q.From.ID,botSession{Stage:"fixed_label",ChatID:q.Message.Chat.ID,MessageID:q.Message.MessageID});err!=nil{return err};return s.editText(ctx,q.Message.Chat.ID,q.Message.MessageID,"Send the fixed result-button label.",nil)}
+		if len(parts)>1&&parts[1]=="custom_edit"{if err:=s.saveSession(ctx,db,q.From.ID,botSession{Stage:"custom_label",ChatID:q.Message.Chat.ID,MessageID:q.Message.MessageID});err!=nil{return err};return s.editText(ctx,q.Message.Chat.ID,q.Message.MessageID,"Send the custom button label.",nil)}
+		if len(parts)>1&&parts[1]=="custom_toggle"{var cfg bson.M;_ = db.Collection("bot_settings").FindOne(ctx,bson.M{"_id":"result_buttons"}).Decode(&cfg);enabled:=cfg["custom_enabled"]==true;_,err:=db.Collection("bot_settings").UpdateOne(ctx,bson.M{"_id":"result_buttons"},bson.M{"$set":bson.M{"custom_enabled":!enabled}},options.Update().SetUpsert(true));if err!=nil{return err};return s.answerCallback(ctx,q.ID,"Custom button setting updated.",false)}
 	case "page":
 		if len(parts)!=2{return s.answerCallback(ctx,q.ID,"Invalid page",true)};p,e:=strconv.Atoi(parts[1]);if e!=nil||p<0{return s.answerCallback(ctx,q.ID,"Invalid page",true)}
 		text,markup,err:=buildAnimePage(ctx,db,p);if err!=nil{return err};_ = s.answerCallback(ctx,q.ID,"",false);return s.editText(ctx,q.Message.Chat.ID,q.Message.MessageID,text,markup)
