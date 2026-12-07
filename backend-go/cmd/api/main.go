@@ -69,7 +69,15 @@ func(s *apiServer)ready(c *gin.Context){
  // Initial TLS/authentication can exceed two seconds on a cold instance.
  ctx,cancel:=context.WithTimeout(c.Request.Context(),8*time.Second);defer cancel()
  if err:=s.client.Ping(ctx,nil);err!=nil{c.JSON(503,gin.H{"ok":false,"status":"dependency_unavailable"});return}
- c.JSON(200,gin.H{"ok":true,"status":"ready","database":s.dbName})
+ // Explicitly enabled production cutover: a successful readiness request
+ // reconciles Telegram webhook and menu via the same tested Go process.
+ // This is intentionally disabled in previews and when the release flag is 0.
+ if goWebhookCutoverEnabled(){
+  activationCtx,stop:=context.WithTimeout(c.Request.Context(),20*time.Second)
+  err:=s.syncProductionTelegram(activationCtx);stop()
+  if err!=nil{c.JSON(503,gin.H{"ok":false,"status":"telegram_activation_failed"});return}
+ }
+ c.JSON(200,gin.H{"ok":true,"status":"ready","database":s.dbName,"telegram_go":goWebhookCutoverEnabled()})
 }
 func(s *apiServer)requireDatabase(c *gin.Context)(*mongo.Database,bool){db:=s.database();if db==nil{c.JSON(503,gin.H{"error":"MongoDB is not configured"});return nil,false};return db,true}
 func publicProjection()bson.M{return bson.M{"_id":0,"seasons.telegram_channel_id":0,"seasons.chat_id":0,"chat_id":0}}
