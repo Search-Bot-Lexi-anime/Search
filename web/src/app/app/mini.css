@@ -128,3 +128,69 @@ html[data-telegram="true"] body{background:#000}
 .lexi-classic .lx-detail-back{top:calc(var(--lexi-top) + 10px);z-index:61}
 .lexi-classic .lx-detail-hero{padding-top:calc(var(--lexi-top) + 55px)}
 @media(max-width:767px){.lexi-classic .lx-detail-hero{padding-top:calc(var(--lexi-top) + 52px)}}
+
+/* Search input restoration: exact final 9242119 configuration and controls.
+   Original #lxSearchPage rules, adapted to React and a persistent shared header. */
+.lexi-classic #lxSearchPage{
+  position:fixed;top:var(--lexi-header-height,62px);bottom:0;left:0;right:0;
+  z-index:69;width:100%;height:auto;min-height:0;
+  overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;background:#000;
+  padding:0 0 calc(18px + env(safe-area-inset-bottom,0px));box-sizing:border-box;
+}
+.lexi-classic #lxSearchPage .lx-search{
+  position:relative;z-index:1;box-sizing:border-box;
+  width:91.2%;max-width:100%;height:auto;
+  min-height:clamp(46px,7.794vw,318.6px);
+  aspect-ratio:8.43/1;
+  margin:2svh auto 0;padding:0 clamp(12px,2.2vw,90px);
+  display:flex;align-items:center;gap:clamp(8px,1.1vw,45px);
+  border:clamp(2.17px,.376vw,15.9px) solid #fff;
+  border-radius:clamp(17px,2.9vw,119px);
+  background:#000;box-shadow:none;overflow:hidden;
+}
+.lexi-classic #lxSearchPage .lx-search input,
+.lexi-classic #lxSearchPage #lxSearchInput{
+  position:relative;z-index:1;display:block;flex:1 1 auto;
+  width:100%;min-width:0;height:100%;min-height:0;
+  box-sizing:border-box;padding:0 clamp(6px,.6vw,24px);margin:0;
+  border:0;border-radius:0;outline:none;box-shadow:none;
+  background:#000;color:#fff;font-size:clamp(15.4px,.983vw,32.5px);
+  font-weight:500;line-height:1.2;caret-color:#fff;
+}
+.lexi-classic #lxSearchPage .lx-search input::placeholder{color:#fff;opacity:1}
+.lexi-classic #lxSearchPage .lx-search button{
+  position:relative;z-index:3;flex:0 0 auto;
+  width:clamp(27.5px,2.052vw,71px);min-width:clamp(27.5px,2.052vw,71px);max-width:clamp(27.5px,2.052vw,71px);
+  height:clamp(27.5px,2.052vw,71px);
+  display:flex;align-items:center;justify-content:center;
+  padding:0;margin:0;border:0;background:transparent;color:#fff;
+  line-height:1;transform:none;cursor:pointer;
+}
+.lexi-classic #lxSearchPage .lx-search button svg{
+  width:clamp(16.2px,1.069vw,38.7px);
+  height:clamp(16.2px,1.069vw,38.7px);
+  display:block;flex:none;
+}
+.lexi-classic #lxSearchPage #lxSearchClear[hidden]{display:none}
+.lexi-classic #lxSearchPage .lx-search-hint,.lexi-classic #lxSearchPage .lx-search-grid{
+  width:91.2%;max-width:100%;margin-left:auto;margin-right:auto;
+}
+.lexi-classic .lx-bottom[hidden]{display:none}
+@media(max-width:600px){
+ .lexi-classic #lxSearchPage .lx-search{
+   width:91.2%;height:46.08px;min-height:46.08px;
+   aspect-ratio:auto;margin-top:1.5svh;
+   padding:0 10px;gap:7px;border-width:2.17px;border-radius:16.8px;
+ }
+ .lexi-classic #lxSearchPage .lx-search input,.lexi-classic #lxSearchPage #lxSearchInput{
+   height:100%;min-height:0;font-size:15.4px;line-height:1.2;padding:0 4.5px;
+ }
+ .lexi-classic #lxSearchPage .lx-search button{
+   width:26px;min-width:26px;max-width:26px;height:26px;
+ }
+ .lexi-classic #lxSearchPage .lx-search button svg{width:15.4px;height:15.4px}
+}
+@media(min-width:601px) and (max-width:900px){
+ .lexi-classic #lxSearchPage .lx-search{min-height:clamp(54.72px,7.794vw,86.4px);margin-top:2svh}
+}
