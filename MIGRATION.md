@@ -1,39 +1,36 @@
 # Lexi Anime migration (main branch)
 
-## Current migration status
-The existing production implementation remains intact until equivalent replacement routes and behaviours pass end-to-end checks. This is a compatibility-first migration: do not delete legacy files or change production routing just because a new workspace builds.
-
 ## Target architecture
-- web/: Next.js App Router, React, TypeScript, responsive HTML5/CSS3, public SEO site and Telegram Mini App surfaces.
+- web/: Next.js App Router, React, TypeScript, responsive HTML5/CSS3, public SEO site and Telegram Mini App.
 - backend-go/: Go + Gin API, MongoDB driver, Telegram Bot API integration and durable worker processes.
-- backend-ts/: TypeScript/Fastify supporting services, event validation and shared runtime contracts.
-- packages/contracts/: shared API and data contracts.
+- backend-ts/: TypeScript/Fastify supporting services and shared runtime contracts.
 
-## Preserved production contracts
-- MongoDB database defaults to Search; catalogue collection is web_catalog.
-- Home selections live in web_catalog_settings with _id: home_sections.
-- Invite rate limits live in web_invite_rate_limits; active links in web_active_links.
-- Telegram webhook idempotency records live in telegram_webhook_updates.
-- Public APIs: GET /api/search, GET /api/animes, GET /api/catalog-selections, POST /api/get-channel-link.
-- Owner APIs: GET /api/admin/access, GET/POST /api/admin/catalog, PUT/DELETE /api/admin/catalog/:anime_id, GET/PUT /api/admin/catalog-selections.
-- Owner authentication uses Telegram WebApp initData HMAC and configured owner IDs. Do not weaken this to a client-provided user ID.
+## Existing production data and contracts
+- MongoDB database defaults to Search; catalogue collection: web_catalog.
+- Home selections: web_catalog_settings, _id=home_sections.
+- Invite rate limits: web_invite_rate_limits; active links: web_active_links.
+- Telegram webhook idempotency: telegram_webhook_updates.
+- Public routes: GET /api/search, GET /api/animes, GET /api/catalog-selections, POST /api/get-channel-link.
+- Owner routes: GET /api/admin/access, GET/POST /api/admin/catalog, PUT/DELETE /api/admin/catalog/:anime_id, GET/PUT /api/admin/catalog-selections.
+- Owner auth uses Telegram WebApp initData HMAC and configured owner IDs.
 
-## Implemented in the current migration workspace
-- Next.js public website shell, SEO metadata, robots and sitemap.
-- Telegram theme, viewport and safe-area bridge.
-- React/Next.js catalogue manager at /manage, preserving the existing owner header and CRUD API contract.
-- Gin service with MongoDB connection/readiness, catalogue listing/search fallback, home selections and signed owner read access.
-- Fastify support service foundation and Zod event validation.
-- Shared TypeScript catalogue/search contracts.
-- CI gates for Go tests/vet, Next.js build/typecheck, TypeScript service build/typecheck and legacy Python syntax.
+## Implemented workspace features
+- Next.js public SEO landing page, robots and sitemap.
+- Telegram theme/viewport/safe-area bridge.
+- React/Next Mini App at /app: catalogue, search, home sections, saved list, detail view, trailer links, Telegram watch-link request and pagination.
+- React/Next catalogue manager at /manage.
+- Go/Gin MongoDB connection/readiness, catalogue listing/search fallback, home selections, signed owner access and catalogue admin CRUD/selections.
+- Fastify/Zod validation-only supporting service and shared TypeScript contracts.
+- CI for Go tests/vet, Next.js and TS typecheck/build, and legacy Python syntax.
 
-## Still required before production cutover
-1. Complete the entire Mini App feature surface (home sections, catalogue pagination, search, detail, saved items, direct watching, trailer, history/back navigation and owner tools) and compare against the legacy UI.
-2. Port all catalogue write validation/CRUD and selections mutation, every Flask API and Aiogram command/callback, session persistence, webhook idempotency, broadcast, poster export, invite lifecycle and scheduled worker to Go.
-3. Preserve MongoDB query semantics including Atlas Search fuzzy scoring, BSON shapes, indexes, TTLs, rate limits and transaction/error behaviour.
-4. Add integration tests with disposable MongoDB and Telegram API mocks, plus browser E2E tests for Mini App and admin flows.
-5. Configure and verify deployment routing, environment variables, Telegram webhook, queue consumers, custom domain and rollback path.
-6. Keep Python deployed as fallback until production smoke tests and rollback window are complete; remove it only after cutover sign-off.
+## Known compatibility gaps — no production cutover yet
+1. Go search is a regex fallback, not Atlas Search fuzzy-score or RapidFuzz parity.
+2. Go has not ported POST /api/get-channel-link, Telegram invite creation/revocation, durable queue worker, rate-limit TTL semantics, or Telegram bot commands/callbacks.
+3. Go has not ported webhook processing/idempotency, broadcast, poster/export generation, scheduled tasks, visual refresh endpoints or every legacy API.
+4. The Next Mini App and manager need a configured NEXT_PUBLIC_LEGACY_API_URL (and matching backend CORS/routing) to call the existing Python API. Verify the real production domain and Telegram bot URL before deploying.
+5. Mini App saved titles currently use browser localStorage; cross-device/cloud sync is not implemented.
+6. MongoDB integration tests against disposable MongoDB and browser end-to-end tests are still required.
+7. Production routing, env vars, webhook, worker deployment, domain, smoke tests and rollback have not been configured or verified.
 
-## Safe rule
-A green compile/build is not evidence of business-logic parity. Production routing stays on the proven implementation until the parity and operational checks above pass.
+## Safe cutover rule
+Do not delete or route away from Python until every API, bot handler, queue, database side effect and UI workflow has documented parity, integration/E2E tests pass, and production smoke/rollback checks are complete. Green compile/build is not proof of behaviour parity.
