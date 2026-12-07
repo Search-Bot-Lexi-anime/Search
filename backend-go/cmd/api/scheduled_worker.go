@@ -63,6 +63,7 @@ func(s *apiServer)runScheduledWorker(c *gin.Context){
  if secret==""{c.JSON(http.StatusServiceUnavailable,gin.H{"error":"CRON_SECRET is not configured"});return}
  if subtle.ConstantTimeCompare([]byte(secret),[]byte(provided))!=1{c.JSON(http.StatusForbidden,gin.H{"error":"Unauthorized"});return}
  ctx,cancel:=context.WithTimeout(c.Request.Context(),40*time.Second);defer cancel()
+ if goWebhookCutoverEnabled(){if err:=s.syncProductionTelegram(ctx);err!=nil{c.JSON(503,gin.H{"error":"Telegram Go webhook verification failed"});return}}
  s.revokeDueInvites(ctx)
  result,err:=s.processScheduledJobs(ctx);if err!=nil{c.JSON(503,gin.H{"error":"Worker batch will be retried"});return}
  if result.More&&queueEnabled(){if err:=s.wakeJobs(ctx,fmt.Sprintf("cron:%d",time.Now().Unix()/60));err!=nil{c.JSON(503,gin.H{"error":"Worker continuation unavailable"});return}}

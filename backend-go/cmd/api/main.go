@@ -42,6 +42,7 @@ func newRouterWithWebhookDependencies(client *mongo.Client,dbName,botToken,webho
  r.GET("/health",func(c *gin.Context){c.Header("Cache-Control","no-store");c.JSON(http.StatusOK,gin.H{"ok":true,"service":"lexi-anime-go","status":"healthy"})})
  r.GET("/ready",s.ready)
  r.POST("/telegram/webhook",s.telegramWebhook)
+ r.POST("/internal/telegram/activate",s.activateTelegramWebhook)
  r.GET("/internal/worker",s.runScheduledWorker)
  r.GET("/api/animes",s.listAnimes)
  r.GET("/api/anime/:anime_id",s.getAnime)
