@@ -1,34 +1,39 @@
 # Lexi Anime migration (main branch)
 
-## Target stack
+## Current migration status
+The existing production implementation remains intact until equivalent replacement routes and behaviours pass end-to-end checks. This is a compatibility-first migration: do not delete legacy files or change production routing just because a new workspace builds.
 
-- Frontend: TypeScript, semantic HTML5, CSS3, React and Next.js App Router.
-- Backend: Go + Gin as the primary API; TypeScript/Node.js for shared contracts and supporting services.
-- Telegram: mobile-first Mini App integration, theme/viewport/safe-area handling, signed initData validation.
+## Target architecture
+- web/: Next.js App Router, React, TypeScript, responsive HTML5/CSS3, public SEO site and Telegram Mini App surfaces.
+- backend-go/: Go + Gin API, MongoDB driver, Telegram Bot API integration and durable worker processes.
+- backend-ts/: TypeScript/Fastify supporting services, event validation and shared runtime contracts.
+- packages/contracts/: shared API and data contracts.
 
-## Compatibility rule
+## Preserved production contracts
+- MongoDB database defaults to Search; catalogue collection is web_catalog.
+- Home selections live in web_catalog_settings with _id: home_sections.
+- Invite rate limits live in web_invite_rate_limits; active links in web_active_links.
+- Telegram webhook idempotency records live in telegram_webhook_updates.
+- Public APIs: GET /api/search, GET /api/animes, GET /api/catalog-selections, POST /api/get-channel-link.
+- Owner APIs: GET /api/admin/access, GET/POST /api/admin/catalog, PUT/DELETE /api/admin/catalog/:anime_id, GET/PUT /api/admin/catalog-selections.
+- Owner authentication uses Telegram WebApp initData HMAC and configured owner IDs. Do not weaken this to a client-provided user ID.
 
-The current production system remains the source of truth while migration is in progress. Do not remove or rename existing Root/main.py, Frontend/index.html, Frontend/admin.html, Frontend/sw.js, api/telegram_updates_queue.py, api/revoke_invite_queue.py, MongoDB collections, environment variables, or existing API contracts until replacement parity is verified.
+## Implemented in the current migration workspace
+- Next.js public website shell, SEO metadata, robots and sitemap.
+- Telegram theme, viewport and safe-area bridge.
+- React/Next.js catalogue manager at /manage, preserving the existing owner header and CRUD API contract.
+- Gin service foundation and health/readiness tests.
+- Fastify support service foundation and Zod event validation.
+- Shared TypeScript catalogue/search contracts.
+- CI gates for Go tests/vet, Next.js build/typecheck, TypeScript service build/typecheck and legacy Python syntax.
 
-## Work landed
+## Still required before production cutover
+1. Complete the entire Mini App feature surface (home sections, catalogue pagination, search, detail, saved items, direct watching, trailer, history/back navigation and owner tools) and compare against the legacy UI.
+2. Port every Flask API and Aiogram command/callback, session persistence, webhook idempotency, broadcast, poster export, invite lifecycle and scheduled worker to Go.
+3. Port MongoDB queries and preserve BSON shapes, indexes, TTLs, Atlas Search semantics, rate limits and transaction/error behaviour.
+4. Add integration tests with disposable MongoDB and Telegram API mocks, plus browser E2E tests for Mini App and admin flows.
+5. Configure and verify deployment routing, environment variables, Telegram webhook, queue consumers, custom domain and rollback path.
+6. Keep Python deployed as fallback until production smoke tests and rollback window are complete; remove it only after cutover sign-off.
 
-- Added an isolated Next.js App Router application under web/ with TypeScript, semantic HTML5, responsive CSS, SEO metadata, robots and sitemap.
-- Added shared TypeScript catalogue/search response types and a compatibility client for the existing /api/search endpoint.
-- Added a Gin service foundation under backend-go/ with explicit liveness and not-yet-ready endpoints.
-- Existing production routing and deployment configuration are intentionally unchanged in this initial migration commit to keep the running bot and Mini App intact.
-
-## Required before production cutover
-
-1. Port and test every Flask route and all Aiogram bot handlers, callbacks, scheduled work and queue consumers.
-2. Match MongoDB document shapes, indexes, authentication rules, rate limits and idempotency semantics.
-3. Port the complete Mini App and owner admin experience, including Telegram theme, viewport, safe-area and BackButton behaviour.
-4. Add contract, security, integration and visual regression tests against the existing implementation.
-5. Configure the single production Vercel deployment for Next.js plus the compatible API runtime, then verify Telegram webhook, queues, admin CRUD, search and invite creation end-to-end.
-6. Remove Python only after a verified cutover and rollback window.
-
-## Commands
-
-- Frontend: cd web && npm install && npm run typecheck && npm run build
-- Go API: cd backend-go && go test ./... && go run ./cmd/api
-
-The Next.js app is currently an isolated workspace; the current production entrypoint remains unchanged until deployment routing and API parity work are completed.
+## Safe rule
+A green compile/build is not evidence of business-logic parity. Production routing stays on the proven implementation until the parity and operational checks above pass.
