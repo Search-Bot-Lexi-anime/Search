@@ -140,14 +140,7 @@ func claimTelegramUpdate(ctx context.Context, coll *mongo.Collection, updateID i
 	if existing.Status == "processed" || (existing.Status == "processing" && existing.LeaseUntil.After(now)) {
 		return false, nil
 	}
-	result, err := coll.UpdateOne(ctx, bson.M{
-		"_id": updateID,
-		"$or": bson.A{
-			bson.M{"status": "failed"},
-			bson.M{"lease_until": bson.M{"$lte": now}},
-			bson.M{"lease_until": bson.M{"$exists": false}},
-		},
-	}, bson.M{"$set": bson.M{
+	result, err := coll.UpdateOne(ctx, telegramReclaimFilter(updateID, now), bson.M{"$set": bson.M{
 		"status": "processing", "lease_until": now.Add(90 * time.Second), "last_error": nil,
 	}})
 	if err != nil {

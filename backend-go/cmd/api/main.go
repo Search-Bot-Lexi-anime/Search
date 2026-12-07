@@ -300,15 +300,17 @@ func main() {
 		ctx,cancel:=context.WithTimeout(context.Background(),8*time.Second)
 		connected,err:=mongo.Connect(ctx,options.Client().ApplyURI(uri).SetAppName("Search-Bot-Lexi-anime-Go").SetServerSelectionTimeout(5*time.Second).SetConnectTimeout(5*time.Second).SetSocketTimeout(10*time.Second).SetMaxPoolSize(20).SetRetryWrites(true))
 		cancel()
-		if err!=nil{log.Printf("MongoDB initial connection failed; readiness will remain closed: %v",err)}else{client=connected}
+		if err!=nil{log.Print("MongoDB initial connection failed; readiness will remain closed (credentials withheld)")}else{client=connected}
 	}
 	api := newRouterWithWebhookDependencies(client,dbName,os.Getenv("BOT_TOKEN"),os.Getenv("WEBHOOK_SECRET"),loadOwnerIDs())
 	workerCtx, stopWorkers := context.WithCancel(context.Background())
 	defer stopWorkers()
 	workerServer := &apiServer{client:client,dbName:dbName,botToken:os.Getenv("BOT_TOKEN"),webhookSecret:os.Getenv("WEBHOOK_SECRET"),owners:loadOwnerIDs()}
-	go runInviteRevokeWorker(workerCtx, workerServer)
-	go runBroadcastWorker(workerCtx, workerServer)
-	server:=&http.Server{Addr:addr,Handler:api,ReadHeaderTimeout:5*time.Second,ReadTimeout:15*time.Second,WriteTimeout:30*time.Second,IdleTimeout:60*time.Second}
+	if inProcessWorkersEnabled() {
+		go runInviteRevokeWorker(workerCtx, workerServer)
+		go runBroadcastWorker(workerCtx, workerServer)
+	}
+	server:=&http.Server{Addr:addr,Handler:api,ReadHeaderTimeout:5*time.Second,ReadTimeout:15*time.Second,WriteTimeout:55*time.Second,IdleTimeout:60*time.Second}
 	log.Printf("Lexi Anime Go API listening on %s",addr)
 	if err:=server.ListenAndServe();err!=nil&&err!=http.ErrServerClosed{log.Fatal(err)}
 }

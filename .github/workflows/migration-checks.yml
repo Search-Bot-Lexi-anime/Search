@@ -19,16 +19,17 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: backend-go/cmd/api
+        working-directory: backend-go
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with:
-          go-version-file: backend-go/cmd/api/go.mod
-          cache-dependency-path: backend-go/cmd/api/go.sum
-      - run: go mod tidy
-      - run: go test ./...
+          go-version-file: backend-go/go.mod
+          cache-dependency-path: backend-go/go.sum
+      - run: go mod download
+      - run: go test -race -count=1 ./...
       - run: go vet ./...
+      - run: go build ./cmd/api
 
   typescript-services:
     name: TypeScript services typecheck

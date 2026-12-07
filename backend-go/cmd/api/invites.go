@@ -60,11 +60,15 @@ func telegramUserID(raw, token string) string {
 }
 
 func callTelegram(ctx context.Context, token, method string, payload any, target any) error {
+ return callTelegramWithClient(ctx, &http.Client{Timeout:12*time.Second}, token, method, payload, target)
+}
+
+func callTelegramWithClient(ctx context.Context, client *http.Client, token, method string, payload any, target any) (callErr error) {
+ defer func(){ callErr = redactTelegramError(callErr, token) }()
 	if token == "" { return errors.New("BOT_TOKEN is not configured") }
 	body, err := json.Marshal(payload); if err != nil { return err }
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, "https://api.telegram.org/bot"+token+"/"+method, bytes.NewReader(body)); if err != nil { return err }
 	req.Header.Set("Content-Type", "application/json")
-	client := &http.Client{Timeout: 12*time.Second}
 	resp, err := client.Do(req); if err != nil { return err }; defer resp.Body.Close()
 	data, err := io.ReadAll(io.LimitReader(resp.Body, 1<<20)); if err != nil { return err }
 	var result telegramAPIResponse
@@ -122,7 +126,7 @@ func (s *apiServer) createChannelLink(c *gin.Context) {
 	revokeAt := now.Add(65*time.Second)
 	payload := map[string]any{"chat_id":channelID,"name":fmt.Sprintf("Lexi_%s_S%d",input.AnimeID[:min(len(input.AnimeID),15)],input.SeasonNo),"expire_date":now.Add(60*time.Second).Unix(),"member_limit":1}
 	var telegramResult telegramAPIResponse
-	if err := callTelegram(ctx, s.botToken, "createChatInviteLink", payload, &telegramResult); err != nil { c.JSON(http.StatusBadGateway, gin.H{"error":"Invite link could not be generated.","detail":err.Error()}); return }
+	if err := callTelegram(ctx, s.botToken, "createChatInviteLink", payload, &telegramResult); err != nil { c.JSON(http.StatusBadGateway, gin.H{"error":"Invite link could not be generated."}); return }
 	link := strings.TrimSpace(telegramResult.Result.InviteLink)
 	if !strings.HasPrefix(link, "https://t.me/") { c.JSON(http.StatusBadGateway, gin.H{"error":"Telegram did not return a valid invite URL"}); return }
 	record := bson.M{"invite_link":link,"chat_id":channelID,"anime_id":input.AnimeID,"season_no":input.SeasonNo,"created_at":now,"revoke_at":revokeAt,"expires_at":revokeAt.Add(7*24*time.Hour)}

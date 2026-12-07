@@ -4,20 +4,17 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
   async rewrites() {
-    const legacyApi = (process.env.LEGACY_API_URL || "").replace(/\/+$/, "");
-    const goApi = (process.env.GO_API_URL || "").replace(/\/+$/, "");
-    const rules: { source: string; destination: string }[] = [];
-    // Route only explicitly ported endpoints to Go; all other API traffic stays on Python.
-    if (goApi) {
-      rules.push({ source: "/api/get-channel-link", destination: goApi + "/api/get-channel-link" });
-      rules.push({ source: "/api/saved", destination: goApi + "/api/saved" });
-      rules.push({ source: "/api/anime/:anime_id", destination: goApi + "/api/anime/:anime_id" });
-      rules.push({ source: "/api/admin/catalog/:anime_id/visuals", destination: goApi + "/api/admin/catalog/:anime_id/visuals" });
-      rules.push({ source: "/api/admin/catalog/:anime_id/refresh-visuals", destination: goApi + "/api/admin/catalog/:anime_id/refresh-visuals" });
+    // Website and Telegram Mini App share one frontend and one API proxy.
+    // This origin is server-only; secrets must never enter the client bundle.
+    const api = (process.env.GO_API_URL || process.env.LEGACY_API_URL || "").trim().replace(/\/+$/, "");
+    if (!api) return [];
+    const origin = new URL(api);
+    const local = ["localhost", "127.0.0.1", "[::1]"].includes(origin.hostname);
+    if (origin.username || origin.password || origin.search || origin.hash || origin.pathname !== "/" ||
+        (origin.protocol !== "https:" && !(local && origin.protocol === "http:"))) {
+      throw new Error("GO_API_URL/LEGACY_API_URL must be an HTTPS origin without credentials, path or query");
     }
-    if (legacyApi) rules.push({ source: "/api/:path*", destination: legacyApi + "/api/:path*" });
-    return rules;
+    return [{ source: "/api/:path*", destination: `${origin.origin}/api/:path*` }];
   },
 };
-
 export default nextConfig;

@@ -1,0 +1,20 @@
+# Local credentials and platform state
+.env
+.env.*
+!.env.example
+.vercel/
+node_modules/
+.next/
+.open-next/
+.wrangler/
+*.tsbuildinfo
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+backend-go/server
+backend-go/cmd/api/api
+backend-go/cmd/api/server
+backend-go/bin/
+coverage.out
+.DS_Store
