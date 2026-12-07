@@ -117,16 +117,23 @@ func (s *apiServer) processBotMessage(ctx context.Context,db *mongo.Database,m t
 				s.clearSession(ctx,db,userID)
 				return s.sendText(ctx,m.Chat.ID,"Broadcast queued. Delivery is running in the background.",nil)
 			case "add_post":
-				var postID int64
-				if m.ForwardFromChat!=nil { postID=m.ForwardFromMessageID }; if postID==0 && m.ForwardOrigin.MessageID!=0 { postID=m.ForwardOrigin.MessageID }
-				if postID==0 { re:=regexp.MustCompile(`(?:https?://)?t\.me/(?:c/)?[^/]+/(\d+)`);match:=re.FindStringSubmatch(text);if len(match)==2{postID,_=strconv.ParseInt(match[1],10,64)} }
-				if postID==0 { return s.sendText(ctx,m.Chat.ID,"I couldn't read the data-channel post. Forward the post or send its message link.",nil) }
-				link:=""
-				for _,row:=range m.ReplyMarkup.InlineKeyboard { for _,button:=range row { if strings.HasPrefix(button.URL,"https://")||strings.HasPrefix(button.URL,"http://"){link=button.URL;break} };if link!=""{break} }
-				if link=="" { link="https://t.me/c/"+strings.TrimPrefix(os.Getenv("DATA_CHANNEL"),"-100")+"/"+strconv.FormatInt(postID,10) }
-				_,err:=db.Collection("anime").InsertOne(ctx,bson.M{"id":strconv.FormatInt(postID,10),"key":strings.Join(session.Names,", "),"link":link,"created_at":time.Now().UTC()})
-				if err!=nil { if mongo.IsDuplicateKeyError(err){return s.sendText(ctx,m.Chat.ID,"That post is already saved.",nil)};return err }
-				s.clearSession(ctx,db,userID);return s.sendText(ctx,m.Chat.ID,"<b>Anime saved.</b>\n"+strings.Join(session.Names,", "),nil)
+				var copied struct { Result struct { MessageID int64 `json:"message_id"` } `json:"result"` }
+				if err:=callTelegram(ctx,s.botToken,"copyMessage",map[string]any{"chat_id":os.Getenv("DATA_CHANNEL"),"from_chat_id":m.Chat.ID,"message_id":m.MessageID},&copied);err!=nil{return s.sendText(ctx,m.Chat.ID,"Could not copy this post to the data channel. Please try again.",nil)}
+				if copied.Result.MessageID==0{return fmt.Errorf("Telegram copyMessage returned no message_id")}
+				session.Stage="add_url";session.AnimeID=strconv.FormatInt(copied.Result.MessageID,10)
+				if err:=s.saveSession(ctx,db,userID,session);err!=nil{return err}
+				return s.sendText(ctx,m.Chat.ID,"Now send the Fixed Button URL (https://...).",nil)
+			case "add_url":
+				if !strings.HasPrefix(text,"https://")&&!strings.HasPrefix(text,"http://"){return s.sendText(ctx,m.Chat.ID,"Send a valid http:// or https:// Fixed Button URL.",nil)}
+				postID,err:=strconv.ParseInt(session.AnimeID,10,64);if err!=nil{return fmt.Errorf("invalid staged data-channel post ID")}
+				var cfg struct{FixedButtonText string `bson:"fixed_button_text"`}
+				_ = db.Collection("bot_settings").FindOne(ctx,bson.M{"_id":"result_buttons"}).Decode(&cfg)
+				label:=strings.TrimSpace(cfg.FixedButtonText);if label==""{label="· WATCH NOW ·"}
+				markup:=tgReplyMarkup{InlineKeyboard:[][]tgKeyboardButton{{{Text:label,URL:text}}}}
+				if err:=callTelegram(ctx,s.botToken,"editMessageReplyMarkup",map[string]any{"chat_id":os.Getenv("DATA_CHANNEL"),"message_id":postID,"reply_markup":markup},nil);err!=nil{return s.sendText(ctx,m.Chat.ID,"Could not set the Fixed Button on the copied post. Please retry.",nil)}
+				_,err=db.Collection("anime").InsertOne(ctx,bson.M{"id":session.AnimeID,"key":strings.Join(session.Names,", "),"link":text,"created_at":time.Now().UTC()})
+				if err!=nil{return s.sendText(ctx,m.Chat.ID,"The post was copied but the anime record could not be saved. Please retry /add.",nil)}
+				s.clearSession(ctx,db,userID);return s.sendText(ctx,m.Chat.ID,"<b>Anime and Fixed Button saved successfully.</b>\n"+strings.Join(session.Names,", "),nil)
 			}
 		}
 	}
