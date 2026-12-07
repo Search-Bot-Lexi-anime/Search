@@ -5,7 +5,7 @@ export const revalidate = 3600;
 type SitemapAnime = { anime_id: string; updated_at?: string | Date };
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL;
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || process.env.WEB_APP_URL || 'https://search.sharebot33029.workers.dev';
   if (!siteUrl) return [];
   const base = siteUrl.replace(/\/+$/, "");
   const routes: MetadataRoute.Sitemap = [

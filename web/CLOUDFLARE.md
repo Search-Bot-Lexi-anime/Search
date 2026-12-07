@@ -33,3 +33,10 @@ Run `npm run typecheck`, `npm test`, `npm run build:cloudflare`, then `npm run p
 The backend production alias must return JSON to an anonymous HTTPS client, not a Vercel login HTML page. Preview deployments can remain protected. Posters continue using the existing public Posters manifest; banners and gallery assets keep TMDB and the existing legitimate fallback sources.
 
 Cloudflare account deployment and actual Telegram WebView verification are separate release gates. A local Worker build or simulation does not prove the public Cloudflare URL is deployed.
+
+## Existing `search` Worker settings (December 2026)
+
+The existing Worker is `search` at `https://search.sharebot33029.workers.dev`.
+Its Production dashboard currently exposes `GO_API_URL` and `WEB_APP_URL`, not `NEXT_PUBLIC_SITE_URL` or `CLOUDFLARE_WORKER_NAME`.
+The checked-in config therefore uses the existing Worker name `search` by default and accepts `WEB_APP_URL` as the canonical frontend origin when `NEXT_PUBLIC_SITE_URL` is absent. `GO_API_URL` must still point to the Go Vercel production alias. Both values are validated before deploy.
+Do not delete the Python rollback files until the Telegram webhook cutover and live bot replies have been verified.

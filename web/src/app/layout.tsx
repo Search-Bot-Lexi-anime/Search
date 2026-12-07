@@ -3,7 +3,7 @@ import Script from "next/script";
 import { TelegramBridge } from "./TelegramBridge";
 import "./globals.css";
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL;
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || process.env.WEB_APP_URL || 'https://search.sharebot33029.workers.dev';
 export const metadata: Metadata = {
   metadataBase: siteUrl ? new URL(siteUrl) : undefined,
   title: { default: "Lexi Anime — Discover Your Next Anime", template: "%s | Lexi Anime" },
