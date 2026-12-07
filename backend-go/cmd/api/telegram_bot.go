@@ -75,7 +75,14 @@ func (s *apiServer) processBotMessage(ctx context.Context,db *mongo.Database,m t
 		command,_:=splitBotCommand(text)
 		switch command {
 		case "start":
-			if m.Chat.Type=="private" { return s.sendText(ctx,m.Chat.ID,"<b>Welcome!</b> I'm Lexi Anime. Send an anime title to search the saved catalogue.\n\nUse /commands to see available commands.",nil) }
+			if m.Chat.Type=="private" {
+				var cfg bson.M
+				_ = db.Collection("bot_settings").FindOne(ctx,bson.M{"_id":"start_message"}).Decode(&cfg)
+				body:=fmt.Sprint(cfg["text"])
+				if body==""||body=="<nil>" { body="<b>Welcome!</b> I'm Lexi Anime. Send an anime title to search the saved catalogue.\n\nUse /commands to see available commands." }
+				body=strings.ReplaceAll(body,"{first_name}",escapeHTML(m.From.FirstName))
+				return s.sendText(ctx,m.Chat.ID,body,nil)
+			}
 			return nil
 		case "commands","settings":
 			if !s.botOwner(userID)||m.Chat.Type!="private" { return s.sendText(ctx,m.Chat.ID,"Owner-only command.",nil) }
