@@ -193,21 +193,15 @@ func (s *apiServer) searchAnime(c *gin.Context) {
 			return
 		}
 	}
-	// Keep a safe database fallback if the Atlas Search index is not provisioned.
-	pattern:=primitive.Regex{Pattern:regexp.QuoteMeta(query),Options:"i"}
-	filter:=bson.M{"$and":bson.A{filters,bson.M{"$or":bson.A{
-		bson.M{"title":pattern},bson.M{"alt_titles":pattern},bson.M{"title_english":pattern},
-		bson.M{"title_romaji":pattern},bson.M{"title_japanese":pattern},bson.M{"title_hindi":pattern},
-		bson.M{"search_aliases":pattern},bson.M{"anilist_query":pattern},bson.M{"genres":pattern},bson.M{"categories":pattern},
-	}}}}
-	fallback,findErr:=db.Collection("web_anime_catalog").Find(ctx,filter,options.Find().SetProjection(publicProjection()).SetSort(bson.D{{Key:"title",Value:1}}).SetLimit(2500))
+	// Keep a typo-tolerant local fallback if the Atlas Search index is not provisioned.
+	fallback,findErr:=db.Collection("web_anime_catalog").Find(ctx,filters,options.Find().SetProjection(publicProjection()).SetLimit(2500))
 	if findErr!=nil { c.JSON(503,gin.H{"error":"Search is temporarily unavailable"});return }
 	defer fallback.Close(ctx)
-	rows:=make([]bson.M,0,limit+1)
-	for fallback.Next(ctx){var row bson.M;if fallback.Decode(&row)!=nil{continue};rows=append(rows,row)}
+	candidates:=make([]bson.M,0,2500)
+	for fallback.Next(ctx){var row bson.M;if fallback.Decode(&row)!=nil{continue};candidates=append(candidates,row)}
 	if fallback.Err()!=nil { c.JSON(503,gin.H{"error":"Search is temporarily unavailable"});return }
-	hasMore:=len(rows)>limit;if hasMore{rows=rows[:limit]}
-	c.JSON(200,gin.H{"query":query,"results":rows,"total":len(rows),"engine":"mongo-regex-fallback","has_more":hasMore})
+	rows,hasMore:=rankFuzzyCandidates(query,candidates,limit)
+	c.JSON(200,gin.H{"query":query,"results":rows,"total":len(rows),"engine":"go-fuzzy-fallback","has_more":hasMore})
 }
 
 func idsFromRows(ctx context.Context, collection *mongo.Collection, filter bson.M, sort bson.D, limit int64) ([]string,error) {
