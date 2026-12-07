@@ -56,7 +56,7 @@ func (s *apiServer) telegramWebhook(c *gin.Context) {
 	}
 
 	var update telegramUpdateEnvelope
-	if err := c.ShouldBindJSON(&update); err != nil || update.UpdateID <= 0 {
+	if err := c.ShouldBindJSON(&update); err != nil || update.UpdateID < 0 {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "A valid Telegram update_id is required"})
 		return
 	}
