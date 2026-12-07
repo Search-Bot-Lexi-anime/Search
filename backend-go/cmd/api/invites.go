@@ -71,7 +71,14 @@ func callTelegramWithClient(ctx context.Context, client *http.Client, token, met
 	req.Header.Set("Content-Type", "application/json")
 	resp, err := client.Do(req); if err != nil { return err }; defer resp.Body.Close()
 	data, err := io.ReadAll(io.LimitReader(resp.Body, 1<<20)); if err != nil { return err }
-	var result telegramAPIResponse
+	// Telegram methods return heterogeneous result values: boolean for
+	// setWebhook/setChatMenuButton, objects for getMe/getWebhookInfo and
+	// arrays for some other calls. Validate the envelope independently.
+	var result struct {
+		OK bool `json:"ok"`
+		Description string `json:"description"`
+		Result json.RawMessage `json:"result"`
+	}
 	if err := json.Unmarshal(data, &result); err != nil { return fmt.Errorf("Telegram returned an invalid response (HTTP %d)", resp.StatusCode) }
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 || !result.OK { if result.Description != "" { return errors.New(result.Description) }; return fmt.Errorf("Telegram API failed (HTTP %d)", resp.StatusCode) }
 	if target != nil { return json.Unmarshal(data, target) }
