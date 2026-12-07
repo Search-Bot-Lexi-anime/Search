@@ -17,6 +17,10 @@ import (
 
 type telegramUpdateEnvelope struct {
 	UpdateID        *int64                    `json:"update_id"`
+	Message *tgMessage `json:"message,omitempty"`
+	EditedMessage *tgMessage `json:"edited_message,omitempty"`
+	ChannelPost *tgMessage `json:"channel_post,omitempty"`
+	CallbackQuery *tgCallback `json:"callback_query,omitempty"`
 	ChatJoinRequest *telegramJoinRequestEvent `json:"chat_join_request,omitempty"`
 	ChatMember      *telegramChatMemberEvent  `json:"chat_member,omitempty"`
 }
@@ -156,6 +160,11 @@ func (s *apiServer) processTelegramUpdate(ctx context.Context, db *mongo.Databas
 	var chatID int64
 	var inviteLink string
 	switch {
+	case update.Message != nil || update.EditedMessage != nil || update.ChannelPost != nil:
+		message:=update.Message; if message==nil { message=update.EditedMessage }; if message==nil { message=update.ChannelPost }
+		return s.processBotMessage(ctx,db,*message)
+	case update.CallbackQuery != nil:
+		return s.processBotCallback(ctx,db,*update.CallbackQuery)
 	case update.ChatJoinRequest != nil:
 		chatID = update.ChatJoinRequest.Chat.ID
 		if update.ChatJoinRequest.InviteLink != nil {

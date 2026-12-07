@@ -47,6 +47,7 @@ func newRouterWithWebhookDependencies(client *mongo.Client, dbName, botToken, we
 	})
 	r.GET("/ready", s.ready)
 	r.POST("/telegram/webhook", s.telegramWebhook)
+	r.GET("/internal/worker", s.runScheduledWorker)
 	r.GET("/api/animes", s.listAnimes)
 	r.GET("/api/anime/:anime_id", s.getAnime)
 	r.GET("/api/search", s.searchAnime)
@@ -292,7 +293,7 @@ func loadOwnerIDs() map[string]struct{} {
 
 func main() {
 	if os.Getenv("GIN_MODE")=="" { gin.SetMode(gin.ReleaseMode) }
-	addr:=os.Getenv("ADDR");if addr==""{addr=":8080"}
+	addr:=os.Getenv("ADDR");if addr==""{if port:=os.Getenv("PORT");port!=""{addr=":"+port}else{addr=":8080"}}
 	dbName:=os.Getenv("DATABASE_NAME");if dbName==""{dbName="Search"}
 	var client *mongo.Client
 	if uri:=strings.TrimSpace(os.Getenv("MONGODB_URI"));uri!=""{
@@ -306,6 +307,7 @@ func main() {
 	defer stopWorkers()
 	workerServer := &apiServer{client:client,dbName:dbName,botToken:os.Getenv("BOT_TOKEN"),webhookSecret:os.Getenv("WEBHOOK_SECRET"),owners:loadOwnerIDs()}
 	go runInviteRevokeWorker(workerCtx, workerServer)
+	go runBroadcastWorker(workerCtx, workerServer)
 	server:=&http.Server{Addr:addr,Handler:api,ReadHeaderTimeout:5*time.Second,ReadTimeout:15*time.Second,WriteTimeout:30*time.Second,IdleTimeout:60*time.Second}
 	log.Printf("Lexi Anime Go API listening on %s",addr)
 	if err:=server.ListenAndServe();err!=nil&&err!=http.ErrServerClosed{log.Fatal(err)}

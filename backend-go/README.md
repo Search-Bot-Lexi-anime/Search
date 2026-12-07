@@ -1,28 +1,39 @@
-# Lexi Anime Go API
+# Lexi Anime Go backend
 
-Gin service with MongoDB-backed catalogue APIs. This is a compatibility implementation, not yet a production cutover replacement.
+The Go migration target for the existing Python/Aiogram bot and Flask API. The migration is in progress. Python remains the production entrypoint until remaining commands, side effects, deployment routing and parity checks are complete.
 
-## Implemented routes
-- `GET /health`: process liveness.
-- `GET /ready`: MongoDB and Telegram configuration check; stays 503 until both `MONGODB_URI` and `BOT_TOKEN` are configured and MongoDB is reachable.
-- `GET /api/animes`: catalogue listing, title/category filters, bounded pagination and legacy response headers.
-- `GET /api/anime/:anime_id`: public single-title detail endpoint used by server-rendered SEO pages.
-- `GET /api/search`: Atlas Search fuzzy autocomplete using the `lexi_anime_search` index, with a typo-tolerant Levenshtein-based local fallback when the index is unavailable. Its ranking is not an exact RapidFuzz WRatio match.
-- `GET /api/catalog-selections`: saved home sections and documented defaults.
-- `GET/PUT /api/saved`: Telegram-authenticated cloud saved-title sync, with catalogue ID validation and a 1,000-title cap.
-- `POST /api/get-channel-link`: Telegram WebApp identity/IP rate limiting, single-use 60-second invite creation, durable MongoDB record, and automatic revocation sweeper that recovers overdue links after restarts.
-- `POST /telegram/webhook`: staged Telegram secret-token validation, durable update claims/idempotency, retryable processing leases, and immediate revocation for tracked invite links on join-request/member updates. This endpoint intentionally is not routed from production until full bot-handler parity is complete.
-- `GET /api/admin/access`, `GET/POST /api/admin/catalog`, `PUT/DELETE /api/admin/catalog/:anime_id`, `PUT /api/admin/catalog-selections`: owner-only catalogue management with Telegram WebApp initData HMAC validation and owner allowlist.
-- `PUT /api/admin/catalog/:anime_id/visuals`: save a manually curated gallery (10–40 unique HTTP(S) images).
-- `POST /api/admin/catalog/:anime_id/refresh-visuals`: title-verified TMDB artwork refresh for poster, banner, logo, portrait mobile artwork and gallery. Requires `TMDB_API`; refuses to overwrite artwork if no confident Japanese/Chinese animation match is found.
+## Current implementation
 
-## Environment
-- `MONGODB_URI` (required for readiness and data routes)
-- `DATABASE_NAME` (defaults to `Search`)
-- `BOT_TOKEN` (required for invite creation/revocation and owner routes), `OWNER_ID` / `OWNER_IDS` (required for owner routes), `WEBHOOK_SECRET` (required to authenticate the staged `/telegram/webhook` endpoint), `TMDB_API` (required only for provider-backed artwork refresh)
-- `ADDR` (defaults to `:8080`)
+- Gin API: health/readiness, catalogue listing/detail/search, home selections, saved-title sync, owner catalogue CRUD, visuals and TMDB refresh.
+- Telegram webhook: secret-token validation, durable update claims/idempotency, dispatch for messages, edited messages, channel posts and callback queries, plus invite revocation on join-request/member events.
+- Bot commands: `/start`, `/commands`, `/settings`, `/add`, `/show`, `/broadcast`, `/pbroadcast`, `/setstart`.
+- Owner add flow: collect aliases, reject existing aliases, copy original post to the configured data channel, set fixed button URL, persist the legacy `anime` record.
+- Saved anime management: pagination/detail navigation and saved post delivery.
+- Result buttons: fixed/custom button rendering and settings input.
+- Broadcasts: persistent MongoDB jobs, active-user fan-out, optional pinning, chunked progress and retries.
+- Share: `/share <destination_chat_id>` validates that the owner and bot are admins, then copies saved anime posts in resumable batches through the Vercel worker.
+- Search: NFKC query normalization, word-coverage filtering, edit ratio, token-sort and partial-ratio scoring. This is an approximation, not exact RapidFuzz parity.
+- Vercel worker endpoint: `GET /internal/worker` is authenticated with `CRON_SECRET`; the adjacent `vercel.json` schedules it each minute to sweep invite revocations and process broadcast batches.
 
-MongoDB uses the existing `web_anime_catalog` and `web_catalog_settings` collections. The catalogue collection name intentionally matches the legacy Python API and the migration contract; do not create or switch to a parallel catalogue collection. Public projections omit Telegram channel/chat IDs. Writes preserve the existing catalogue document fields handled by the admin form and reject non-HTTP(S) media URLs. The existing Python service remains the production API until route/side-effect parity and integration tests are complete.
+## Remaining migration work
 
-## Not yet ported
-Bot commands/callbacks, owner settings, webhook delivery for the full update set, queue processing for bot commands, broadcast, poster/export generation, scheduled jobs, and Atlas Search/RapidFuzz score parity remain on the legacy Python implementation. Go now has an isolated, tested join-event webhook slice, but it is not a replacement for the complete Aiogram dispatcher. Invite creation and time-based revocation are now implemented in Go; Python remains the active webhook/bot owner and can still revoke links when join updates arrive. Keep Python production routing active until disposable-MongoDB integration tests, Telegram API mocks, browser E2E, deployment and rollback checks pass.
+- `/share` uses an explicit destination chat ID for now; the legacy Telegram chat picker UX still needs porting.
+- Poster/image archive exports, asset refresh commands and chunked progress state.
+- Remaining owner UI/callback parity, including full start-message media/buttons, record replacement and fixed-link edit flows.
+- Exact RapidFuzz `WRatio`/ratio/token-sort semantics and complete web-catalog alias enrichment.
+- Full Telegram update coverage, legacy user migration and persistent session compatibility.
+- Vercel project cutover: set the project root directory to `backend-go/cmd/api`, select Go, verify `CRON_SECRET`, and update the frontend API base URL only after parity is complete.
+- MongoDB integration tests, Telegram API mocks, browser E2E, deployment verification and rollback checks.
+
+## Vercel deployment
+
+The `backend-go/cmd/api` directory is a self-contained Go backend module with its own `go.mod` and `main.go`. Vercel can deploy it as a Go backend when that directory is selected as the project root. The process listens on Vercel's `PORT` variable.
+
+Configure these project environment variables:
+- `MONGODB_URI`, `DATABASE_NAME`
+- `BOT_TOKEN`, `WEBHOOK_SECRET`, `OWNER_ID` / `OWNER_IDS`
+- `DATA_CHANNEL`, `TMDB_API`
+- `CRON_SECRET` (required by the scheduled worker)
+- `WEB_APP_URL` where used by the Mini App
+
+The Go service reuses the legacy `anime`, `users`, `bot_settings`, `web_anime_catalog`, `web_active_links` and webhook collections. Do not create parallel collections for the same records.
