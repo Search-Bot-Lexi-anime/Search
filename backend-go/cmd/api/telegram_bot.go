@@ -88,6 +88,23 @@ func (s *apiServer) processBotMessage(ctx context.Context,db *mongo.Database,m t
 				return s.sendText(ctx,m.Chat.ID,body,nil)
 			}
 			return nil
+		case "help":
+			guide := `<b>LEXI ANIME</b>
+Send an anime title to search the catalogue.
+/start — welcome message
+/help — this guide`
+			if s.botOwner(userID) { guide += `
+
+<b>Owner commands</b>
+/commands — settings
+/add — save anime
+/show — saved anime
+/broadcast — broadcast
+/pbroadcast — pinned broadcast
+/setstart — edit welcome
+/share &lt;chat_id&gt; — share catalogue
+/cancel — cancel pending edit` }
+			return s.sendText(ctx,m.Chat.ID,guide,nil)
 		case "commands","settings":
 			if !s.botOwner(userID)||m.Chat.Type!="private" { return s.sendText(ctx,m.Chat.ID,"Owner-only command.",nil) }
 			return s.sendText(ctx,m.Chat.ID,"<b>LEXI ANIME SETTINGS</b>\nChoose an action:",tgReplyMarkup{InlineKeyboard:[][]tgKeyboardButton{
