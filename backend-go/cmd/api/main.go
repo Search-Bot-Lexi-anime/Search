@@ -183,6 +183,12 @@ func (s *apiServer) catalogSelections(c *gin.Context) {
 		defaults["top_pick_ids"],e=idsFromRows(ctx,catalog,bson.M{"is_hub":bson.M{"$ne":true}},bson.D{{Key:"rating",Value:-1},{Key:"title",Value:1}},0);if e!=nil{c.JSON(503,gin.H{"error":"Catalogue settings unavailable"});return}
 		defaults["movie_ids"],e=idsFromRows(ctx,catalog,bson.M{"is_hub":bson.M{"$ne":true},"format":"Movie"},bson.D{{Key:"title",Value:1}},0);if e!=nil{c.JSON(503,gin.H{"error":"Catalogue settings unavailable"});return}
 	}
+	if !errors.Is(err,mongo.ErrNoDocuments) {
+		var e error
+		if _,exists:=saved["new_anime_ids"];!exists { defaults["new_anime_ids"],e=idsFromRows(ctx,catalog,bson.M{"is_hub":bson.M{"$ne":true}},bson.D{{Key:"year",Value:-1},{Key:"title",Value:1}},0);if e!=nil{c.JSON(503,gin.H{"error":"Catalogue settings unavailable"});return} }
+		if _,exists:=saved["top_pick_ids"];!exists { defaults["top_pick_ids"],e=idsFromRows(ctx,catalog,bson.M{"is_hub":bson.M{"$ne":true}},bson.D{{Key:"rating",Value:-1},{Key:"title",Value:1}},0);if e!=nil{c.JSON(503,gin.H{"error":"Catalogue settings unavailable"});return} }
+		if _,exists:=saved["movie_ids"];!exists { defaults["movie_ids"],e=idsFromRows(ctx,catalog,bson.M{"is_hub":bson.M{"$ne":true},"format":"Movie"},bson.D{{Key:"title",Value:1}},0);if e!=nil{c.JSON(503,gin.H{"error":"Catalogue settings unavailable"});return} }
+	}
 	result:=gin.H{"has_saved":!errors.Is(err,mongo.ErrNoDocuments)}
 	keys:=[]string{"ongoing_ids","trending_ids","new_anime_ids","top_pick_ids","hero_ids","movie_ids"}
 	for _,key:=range keys { if saved!=nil { if value,exists:=saved[key];exists { result[key]=value;continue } }; if values,exists:=defaults[key];exists { result[key]=values } else { result[key]=[]string{} } }

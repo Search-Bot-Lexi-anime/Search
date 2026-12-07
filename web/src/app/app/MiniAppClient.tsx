@@ -5,7 +5,7 @@ type Season={season_no:number;label?:string};
 type Anime={anime_id:string;title:string;alt_titles?:string[];poster_url?:string;banner_url?:string;synopsis?:string;year?:number;status?:string;format?:string;rating?:number;categories?:string[];genres?:string[];seasons?:Season[];audio?:string;trailer_url?:string;details?:{label:string;value:string}[]};
 type Sections={hero_ids?:string[];trending_ids?:string[];ongoing_ids?:string[];top_pick_ids?:string[];new_anime_ids?:string[];movie_ids?:string[]};
 type SearchResult={results:Anime[]};
-const API=(process.env.NEXT_PUBLIC_LEGACY_API_URL||"").replace(/\/$/,"");
+const API="";
 const headers=()=>({"Accept":"application/json","Content-Type":"application/json","X-Telegram-Init-Data":typeof window!=="undefined"?(window.Telegram?.WebApp?.initData||""):""});
 async function catalogPage(page:number){const r=await fetch(API+"/api/animes?page="+page+"&limit=100",{cache:"no-store",headers:headers()});const data=await r.json();if(!r.ok)throw new Error(data.error||"Catalogue request failed");return {rows:Array.isArray(data)?data as Anime[]:[],hasMore:r.headers.get("X-Has-More")==="true"};}
 async function api<T>(path:string,init:RequestInit={}):Promise<T>{const r=await fetch(API+path,{...init,cache:"no-store",headers:{...headers(),...(init.headers||{})}});const data=await r.json().catch(()=>({}));if(!r.ok)throw new Error(data.error||"Request failed ("+r.status+")");return data as T}

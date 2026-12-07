@@ -18,7 +18,7 @@
 - Next.js public SEO landing page, robots and sitemap.
 - Telegram theme/viewport/safe-area bridge.
 - React/Next Mini App at /app: catalogue, search, home sections, saved list, detail view, trailer links, Telegram watch-link request and pagination.
-- React/Next catalogue manager at /manage.
+- React/Next catalogue manager at /manage.\n- Same-origin Next.js `/api/*` proxy to the existing Python backend via `LEGACY_API_URL`, plus separate web/Go/TS container build definitions and deployment instructions.
 - Go/Gin MongoDB connection/readiness, catalogue listing/search fallback, home selections, signed owner access and catalogue admin CRUD/selections.
 - Fastify/Zod validation-only supporting service and shared TypeScript contracts.
 - CI for Go tests/vet, Next.js and TS typecheck/build, and legacy Python syntax.
