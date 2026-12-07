@@ -51,6 +51,7 @@ func similarityPercent(a, b string) int {
 }
 
 func fuzzyAliasScore(query, alias string) int {
+	if query == "" { return 0 }
 	candidate := normalizeSearchText(alias)
 	if candidate=="" { return 0 }
 	if candidate==query { return 100 }
@@ -68,6 +69,7 @@ func fuzzyAliasScore(query, alias string) int {
 
 func rankFuzzyCandidates(query string, candidates []bson.M, limit int) ([]map[string]any, bool, int) {
 	normalized := normalizeSearchText(query)
+	if normalized == "" { return []map[string]any{}, false, 0 }
 	threshold := 62
 	if len([]rune(normalized))<=4 { threshold=55 }
 	ranked := make([]map[string]any,0,len(candidates))
