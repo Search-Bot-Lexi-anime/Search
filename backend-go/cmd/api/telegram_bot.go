@@ -110,7 +110,7 @@ func (s *apiServer) processBotMessage(ctx context.Context,db *mongo.Database,m t
 				names:=splitAliases(text);if len(names)==0{return s.sendText(ctx,m.Chat.ID,"Send anime names separated by commas or new lines.",nil)}
 				session.Stage="add_post";session.Names=names
 				if err:=s.saveSession(ctx,db,userID,session);err!=nil{return err}
-				return s.sendText(ctx,m.Chat.ID,"Now forward the canonical anime post from the data channel, or send its Telegram message link.",nil)
+				return s.sendText(ctx,m.Chat.ID,"Now send the original anime post. The bot will copy it to the data channel.",nil)
 			case "broadcast_wait":
 				pin:=session.AnimeID=="true"
 				if err:=s.enqueueBroadcast(ctx,db,m.Chat.ID,m.MessageID,pin);err!=nil{return err}
