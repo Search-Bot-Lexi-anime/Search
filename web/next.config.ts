@@ -7,7 +7,7 @@ const nextConfig: NextConfig = {
     const legacyApi = (process.env.LEGACY_API_URL || "").replace(/\/+$/, "");
     const goApi = (process.env.GO_API_URL || "").replace(/\/+$/, "");
     const rules: { source: string; destination: string }[] = [];
-    // Only send the invite endpoint to Go until the remaining bot/API routes have parity.
+    // Route only explicitly ported endpoints to Go; all other API traffic stays on Python.
     if (goApi) {
       rules.push({ source: "/api/get-channel-link", destination: goApi + "/api/get-channel-link" });
       rules.push({ source: "/api/saved", destination: goApi + "/api/saved" });
