@@ -21,6 +21,7 @@ type broadcastJob struct {
 	Pin bool `bson:"pin"`
 	Status string `bson:"status"`
 	CreatedAt time.Time `bson:"created_at"`
+	LastUserID string `bson:"last_user_id,omitempty"`
 }
 
 func (s *apiServer) enqueueBroadcast(ctx context.Context,db *mongo.Database,sourceChatID,sourceMessageID int64,pin bool)error{
@@ -32,17 +33,21 @@ func (s *apiServer) enqueueBroadcast(ctx context.Context,db *mongo.Database,sour
 	return err
 }
 func (s *apiServer) processBroadcastJob(ctx context.Context,db *mongo.Database,job broadcastJob)error{
-	cur,err:=db.Collection("users").Find(ctx,bson.M{"_id":bson.M{"$regex":"^user:"},"active":true},options.Find().SetProjection(bson.M{"_id":1}).SetLimit(100000))
+	filter:=bson.M{"_id":bson.M{"$regex":"^user:"},"active":true}
+	if job.LastUserID!=""{filter["_id"]=bson.M{"$regex":"^user:","$gt":job.LastUserID}}
+	cur,err:=db.Collection("users").Find(ctx,filter,options.Find().SetProjection(bson.M{"_id":1}).SetSort(bson.D{{Key:"_id",Value:1}}).SetLimit(100000))
 	if err!=nil{return err};defer cur.Close(ctx)
 	delivered,failed,pinned,pinFailed:=0,0,0,0
 	for cur.Next(ctx){
+		if ctx.Err()!=nil{return ctx.Err()}
 		var row struct{ID string `bson:"_id"`};if cur.Decode(&row)!=nil{failed++;continue}
 		userID,parseErr:=strconv.ParseInt(strings.TrimPrefix(row.ID,"user:"),10,64);if parseErr!=nil{continue}
+		job.LastUserID=row.ID;_,_=db.Collection("telegram_broadcast_jobs").UpdateOne(ctx,bson.M{"_id":job.ID},bson.M{"$set":bson.M{"last_user_id":job.LastUserID}})
 		callCtx,cancel:=context.WithTimeout(ctx,8*time.Second)
 		var sent struct{Result struct{MessageID int64 `json:"message_id"`} `json:"result"`}
 		err:=callTelegram(callCtx,s.botToken,"copyMessage",map[string]any{"chat_id":userID,"from_chat_id":job.SourceChatID,"message_id":job.SourceMessageID},&sent)
 		cancel()
-		if err!=nil{failed++;if strings.Contains(strings.ToLower(err.Error()),"blocked")||strings.Contains(strings.ToLower(err.Error()),"deactivated"){_,_=db.Collection("users").UpdateOne(ctx,bson.M{"_id":row.ID},bson.M{"$set":bson.M{"active":false}})};time.Sleep(40*time.Millisecond);continue}
+		if err!=nil{failed++;if strings.Contains(strings.ToLower(err.Error()),"blocked")||strings.Contains(strings.ToLower(err.Error()),"deactivated"){_,_=db.Collection("users").UpdateOne(ctx,bson.M{"_id":row.ID},bson.M{"$set":bson.M{"active":false}})};if ctx.Err()!=nil{return ctx.Err()};time.Sleep(40*time.Millisecond);continue}
 		delivered++
 		if job.Pin{
 			pinCtx,pinCancel:=context.WithTimeout(ctx,5*time.Second)
