@@ -16,7 +16,7 @@ import (
 )
 
 type telegramUpdateEnvelope struct {
-	UpdateID        int64                     `json:"update_id"`
+	UpdateID        *int64                    `json:"update_id"`
 	ChatJoinRequest *telegramJoinRequestEvent `json:"chat_join_request,omitempty"`
 	ChatMember      *telegramChatMemberEvent  `json:"chat_member,omitempty"`
 }
@@ -56,7 +56,7 @@ func (s *apiServer) telegramWebhook(c *gin.Context) {
 	}
 
 	var update telegramUpdateEnvelope
-	if err := c.ShouldBindJSON(&update); err != nil || update.UpdateID < 0 {
+	if err := c.ShouldBindJSON(&update); err != nil || update.UpdateID == nil || *update.UpdateID < 0 {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "A valid Telegram update_id is required"})
 		return
 	}
@@ -67,7 +67,8 @@ func (s *apiServer) telegramWebhook(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), 18*time.Second)
 	defer cancel()
 
-	claimed, err := claimTelegramUpdate(ctx, db.Collection("telegram_webhook_updates"), update.UpdateID)
+	updateID := *update.UpdateID
+	claimed, err := claimTelegramUpdate(ctx, db.Collection("telegram_webhook_updates"), updateID)
 	if err != nil {
 		c.JSON(http.StatusServiceUnavailable, gin.H{"error": "Telegram update could not be claimed safely"})
 		return
@@ -76,7 +77,7 @@ func (s *apiServer) telegramWebhook(c *gin.Context) {
 		var existing struct {
 			Status string `bson:"status"`
 		}
-		err := db.Collection("telegram_webhook_updates").FindOne(ctx, bson.M{"_id": update.UpdateID}).Decode(&existing)
+		err := db.Collection("telegram_webhook_updates").FindOne(ctx, bson.M{"_id": updateID}).Decode(&existing)
 		if err == nil && existing.Status == "processed" {
 			c.JSON(http.StatusOK, gin.H{"ok": true, "duplicate": true})
 			return
