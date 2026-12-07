@@ -42,6 +42,7 @@ func newRouterWithDependencies(client *mongo.Client, dbName, botToken string, ow
 	})
 	r.GET("/ready", s.ready)
 	r.GET("/api/animes", s.listAnimes)
+	r.GET("/api/anime/:anime_id", s.getAnime)
 	r.GET("/api/search", s.searchAnime)
 	r.GET("/api/catalog-selections", s.catalogSelections)
 	r.POST("/api/get-channel-link", s.createChannelLink)
@@ -132,6 +133,20 @@ func (s *apiServer) listAnimes(c *gin.Context) {
 	c.Header("X-Has-More",strconv.FormatBool(hasMore))
 	if hasMore { c.Header("X-Next-Page",strconv.Itoa(page+1)) }
 	c.JSON(http.StatusOK, rows)
+}
+
+
+func (s *apiServer) getAnime(c *gin.Context) {
+	db,ok:=s.requireDatabase(c);if !ok{return}
+	id:=strings.TrimSpace(c.Param("anime_id"))
+	if id==""||len(id)>100{c.JSON(http.StatusBadRequest,gin.H{"error":"Invalid anime ID"});return}
+	ctx,cancel:=context.WithTimeout(c.Request.Context(),4*time.Second);defer cancel()
+	var anime bson.M
+	err:=db.Collection("web_anime_catalog").FindOne(ctx,bson.M{"anime_id":id,"is_hub":bson.M{"$ne":true}},options.FindOne().SetProjection(publicProjection())).Decode(&anime)
+	if errors.Is(err,mongo.ErrNoDocuments){c.JSON(http.StatusNotFound,gin.H{"error":"Anime not found"});return}
+	if err!=nil{c.JSON(http.StatusServiceUnavailable,gin.H{"error":"Anime details are temporarily unavailable"});return}
+	c.Header("Cache-Control","public, max-age=60, stale-while-revalidate=300")
+	c.JSON(http.StatusOK,anime)
 }
 
 func (s *apiServer) searchAnime(c *gin.Context) {
