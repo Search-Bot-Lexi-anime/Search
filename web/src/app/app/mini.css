@@ -276,3 +276,27 @@ html[data-telegram="true"] body{background:#000}
 
 /* Only during initial catalogue loading: top menu / logo / search bar is pure black. */
 .lexi-classic.lx-loading .lx-global-header{background:#000000!important}
+
+/* Initial loading is pure #000000 across the complete app canvas. */
+.lexi-classic.lx-loading,
+.lexi-classic.lx-loading .lx-catalog-loader,
+.lexi-classic.lx-loading .lx-bottom{background:#000000!important}
+.lexi-classic.lx-loading .lx-catalog-loader{background-color:#000000!important}
+/* Drawer remains scrollable while the page behind it is locked by React. */
+.lexi-classic .lx-drawer-shade{position:fixed;inset:0;overscroll-behavior:none;touch-action:none}
+.lexi-classic .lx-drawer{overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch;max-height:100dvh}
+.lexi-classic .lx-drawer-link{display:flex;align-items:center;justify-content:flex-start;gap:9px}
+.lexi-classic .lx-drawer-link .lx-drawer-icon{flex:0 0 27px;width:27px;text-align:center;font-size:20px;line-height:1.2;color:#e5e5e9}
+.lexi-classic .lx-drawer-link .lx-drawer-text{flex:1;font-size:14px;color:#eee}
+.lexi-classic .lx-drawer-link .lx-drawer-arrow{margin-left:auto;color:#ff5e00;font-size:22px}
+/* Gallery artwork of any ratio fits in fixed-size cells without cropping or zoom. */
+.lexi-classic .lx-detail-gallery .lx-gallery-static{
+ box-sizing:border-box;display:flex;align-items:center;justify-content:center;
+ flex:0 0 min(210px,75vw);width:min(210px,75vw);aspect-ratio:16/10;
+ overflow:hidden;border:1px solid #ffffff19;border-radius:11px;background:#111218
+}
+.lexi-classic .lx-detail-gallery .lx-gallery-static img{
+ width:100%;height:100%;max-width:100%;max-height:100%;
+ object-fit:contain;object-position:center;transform:none!important;
+ display:block;background:#111218
+}

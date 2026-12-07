@@ -137,3 +137,14 @@
   -webkit-mask-image:linear-gradient(to bottom,transparent 0%,rgba(0,0,0,.6) 52%,black 100%);
   mask-image:linear-gradient(to bottom,transparent 0%,rgba(0,0,0,.6) 52%,black 100%);
 }
+
+/* Preserve the complete image for portrait, landscape and square gallery assets. */
+.anime-page .anime-gallery-item{
+ display:flex;align-items:center;justify-content:center;
+ aspect-ratio:16/10;overflow:hidden;background:#111218
+}
+.anime-page .anime-gallery-item img{
+ display:block;width:100%;height:100%;max-width:100%;max-height:100%;
+ object-fit:contain;object-position:center;transform:none!important;
+}
+.anime-page .anime-gallery-item:hover img{transform:none!important}

@@ -27,7 +27,7 @@ from aiogram.enums import ParseMode
 from aiogram.exceptions import TelegramForbiddenError, TelegramRetryAfter
 from aiogram.filters import Command, CommandStart
 from aiogram.types import BufferedInputFile, BotCommand, BotCommandScopeChat, BotCommandScopeDefault, CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, Message, ReplyParameters, MenuButtonWebApp, WebAppInfo, Update, KeyboardButton, KeyboardButtonRequestChat, ReplyKeyboardMarkup, ReplyKeyboardRemove, ChatAdministratorRights
-from flask import Flask, jsonify, request, send_from_directory
+from flask import Flask, jsonify, request, redirect
 from pymongo import MongoClient
 from pymongo.errors import DuplicateKeyError
 from rapidfuzz import fuzz
@@ -99,7 +99,6 @@ bot = Bot(BOT_TOKEN, default=DefaultBotProperties(parse_mode=ParseMode.HTML))
 dp = Dispatcher()
 health_app = Flask(__name__)
 app = health_app  # Vercel Flask entrypoint
-FRONTEND_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "Frontend"))
 runtime_state = {"database": "connecting", "telegram": "starting"}
 
 @health_app.after_request
@@ -111,20 +110,25 @@ def disable_web_cache(response):
     return response
 bot_profile = None
 
+def _current_frontend_url(path: str = "") -> str:
+    """Preserve legacy Python routes after retiring only the old static website."""
+    origin = (WEB_APP_URL or "https://search.sharebot33029.workers.dev").rstrip("/")
+    if origin.endswith("/app"):
+        origin = origin[:-4]
+    return origin + path
+
 @health_app.get("/sw.js")
 def web_image_cache_worker():
-    response = send_from_directory(FRONTEND_DIR, "sw.js", mimetype="application/javascript")
-    response.headers["Service-Worker-Allowed"] = "/"
-    return response
+    # The current Next.js frontend serves its own image-cache worker at its origin.
+    return ("", 410, {"Cache-Control": "no-store"})
 
 @health_app.get("/")
 def web_home():
-    return send_from_directory(FRONTEND_DIR, "index.html")
+    return redirect(_current_frontend_url("/"), code=302)
 
 @health_app.get("/manage")
 def web_manage_page():
-    # Serve the static owner workspace; every data API still validates signed Telegram initData.
-    return send_from_directory(FRONTEND_DIR, "admin.html")
+    return redirect(_current_frontend_url("/manage"), code=302)
 
 def verify_catalog_admin() -> bool:
     """Validate Telegram Mini App initData and restrict catalogue edits to owners."""
