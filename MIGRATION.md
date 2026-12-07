@@ -12,7 +12,7 @@
 - Invite rate limits: `web_invite_rate_limits`; active links: `web_active_links`.
 - Telegram webhook idempotency: `telegram_webhook_updates`.
 - Public routes: `GET /api/search`, `GET /api/animes`, `GET /api/anime/:anime_id`, `GET /api/catalog-selections`, `POST /api/get-channel-link`, `GET/PUT /api/saved`.
-- Owner routes: `GET /api/admin/access`, `GET/POST /api/admin/catalog`, `PUT/DELETE /api/admin/catalog/:anime_id`, `PUT /api/admin/catalog-selections`.
+- Owner routes: `GET /api/admin/access`, `GET/POST /api/admin/catalog`, `PUT/DELETE /api/admin/catalog/:anime_id`, `PUT /api/admin/catalog-selections`, `PUT /api/admin/catalog/:anime_id/visuals`, `POST /api/admin/catalog/:anime_id/refresh-visuals`.
 - Owner auth uses Telegram WebApp initData HMAC and configured owner IDs.
 
 ## Implemented workspace features
@@ -32,7 +32,7 @@
 2. Go invite creation and scheduled revocation are implemented. The existing Python bot still handles invite join/join-request events, Telegram webhook idempotency and queue-based bot-update processing.
 3. Telegram bot commands/callbacks, owner settings workflows, broadcasts, poster/export generation, Kitsu/Jikan visual-refresh fallback parity, scheduled jobs and remaining legacy side-effect endpoints are not yet ported to Go/TypeScript. Manual gallery saves and TMDB-backed title-verified visual refresh are available in Go; Kitsu/Jikan fallback discovery remains on the legacy Python API.
 4. The TypeScript/Fastify service remains a validation foundation; it is not yet a production event/queue processor.
-5. Set the actual deployment origins: `LEGACY_API_URL` for all remaining Python routes, `GO_API_URL` for the three staged Go route groups, and `NEXT_PUBLIC_SITE_URL` for canonical SEO URLs. Do not point either API origin at the Next.js site itself.
+5. Set the actual deployment origins: `LEGACY_API_URL` for all remaining Python routes, `GO_API_URL` for the explicitly staged Go route groups, and `NEXT_PUBLIC_SITE_URL` for canonical SEO URLs. Do not point either API origin at the Next.js site itself.
 6. MongoDB integration tests against disposable MongoDB, Telegram API mock tests and browser end-to-end tests are still required.
 7. Production routing, environment variables, webhook, worker deployment, domain, smoke tests and rollback have not been configured or verified.
 
