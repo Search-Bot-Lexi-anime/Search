@@ -88,7 +88,7 @@ func (s *apiServer) telegramWebhook(c *gin.Context) {
 	}
 
 	if err := s.processTelegramUpdate(ctx, db, update); err != nil {
-		_, _ = db.Collection("telegram_webhook_updates").UpdateOne(ctx, bson.M{"_id": update.UpdateID}, bson.M{
+		_, _ = db.Collection("telegram_webhook_updates").UpdateOne(ctx, bson.M{"_id": updateID}, bson.M{
 			"$set": bson.M{"status": "failed", "last_error": truncateWebhookError(err.Error()), "lease_until": time.Now().UTC()},
 		})
 		if errors.Is(err, errUnsupportedTelegramUpdate) {
@@ -99,7 +99,7 @@ func (s *apiServer) telegramWebhook(c *gin.Context) {
 		return
 	}
 
-	_, err = db.Collection("telegram_webhook_updates").UpdateOne(ctx, bson.M{"_id": update.UpdateID}, bson.M{
+	_, err = db.Collection("telegram_webhook_updates").UpdateOne(ctx, bson.M{"_id": updateID}, bson.M{
 		"$set": bson.M{"status": "processed", "processed_at": time.Now().UTC()},
 		"$unset": bson.M{"lease_until": "", "last_error": ""},
 	})
