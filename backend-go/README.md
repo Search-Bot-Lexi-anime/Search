@@ -4,7 +4,7 @@ Gin service with MongoDB-backed catalogue APIs. This is a compatibility implemen
 
 ## Implemented routes
 - `GET /health`: process liveness.
-- `GET /ready`: MongoDB ping; stays 503 until the database is configured and reachable.
+- `GET /ready`: MongoDB and Telegram configuration check; stays 503 until both `MONGODB_URI` and `BOT_TOKEN` are configured and MongoDB is reachable.
 - `GET /api/animes`: catalogue listing, title/category filters, bounded pagination and legacy response headers.
 - `GET /api/anime/:anime_id`: public single-title detail endpoint used by server-rendered SEO pages.
 - `GET /api/search`: Atlas Search fuzzy autocomplete using the `lexi_anime_search` index, with a typo-tolerant Levenshtein-based local fallback when the index is unavailable. Its ranking is not an exact RapidFuzz WRatio match.
