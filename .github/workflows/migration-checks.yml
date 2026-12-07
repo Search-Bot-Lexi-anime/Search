@@ -29,7 +29,7 @@ jobs:
       - run: go mod download
       - run: go test -race -count=1 ./...
       - run: go vet ./...
-      - run: go build ./cmd/api
+      - run: go build -o /tmp/lexi-go-api ./cmd/api
 
   typescript-services:
     name: Shared frontend and TypeScript typecheck
