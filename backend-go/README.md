@@ -11,7 +11,9 @@ Gin service with MongoDB-backed catalogue APIs. This is a compatibility implemen
 - `GET /api/catalog-selections`: saved home sections and documented defaults.
 - `GET/PUT /api/saved`: Telegram-authenticated cloud saved-title sync, with catalogue ID validation and a 1,000-title cap.
 - `POST /api/get-channel-link`: Telegram WebApp identity/IP rate limiting, single-use 60-second invite creation, durable MongoDB record, and automatic revocation sweeper that recovers overdue links after restarts.
-- `GET /api/admin/access`, `GET/POST /api/admin/catalog`, `PUT/DELETE /api/admin/catalog/:anime_id`, `PUT /api/admin/catalog-selections`: owner-only catalogue management with Telegram WebApp initData HMAC validation and owner allowlist.\n- `PUT /api/admin/catalog/:anime_id/visuals`: save a manually curated gallery (10–40 unique HTTP(S) images).\n- `POST /api/admin/catalog/:anime_id/refresh-visuals`: title-verified TMDB artwork refresh for poster, banner, logo, portrait mobile artwork and gallery. Requires `TMDB_API`; refuses to overwrite artwork if no confident Japanese/Chinese animation match is found.
+- `GET /api/admin/access`, `GET/POST /api/admin/catalog`, `PUT/DELETE /api/admin/catalog/:anime_id`, `PUT /api/admin/catalog-selections`: owner-only catalogue management with Telegram WebApp initData HMAC validation and owner allowlist.
+- `PUT /api/admin/catalog/:anime_id/visuals`: save a manually curated gallery (10–40 unique HTTP(S) images).
+- `POST /api/admin/catalog/:anime_id/refresh-visuals`: title-verified TMDB artwork refresh for poster, banner, logo, portrait mobile artwork and gallery. Requires `TMDB_API`; refuses to overwrite artwork if no confident Japanese/Chinese animation match is found.
 
 ## Environment
 - `MONGODB_URI` (required for readiness and data routes)
