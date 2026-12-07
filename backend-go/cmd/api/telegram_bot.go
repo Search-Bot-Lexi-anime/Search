@@ -76,7 +76,7 @@ func (s *apiServer) processBotMessage(ctx context.Context,db *mongo.Database,m t
 	if m.Chat.Type=="private" { _,_=db.Collection("users").UpdateOne(ctx,bson.M{"_id":fmt.Sprintf("user:%d",userID)},bson.M{"$set":bson.M{"active":true,"updated_at":time.Now().UTC()},"$setOnInsert":bson.M{"created_at":time.Now().UTC()}},options.Update().SetUpsert(true)) }
 	text:=strings.TrimSpace(m.Text);if text=="" { text=strings.TrimSpace(m.Caption) }
 	if strings.HasPrefix(text,"/") {
-		command,_:=splitBotCommand(text)
+		command,arg:=splitBotCommand(text)
 		switch command {
 		case "start":
 			if m.Chat.Type=="private" {
@@ -112,7 +112,13 @@ func (s *apiServer) processBotMessage(ctx context.Context,db *mongo.Database,m t
 			if !s.botOwner(userID)||m.Chat.Type!="private" { return s.sendText(ctx,m.Chat.ID,"Owner-only command.",nil) }
 			if err:=s.saveSession(ctx,db,userID,botSession{Stage:"start_text",ChatID:m.Chat.ID});err!=nil{return err}
 			return s.sendText(ctx,m.Chat.ID,"Send the new start-message text.",nil)
-		case "share","refreshassets","exportposters","exportassets":
+		case "share":
+			if !s.botOwner(userID)||m.Chat.Type!="private" { return s.sendText(ctx,m.Chat.ID,"Owner-only command.",nil) }
+			destination,err:=strconv.ParseInt(strings.TrimSpace(arg),10,64)
+			if err!=nil||destination==0{return s.sendText(ctx,m.Chat.ID,"Usage: /share <destination_chat_id> (for example, -1001234567890).",nil)}
+			if err:=s.enqueueShare(ctx,db,userID,destination);err!=nil{return s.sendText(ctx,m.Chat.ID,"Share could not be queued: "+escapeHTML(err.Error()),nil)}
+			return s.sendText(ctx,m.Chat.ID,"Share export queued. Saved anime posts will be copied to the destination in batches.",nil)
+		case "refreshassets","exportposters","exportassets":
 			if !s.botOwner(userID)||m.Chat.Type!="private" { return s.sendText(ctx,m.Chat.ID,"Owner-only command.",nil) }
 			return s.sendText(ctx,m.Chat.ID,"This workflow is still being migrated to Go.",nil)
 		default:
