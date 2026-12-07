@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log"
 	"strconv"
@@ -13,6 +14,8 @@ import (
 	"go.mongodb.org/mongo-driver/mongo"
 	"go.mongodb.org/mongo-driver/mongo/options"
 )
+
+var errBroadcastMore = errors.New("broadcast has more recipients")
 
 type broadcastJob struct {
 	ID primitive.ObjectID `bson:"_id"`
@@ -35,12 +38,14 @@ func (s *apiServer) enqueueBroadcast(ctx context.Context,db *mongo.Database,sour
 func (s *apiServer) processBroadcastJob(ctx context.Context,db *mongo.Database,job broadcastJob)error{
 	filter:=bson.M{"_id":bson.M{"$regex":"^user:"},"active":true}
 	if job.LastUserID!=""{filter["_id"]=bson.M{"$regex":"^user:","$gt":job.LastUserID}}
-	cur,err:=db.Collection("users").Find(ctx,filter,options.Find().SetProjection(bson.M{"_id":1}).SetSort(bson.D{{Key:"_id",Value:1}}).SetLimit(100000))
+	cur,err:=db.Collection("users").Find(ctx,filter,options.Find().SetProjection(bson.M{"_id":1}).SetSort(bson.D{{Key:"_id",Value:1}}).SetLimit(1000))
 	if err!=nil{return err};defer cur.Close(ctx)
 	delivered,failed,pinned,pinFailed:=0,0,0,0
+	processed:=0
 	for cur.Next(ctx){
 		if ctx.Err()!=nil{return ctx.Err()}
 		var row struct{ID string `bson:"_id"`};if cur.Decode(&row)!=nil{failed++;continue}
+		processed++
 		userID,parseErr:=strconv.ParseInt(strings.TrimPrefix(row.ID,"user:"),10,64);if parseErr!=nil{continue}
 		job.LastUserID=row.ID;_,_=db.Collection("telegram_broadcast_jobs").UpdateOne(ctx,bson.M{"_id":job.ID},bson.M{"$set":bson.M{"last_user_id":job.LastUserID}})
 		callCtx,cancel:=context.WithTimeout(ctx,8*time.Second)
@@ -57,6 +62,7 @@ func (s *apiServer) processBroadcastJob(ctx context.Context,db *mongo.Database,j
 		time.Sleep(40*time.Millisecond)
 	}
 	if err:=cur.Err();err!=nil{return err}
+	if processed>=1000{return errBroadcastMore}
 	result:=fmt.Sprintf("Broadcast complete. Delivered: %d. Failed: %d.",delivered,failed)
 	if job.Pin{result=fmt.Sprintf("Pin broadcast complete. Delivered: %d. Failed: %d. Pinned: %d. Pin failed: %d.",delivered,failed,pinned,pinFailed)}
 	log.Printf("Go Telegram broadcast %s: %s",job.ID.Hex(),result)
@@ -74,7 +80,7 @@ func runBroadcastWorker(ctx context.Context,s *apiServer){
 			err:=coll.FindOneAndUpdate(ctx,bson.M{"$or":bson.A{bson.M{"status":"queued"},bson.M{"status":"processing","lease_until":bson.M{"$lte":now}}}},bson.M{"$set":bson.M{"status":"processing","lease_until":now.Add(3*time.Minute)},"$inc":bson.M{"attempts":1}},options.FindOneAndUpdate().SetSort(bson.D{{Key:"created_at",Value:1}}).SetReturnDocument(options.After)).Decode(&job)
 			if err!=nil{continue}
 			jobCtx,cancel:=context.WithTimeout(ctx,2*time.Minute);err=s.processBroadcastJob(jobCtx,db,job);cancel()
-			if err!=nil{_,_=coll.UpdateOne(ctx,bson.M{"_id":job.ID},bson.M{"$set":bson.M{"status":"queued","last_error":truncateWebhookError(err.Error()),"lease_until":time.Now().UTC()}});continue}
+			if err!=nil{update:=bson.M{"status":"queued","last_error":truncateWebhookError(err.Error()),"lease_until":time.Now().UTC()};if errors.Is(err,errBroadcastMore){update=bson.M{"status":"queued","lease_until":time.Now().UTC()}};_,_=coll.UpdateOne(ctx,bson.M{"_id":job.ID},bson.M{"$set":update});continue}
 			_,_=coll.UpdateOne(ctx,bson.M{"_id":job.ID},bson.M{"$set":bson.M{"status":"processed","processed_at":time.Now().UTC()},"$unset":bson.M{"lease_until":"","last_error":""}})
 		}
 	}
