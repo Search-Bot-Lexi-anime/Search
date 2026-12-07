@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"regexp"
@@ -108,6 +109,13 @@ func (s *apiServer) processBotMessage(ctx context.Context,db *mongo.Database,m t
 			switch session.Stage {
 			case "add_names":
 				names:=splitAliases(text);if len(names)==0{return s.sendText(ctx,m.Chat.ID,"Send anime names separated by commas or new lines.",nil)}
+				for _,name:=range names{
+					pattern:="(^|,\\s*)"+regexp.QuoteMeta(name)+"(\\s*,|$)"
+					var existing struct{ID string `bson:"id"`;Key string `bson:"key"`}
+					err:=db.Collection("anime").FindOne(ctx,bson.M{"key":bson.M{"$regex":pattern,"$options":"i"}}).Decode(&existing)
+					if err==nil{postID,_:=strconv.ParseInt(existing.ID,10,64);if postID>0{_ = callTelegram(ctx,s.botToken,"copyMessage",map[string]any{"chat_id":m.Chat.ID,"from_chat_id":os.Getenv("DATA_CHANNEL"),"message_id":postID},nil)};return s.sendText(ctx,m.Chat.ID,"This anime is already saved: "+escapeHTML(existing.Key)+". The existing post has been sent to you.",nil)}
+					if err!=nil&&!errors.Is(err,mongo.ErrNoDocuments){return err}
+				}
 				session.Stage="add_post";session.Names=names
 				if err:=s.saveSession(ctx,db,userID,session);err!=nil{return err}
 				return s.sendText(ctx,m.Chat.ID,"Now send the original anime post. The bot will copy it to the data channel.",nil)
