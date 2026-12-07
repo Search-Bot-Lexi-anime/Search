@@ -18,7 +18,7 @@ Gin service with MongoDB-backed catalogue APIs. This is a compatibility implemen
 ## Environment
 - `MONGODB_URI` (required for readiness and data routes)
 - `DATABASE_NAME` (defaults to `Search`)
-- `BOT_TOKEN` (required for invite creation/revocation and owner routes), `OWNER_ID` / `OWNER_IDS` (required for owner routes), `TMDB_API` (required only for provider-backed artwork refresh)
+- `BOT_TOKEN` (required for invite creation/revocation and owner routes), `OWNER_ID` / `OWNER_IDS` (required for owner routes), `WEBHOOK_SECRET` (required to authenticate the staged `/telegram/webhook` endpoint), `TMDB_API` (required only for provider-backed artwork refresh)
 - `ADDR` (defaults to `:8080`)
 
 MongoDB uses the existing `web_anime_catalog` and `web_catalog_settings` collections. The catalogue collection name intentionally matches the legacy Python API and the migration contract; do not create or switch to a parallel catalogue collection. Public projections omit Telegram channel/chat IDs. Writes preserve the existing catalogue document fields handled by the admin form and reject non-HTTP(S) media URLs. The existing Python service remains the production API until route/side-effect parity and integration tests are complete.
