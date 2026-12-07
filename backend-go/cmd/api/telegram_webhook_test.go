@@ -34,7 +34,7 @@ func TestTelegramWebhookRejectsInvalidSecretBeforeDatabaseAccess(t *testing.T) {
 func TestTelegramWebhookValidatesUpdateBeforeDatabaseAccess(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	r := newRouterWithWebhookDependencies(nil, "Search", "bot-token", "expected-secret", nil)
-	for _, body := range []string{`{}`, `{"update_id":0}`, `{"update_id":"not-a-number"}`} {
+	for _, body := range []string{`{}`, `{"update_id":-1}`, `{"update_id":"not-a-number"}`} {
 		w := httptest.NewRecorder()
 		q := httptest.NewRequest(http.MethodPost, "/telegram/webhook", strings.NewReader(body))
 		q.Header.Set("Content-Type", "application/json")
