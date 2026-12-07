@@ -2,24 +2,30 @@
   "name": "lexi-anime-web",
   "version": "1.0.0",
   "private": true,
+  "type": "module",
+  "engines": { "node": ">=24.23.0 <25" },
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "node --experimental-strip-types --test tests/*.test.mjs",
+    "build:cloudflare": "opennextjs-cloudflare build --skipWranglerConfigCheck && vite build",
+    "deploy:cloudflare": "node scripts/check-cloudflare-env.mjs && cf deploy --prebuilt",
+    "preview:cloudflare": "vite preview"
   },
-  "dependencies": {
-    "next": "^15.5.9",
-    "react": "^19.1.1",
-    "react-dom": "^19.1.1"
-  },
+  "dependencies": { "next": "15.5.29", "react": "^19.1.1", "react-dom": "^19.1.1" },
   "devDependencies": {
+    "@cloudflare/vite-plugin": "2.0.0-rc.10",
+    "@opennextjs/cloudflare": "1.20.20",
     "@types/node": "^22.15.30",
     "@types/react": "^19.1.8",
     "@types/react-dom": "^19.1.7",
+    "cf": "1.0.0-rc.7",
     "eslint": "^9.28.0",
     "eslint-config-next": "^15.5.9",
-    "typescript": "^5.8.3"
+    "typescript": "^5.8.3",
+    "vite": "8.4.1"
   }
 }

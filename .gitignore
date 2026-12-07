@@ -7,6 +7,9 @@ node_modules/
 .next/
 .open-next/
 .wrangler/
+.cf/
+.cloudflare/
+dist/
 *.tsbuildinfo
 __pycache__/
 *.py[cod]
