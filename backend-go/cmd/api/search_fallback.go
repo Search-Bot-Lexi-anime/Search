@@ -4,6 +4,8 @@ import (
 	"sort"
 	"strings"
 	"unicode"
+
+	"go.mongodb.org/mongo-driver/bson"
 )
 
 func normalizeSearchText(value string) string {
@@ -64,7 +66,7 @@ func fuzzyAliasScore(query, alias string) int {
 	return best
 }
 
-func rankFuzzyCandidates(query string, candidates []map[string]any, limit int) ([]map[string]any, bool) {
+func rankFuzzyCandidates(query string, candidates []bson.M, limit int) ([]map[string]any, bool) {
 	normalized := normalizeSearchText(query)
 	threshold := 62
 	if len([]rune(normalized))<=4 { threshold=55 }
