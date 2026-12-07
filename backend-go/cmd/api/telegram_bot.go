@@ -236,7 +236,6 @@ func partialRatio(a,b string)float64{
 	best:=0.0;for i:=0;i+len(ar)<=len(br);i++{score:=editRatio(string(ar),string(br[i:i+len(ar)]));if score>best{best=score};if best==100{return best}};return best
 }
 func maxScore(values ...float64)float64{best:=0.0;for _,v:=range values{if v>best{best=v}};return best}
-func minInt(values ...int)int{best:=values[0];for _,v:=range values[1:]{if v<best{best=v}};return best}
 func normalizeSearch(v string)string{return cleanBotQuery(v)}
 func tokenOverlap(a,b string)int{aw,bw:=strings.Fields(cleanBotQuery(a)),strings.Fields(cleanBotQuery(b));if len(aw)==0{return 0};hit:=0;for _,x:=range aw{for _,y:=range bw{if x==y{hit++;break}}};return hit*100/len(aw)}
 func resultButtonMarkup(ctx context.Context,db *mongo.Database,link string)any{
