@@ -89,9 +89,16 @@ func (s *apiServer) processBotMessage(ctx context.Context,db *mongo.Database,m t
 		case "show":
 			if !s.botOwner(userID)||m.Chat.Type!="private" { return s.sendText(ctx,m.Chat.ID,"Owner-only command.",nil) }
 			return s.showAnimePage(ctx,db,m.Chat.ID,0)
-		case "broadcast","pbroadcast","share","setstart","refreshassets","exportposters","exportassets":
+		case "broadcast","pbroadcast":
 			if !s.botOwner(userID)||m.Chat.Type!="private" { return s.sendText(ctx,m.Chat.ID,"Owner-only command.",nil) }
-			return s.sendText(ctx,m.Chat.ID,"This workflow is being migrated to the Go bot. It is not enabled in this build yet.",nil)
+			pin:=command=="pbroadcast"
+			if m.ReplyToMessage!=nil { if err:=s.enqueueBroadcast(ctx,db,m.ReplyToMessage.Chat.ID,m.ReplyToMessage.MessageID,pin);err!=nil{return err};return s.sendText(ctx,m.Chat.ID,"Broadcast queued. Delivery is running in the background.",nil) }
+			if err:=s.saveSession(ctx,db,userID,botSession{Stage:"broadcast_wait",ChatID:m.Chat.ID,MessageID:0,AnimeID:strconv.FormatBool(pin)});err!=nil{return err}
+			if pin{return s.sendText(ctx,m.Chat.ID,"Send the message to broadcast and pin. Its media and formatting will be copied.",nil)}
+			return s.sendText(ctx,m.Chat.ID,"Send the message to broadcast. Its media and formatting will be copied.",nil)
+		case "share","setstart","refreshassets","exportposters","exportassets":
+			if !s.botOwner(userID)||m.Chat.Type!="private" { return s.sendText(ctx,m.Chat.ID,"Owner-only command.",nil) }
+			return s.sendText(ctx,m.Chat.ID,"This workflow is still being migrated to Go.",nil)
 		default:
 			return nil
 		}
@@ -104,6 +111,11 @@ func (s *apiServer) processBotMessage(ctx context.Context,db *mongo.Database,m t
 				session.Stage="add_post";session.Names=names
 				if err:=s.saveSession(ctx,db,userID,session);err!=nil{return err}
 				return s.sendText(ctx,m.Chat.ID,"Now forward the canonical anime post from the data channel, or send its Telegram message link.",nil)
+			case "broadcast_wait":
+				pin:=session.AnimeID=="true"
+				if err:=s.enqueueBroadcast(ctx,db,m.Chat.ID,m.MessageID,pin);err!=nil{return err}
+				s.clearSession(ctx,db,userID)
+				return s.sendText(ctx,m.Chat.ID,"Broadcast queued. Delivery is running in the background.",nil)
 			case "add_post":
 				var postID int64
 				if m.ForwardFromChat!=nil { postID=m.ForwardFromMessageID }; if postID==0 && m.ForwardOrigin.MessageID!=0 { postID=m.ForwardOrigin.MessageID }
