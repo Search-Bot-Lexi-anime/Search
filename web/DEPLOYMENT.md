@@ -4,9 +4,11 @@ The repository root currently serves the existing Python/Telegram production app
 
 ## Required environment
 - `LEGACY_API_URL`: origin of the currently working Python API deployment, with no `/api` suffix (for example, set the actual service origin from your deployment dashboard). Next.js rewrites same-origin `/api/*` requests to this service, avoiding browser CORS requirements.
+- `GO_API_URL` (optional staged route): origin of the deployed Go API, with no path suffix. When present, only `/api/get-channel-link` is routed to Go; every other API continues to use Python until full route parity is proven.
+- Go service environment: `MONGODB_URI`, `DATABASE_NAME=Search`, and `BOT_TOKEN`. It must access the existing database, and the bot must be able to create/revoke invites in configured channels.
 - `NEXT_PUBLIC_SITE_URL`: the final public Next.js site origin, used for canonical metadata and sitemap URLs.
 
-Do not use a guessed domain. Verify the actual deployment origin before setting these values. The Mini App and manager are only connected to the legacy API after `LEGACY_API_URL` is configured.
+Do not use a guessed domain. Verify the actual deployment origin before setting these values. The Mini App and manager use the legacy API after `LEGACY_API_URL` is configured. Set `GO_API_URL` only after the Go service passes health/readiness and invite smoke tests. Do not route all APIs to Go yet: webhook, bot command and several legacy side-effect routes still run in Python.
 
 ## Telegram setup
 After the new Next.js deployment is verified over HTTPS, set the Telegram Web App URL/button to its `/app` route using the bot's existing configuration process. Do not change the bot's active production menu until the new route and backend connectivity pass smoke tests.
