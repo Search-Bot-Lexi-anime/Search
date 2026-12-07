@@ -66,7 +66,7 @@ func fuzzyAliasScore(query, alias string) int {
 	return best
 }
 
-func rankFuzzyCandidates(query string, candidates []bson.M, limit int) ([]map[string]any, bool) {
+func rankFuzzyCandidates(query string, candidates []bson.M, limit int) ([]map[string]any, bool, int) {
 	normalized := normalizeSearchText(query)
 	threshold := 62
 	if len([]rune(normalized))<=4 { threshold=55 }
@@ -79,6 +79,7 @@ func rankFuzzyCandidates(query string, candidates []bson.M, limit int) ([]map[st
 		for _, key := range []string{"alt_titles","search_aliases"} {
 			switch values:=anime[key].(type) {
 			case []any: for _,value:=range values { if text,ok:=value.(string);ok { aliases=append(aliases,text) } }
+			case bson.A: for _,value:=range values { if text,ok:=value.(string);ok { aliases=append(aliases,text) } }
 			case []string: aliases=append(aliases,values...)
 			}
 		}
@@ -87,6 +88,7 @@ func rankFuzzyCandidates(query string, candidates []bson.M, limit int) ([]map[st
 		for _,key:=range []string{"genres","categories"} {
 			switch values:=anime[key].(type) {
 			case []any: for _,value:=range values { if text,ok:=value.(string);ok&&strings.Contains(normalizeSearchText(text),normalized)&&68>best{best=68} }
+			case bson.A: for _,value:=range values { if text,ok:=value.(string);ok&&strings.Contains(normalizeSearchText(text),normalized)&&68>best{best=68} }
 			case []string: for _,text:=range values { if strings.Contains(normalizeSearchText(text),normalized)&&68>best{best=68} }
 			}
 		}
@@ -98,7 +100,8 @@ func rankFuzzyCandidates(query string, candidates []bson.M, limit int) ([]map[st
 		lt,_:=ranked[i]["title"].(string);rt,_:=ranked[j]["title"].(string)
 		return strings.ToLower(lt)<strings.ToLower(rt)
 	})
-	hasMore:=len(ranked)>limit
+	total:=len(ranked)
+	hasMore:=total>limit
 	if hasMore { ranked=ranked[:limit] }
-	return ranked,hasMore
+	return ranked,hasMore,total
 }
