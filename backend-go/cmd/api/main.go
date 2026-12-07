@@ -27,20 +27,26 @@ type apiServer struct {
 	client *mongo.Client
 	dbName string
 	botToken string
+	webhookSecret string
 	owners map[string]struct{}
 }
 
 func newRouter() *gin.Engine { return newRouterWithDependencies(nil, "Search", "", nil) }
 
 func newRouterWithDependencies(client *mongo.Client, dbName, botToken string, owners map[string]struct{}) *gin.Engine {
+	return newRouterWithWebhookDependencies(client, dbName, botToken, "", owners)
+}
+
+func newRouterWithWebhookDependencies(client *mongo.Client, dbName, botToken, webhookSecret string, owners map[string]struct{}) *gin.Engine {
 	if strings.TrimSpace(dbName) == "" { dbName = "Search" }
-	s := &apiServer{client: client, dbName: dbName, botToken: botToken, owners: owners}
+	s := &apiServer{client: client, dbName: dbName, botToken: botToken, webhookSecret: webhookSecret, owners: owners}
 	r := gin.New()
 	r.Use(gin.Recovery())
 	r.GET("/health", func(c *gin.Context) {
 		c.JSON(http.StatusOK, gin.H{"ok": true, "service": "lexi-anime-go", "status": "healthy"})
 	})
 	r.GET("/ready", s.ready)
+	r.POST("/telegram/webhook", s.telegramWebhook)
 	r.GET("/api/animes", s.listAnimes)
 	r.GET("/api/anime/:anime_id", s.getAnime)
 	r.GET("/api/search", s.searchAnime)
@@ -295,10 +301,10 @@ func main() {
 		cancel()
 		if err!=nil{log.Printf("MongoDB initial connection failed; readiness will remain closed: %v",err)}else{client=connected}
 	}
-	api := newRouterWithDependencies(client,dbName,os.Getenv("BOT_TOKEN"),loadOwnerIDs())
+	api := newRouterWithWebhookDependencies(client,dbName,os.Getenv("BOT_TOKEN"),os.Getenv("WEBHOOK_SECRET"),loadOwnerIDs())
 	workerCtx, stopWorkers := context.WithCancel(context.Background())
 	defer stopWorkers()
-	workerServer := &apiServer{client:client,dbName:dbName,botToken:os.Getenv("BOT_TOKEN"),owners:loadOwnerIDs()}
+	workerServer := &apiServer{client:client,dbName:dbName,botToken:os.Getenv("BOT_TOKEN"),webhookSecret:os.Getenv("WEBHOOK_SECRET"),owners:loadOwnerIDs()}
 	go runInviteRevokeWorker(workerCtx, workerServer)
 	server:=&http.Server{Addr:addr,Handler:api,ReadHeaderTimeout:5*time.Second,ReadTimeout:15*time.Second,WriteTimeout:30*time.Second,IdleTimeout:60*time.Second}
 	log.Printf("Lexi Anime Go API listening on %s",addr)
