@@ -62,6 +62,10 @@ func (s *apiServer) database() *mongo.Database {
 }
 
 func (s *apiServer) ready(c *gin.Context) {
+	if strings.TrimSpace(s.botToken) == "" {
+		c.JSON(http.StatusServiceUnavailable, gin.H{"ok": false, "status": "not_configured", "message": "BOT_TOKEN is required for Telegram invite operations."})
+		return
+	}
 	if s.client == nil {
 		c.JSON(http.StatusServiceUnavailable, gin.H{"ok": false, "status": "not_configured", "message": "MONGODB_URI is required before this service can accept traffic."})
 		return
