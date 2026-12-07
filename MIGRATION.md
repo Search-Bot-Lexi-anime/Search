@@ -22,7 +22,7 @@
 - Saved titles retain localStorage support and optionally sync across Telegram devices through the authenticated Go API.
 - React/Next catalogue manager at `/manage`.
 - Same-origin Next.js proxy to Python via `LEGACY_API_URL`; optional staged Go routing via `GO_API_URL` for invite creation, cloud saved titles and public anime details only.
-- Go/Gin MongoDB connection/readiness, catalogue listing, Atlas Search fuzzy autocomplete with regex fallback, home selections, signed owner access, catalogue CRUD/selections, Telegram invite generation, per-user/IP rate limiting, active-link persistence and restart-safe revocation sweeper.
+- Go/Gin MongoDB connection/readiness, catalogue listing, Atlas Search fuzzy autocomplete with typo-tolerant local fallback, home selections, signed owner access, catalogue CRUD/selections, Telegram invite generation, per-user/IP rate limiting, active-link persistence and restart-safe revocation sweeper.
 - Go reads and writes the same `web_anime_catalog` collection as the existing Python backend.
 - Fastify/Zod validation-only supporting service and shared TypeScript contracts.
 - CI for Go tests/vet, Next.js and TypeScript typecheck/build, and legacy Python syntax.
