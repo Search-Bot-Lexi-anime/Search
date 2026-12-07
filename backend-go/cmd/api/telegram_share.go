@@ -40,11 +40,11 @@ func (s *apiServer) processShareJob(ctx context.Context,db *mongo.Database,job b
 		if ctx.Err()!=nil{return ctx.Err()}
 		var row struct{ID string `bson:"id"`};if cur.Decode(&row)!=nil||row.ID==""{continue};processed++
 		postID,err:=strconv.ParseInt(row.ID,10,64);if err!=nil{continue}
-		_,_=db.Collection("telegram_share_jobs").UpdateOne(ctx,bson.M{"_id":jobID},bson.M{"$set":bson.M{"last_anime_id":row.ID}})
 		callCtx,cancel:=context.WithTimeout(ctx,8*time.Second)
 		err=callTelegram(callCtx,s.botToken,"copyMessage",map[string]any{"chat_id":job["destination_chat_id"],"from_chat_id":getenvDataChannel(),"message_id":postID},nil)
 		cancel()
 		if err!=nil{return fmt.Errorf("share post %s: %w",row.ID,err)}
+		_,_=db.Collection("telegram_share_jobs").UpdateOne(ctx,bson.M{"_id":jobID},bson.M{"$set":bson.M{"last_anime_id":row.ID}})
 		time.Sleep(60*time.Millisecond)
 	}
 	if err:=cur.Err();err!=nil{return err}
