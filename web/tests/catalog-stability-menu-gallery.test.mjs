@@ -22,13 +22,13 @@ test("drawer is independently scrollable, outside gestures close, and legacy ico
  const mini=src("src/app/app/MiniAppClient.tsx"),css=src("src/app/app/mini.css");
  assert.match(mini,/body\.style\.position="fixed"/);
  assert.match(mini,/root\.style\.overflow="hidden"/);
- assert.match(mini,/onTouchMove=\{e=>\{if\(e\.target===e\.currentTarget\)setDrawer\(false\)\}\}/);
- assert.match(mini,/onWheel=\{e=>\{if\(e\.target===e\.currentTarget\)setDrawer\(false\)\}\}/);
+ assert.ok(mini.includes("onTouchMove={e=>{if(e.target===e.currentTarget){e.preventDefault();e.stopPropagation();setDrawer(false)"),"outside touch must be consumed");
+ assert.ok(mini.includes("onWheel={e=>{if(e.target===e.currentTarget){e.preventDefault();e.stopPropagation();setDrawer(false)"),"outside wheel must be consumed");
  const sideMenu=mini.slice(mini.indexOf("{drawer&&"),mini.indexOf("{searchOpen"));
  assert.doesNotMatch(sideMenu,/\["profile","Profile"\]/);
  for(const icon of ["◷","✦","♡","◇","▦"])assert.ok(mini.includes(icon));
  assert.match(css,/overscroll-behavior:contain;touch-action:pan-y/);
- assert.match(css,/lx-drawer-shade\{position:fixed;inset:0;overscroll-behavior:none;touch-action:pan-y\}/);
+ assert.ok(css.includes(".lx-drawer-shade{touch-action:none;overscroll-behavior:none}"));
 });
 test("gallery images fit any aspect ratio without crop or hover zoom",()=>{
  for(const css of [src("src/app/app/mini.css"),src("src/app/anime/[anime_id]/anime.css")]){
@@ -49,6 +49,6 @@ test("secondary header menu also has no Profile and freezes underlying scroll",(
  const header=src("src/components/LexiHeader.tsx");
  assert.doesNotMatch(header,/\["Profile","\/?view=profile"\]/);
  assert.match(header,/root\.style\.overflow="hidden"/);
- assert.match(header,/onTouchMove=\{e=>\{if\(e\.target===e\.currentTarget\)setMenu\(false\)\}\}/);
+ assert.ok(header.includes("onTouchMove={e=>{if(e.target===e.currentTarget){e.preventDefault();e.stopPropagation();setMenu(false)"),"outside header drawer touch must be consumed");
  assert.match(src("src/app/globals.css"),/lx-global-nav-panel\{overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y/);
 });
