@@ -3,7 +3,7 @@
   "crons": [
     {
       "path": "/internal/worker",
-      "schedule": "* * * * *"
+      "schedule": "0 0 * * *"
     }
   ]
 }
