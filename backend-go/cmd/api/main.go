@@ -218,7 +218,7 @@ func (s *apiServer) adminCatalog(c *gin.Context){
 
 func loadOwnerIDs() map[string]struct{} {
 	owners:=map[string]struct{}{}
-	for key,value:=range os.Environ(){parts:=strings.SplitN(value,"=",2);if len(parts)!=2{continue};name:=parts[0]
+	for _,value:=range os.Environ(){parts:=strings.SplitN(value,"=",2);if len(parts)!=2{continue};name:=parts[0]
 		if name=="OWNER_ID"||name=="OWNER_IDS"||(strings.HasPrefix(name,"OWNER_ID_")&&len(name)>9){for _,id:=range strings.Split(parts[1],","){id=strings.TrimSpace(id);if id!=""{if _,err:=strconv.ParseInt(id,10,64);err==nil{owners[id]=struct{}{}}}}}
 	}
 	return owners
