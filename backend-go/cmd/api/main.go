@@ -52,6 +52,7 @@ func newRouterWithDependencies(client *mongo.Client, dbName, botToken string, ow
 	r.GET("/api/admin/catalog", s.adminCatalog)
 	r.POST("/api/admin/catalog", s.createCatalog)
 	r.PUT("/api/admin/catalog/:anime_id", s.updateCatalog)
+	r.PUT("/api/admin/catalog/:anime_id/visuals", s.updateCatalogVisuals)
 	r.DELETE("/api/admin/catalog/:anime_id", s.deleteCatalog)
 	r.PUT("/api/admin/catalog-selections", s.updateCatalogSelections)
 	return r
