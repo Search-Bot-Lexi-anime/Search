@@ -9,6 +9,10 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
+	"sort"
+
+	"golang.org/x/text/unicode/norm"
 
 	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/mongo"
@@ -184,14 +188,51 @@ func (s *apiServer) deliverAnimeMatch(ctx context.Context,db *mongo.Database,cha
 	catalog,err:=db.Collection("anime").Find(ctx,bson.M{},options.Find().SetProjection(bson.M{"_id":0,"id":1,"key":1,"link":1}).SetLimit(3000))
 	if err!=nil{return err};defer catalog.Close(ctx)
 	type result struct{ID string `bson:"id"`;Key string `bson:"key"`;Link string `bson:"link"`}
-	best:=result{};q:=normalizeSearch(query);bestScore:=0
-	for catalog.Next(ctx){var row result;if catalog.Decode(&row)!=nil{continue};for _,alias:=range strings.Split(row.Key,","){candidate:=normalizeSearch(alias);if candidate==q&&q!=""{best=row;bestScore=100;break};score:=tokenOverlap(q,candidate);if score>bestScore{best=row;bestScore=score}};if bestScore==100{break}}
-	if catalog.Err()!=nil{return catalog.Err()};if best.ID==""||bestScore<60{return nil}
+	q:=cleanBotQuery(query);qWords:=searchWords(q);best:=result{};bestScore:=-1.0;bestCoverage:=0.0
+	for catalog.Next(ctx){
+		var row result;if catalog.Decode(&row)!=nil{continue}
+		for _,alias:=range strings.Split(row.Key,","){
+			candidate:=cleanBotQuery(alias);if candidate==""{continue}
+			if candidate==q{best=row;bestScore=100;bestCoverage=1;break}
+			cWords:=searchWords(candidate);if len(cWords)==0||len(qWords)==0{continue}
+			matched:=0
+			for _,qw:=range qWords{for _,cw:=range cWords{if qw==cw||(len([]rune(qw))>=4&&len([]rune(cw))>=4&&editRatio(qw,cw)>=88){matched++;break}}}
+			coverage:=float64(matched)/float64(len(qWords))
+			score:=maxScore(wRatio(q,candidate),editRatio(q,candidate),tokenSortRatio(q,candidate))
+			if len(qWords)==1 {if len([]rune(qWords[0]))<4||coverage<1||score<90{continue}} else if coverage<0.67||score<82{continue}
+			if coverage>bestCoverage||(coverage==bestCoverage&&score>bestScore){best=row;bestScore=score;bestCoverage=coverage}
+		}
+		if bestScore==100{break}
+	}
+	if catalog.Err()!=nil{return catalog.Err()};if best.ID==""{return nil}
 	postID,_:=strconv.ParseInt(best.ID,10,64);if postID==0{return nil}
 	return callTelegram(ctx,s.botToken,"copyMessage",map[string]any{"chat_id":chatID,"from_chat_id":os.Getenv("DATA_CHANNEL"),"message_id":postID,"reply_markup":resultButtonMarkup(ctx,db,best.Link)},nil)
 }
-func normalizeSearch(v string)string{return strings.ToLower(strings.Join(strings.Fields(strings.TrimSpace(v))," "))}
-func tokenOverlap(a,b string)int{if a==""||b==""{return 0};aw:=strings.Fields(a);bw:=strings.Fields(b);hit:=0;for _,x:=range aw{for _,y:=range bw{if x==y{hit++;break}}};return hit*100/len(aw)}
+func cleanBotQuery(value string)string{
+	value=norm.NFKC.String(strings.ToLower(value));var b strings.Builder
+	for _,r:=range value{if unicode.IsLetter(r)||unicode.IsNumber(r)||unicode.IsSpace(r){b.WriteRune(r)}else{b.WriteRune(' ')}}
+	return strings.Join(strings.Fields(b.String())," ")
+}
+func searchWords(value string)[]string{out:=[]string{};for _,word:=range strings.Fields(value){if len([]rune(word))>=3{out=append(out,word)}};return out}
+func editRatio(a,b string)float64{
+	ar,br:=[]rune(a),[]rune(b);if len(ar)+len(br)==0{return 100};if len(ar)==0||len(br)==0{return 0}
+	prev:=make([]int,len(br)+1);for j:=range prev{prev[j]=j}
+	for i,ra:=range ar{cur:=make([]int,len(br)+1);cur[0]=i+1;for j,rb:=range br{cost:=0;if ra!=rb{cost=1};cur[j+1]=minInt(cur[j]+1,prev[j+1]+1,prev[j]+cost)};prev=cur}
+	return 100*float64(len(ar)+len(br)-prev[len(br)])/float64(len(ar)+len(br))
+}
+func tokenSortRatio(a,b string)float64{aw,bw:=strings.Fields(a),strings.Fields(b);sort.Strings(aw);sort.Strings(bw);return editRatio(strings.Join(aw," "),strings.Join(bw," "))}
+func wRatio(a,b string)float64{
+	base:=editRatio(a,b);partial:=partialRatio(a,b)*0.90;sorted:=tokenSortRatio(a,b)*0.95
+	return maxScore(base,partial,sorted)
+}
+func partialRatio(a,b string)float64{
+	ar,br:=[]rune(a),[]rune(b);if len(ar)>len(br){ar,br=br,ar};if len(ar)==0{return 0};if len(ar)==len(br){return editRatio(string(ar),string(br))}
+	best:=0.0;for i:=0;i+len(ar)<=len(br);i++{score:=editRatio(string(ar),string(br[i:i+len(ar)]));if score>best{best=score};if best==100{return best}};return best
+}
+func maxScore(values ...float64)float64{best:=0.0;for _,v:=range values{if v>best{best=v}};return best}
+func minInt(values ...int)int{best:=values[0];for _,v:=range values[1:]{if v<best{best=v}};return best}
+func normalizeSearch(v string)string{return cleanBotQuery(v)}
+func tokenOverlap(a,b string)int{return int(editRatio(cleanBotQuery(a),cleanBotQuery(b)))}
 func resultButtonMarkup(ctx context.Context,db *mongo.Database,link string)any{
 	rows:=[][]tgKeyboardButton{}
 	var cfg struct{Fixed string `bson:"fixed_button_text"`;CustomEnabled bool `bson:"custom_enabled"`;CustomText string `bson:"custom_button_text"`;CustomURL string `bson:"custom_button_url"`}
