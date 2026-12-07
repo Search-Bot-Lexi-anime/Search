@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import "./anime.css";
+import PosterImage from "@/components/PosterImage";
 
 type Anime = {
   anime_id: string;
@@ -127,11 +128,9 @@ export default async function AnimePage({ params }: PageProps) {
           ) : null}
           <div className="anime-hero-shade" />
           <div className="anime-hero-content">
-            {anime.poster_url ? (
-              <div className="anime-poster-frame">
-                <img className="anime-poster" src={anime.poster_url} alt={anime.title + " poster"} fetchPriority="high" />
-              </div>
-            ) : null}
+            <div className="anime-poster-frame">
+              <PosterImage className="anime-poster" animeId={anime.anime_id} fallbackUrl={anime.poster_url} alt={anime.title + " poster"} fetchPriority="high" />
+            </div>
             <div className="anime-copy">
               <p className="anime-kicker">LEXI ANIME <span>•</span> TITLE PROFILE</p>
               <div className="anime-format-row">
