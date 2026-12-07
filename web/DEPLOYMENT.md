@@ -6,7 +6,9 @@ The repository root currently serves the existing Python/Telegram production app
 - `LEGACY_API_URL`: origin of the currently working Python API deployment, with no `/api` suffix (for example, set the actual service origin from your deployment dashboard). Next.js rewrites same-origin `/api/*` requests to this service, avoiding browser CORS requirements.
 - `GO_API_URL` (optional staged route): origin of the deployed Go API, with no path suffix. When present, only `/api/get-channel-link` and `/api/saved` are routed to Go; every other API continues to use Python until full route parity is proven. Saved-title sync requires a valid Telegram Mini App session and gracefully retains browser local storage when unavailable.
 - Go service environment: `MONGODB_URI`, `DATABASE_NAME=Search`, and `BOT_TOKEN`. It must access the existing database, and the bot must be able to create/revoke invites in configured channels.
-- `NEXT_PUBLIC_SITE_URL`: the final public Next.js site origin, used for canonical metadata and sitemap URLs.\n\nWhen `GO_API_URL` is configured, public `/anime/:anime_id` pages render on the server with title/synopsis metadata, and `/sitemap.xml` includes the first 100 catalogue entries. The `/manage` workspace remains `noindex`.
+- `NEXT_PUBLIC_SITE_URL`: the final public Next.js site origin, used for canonical metadata and sitemap URLs.
+
+When `GO_API_URL` is configured, public `/anime/:anime_id` pages render on the server with title/synopsis metadata, and `/sitemap.xml` includes the first 100 catalogue entries. The `/manage` workspace remains `noindex`.
 
 Do not use a guessed domain. Verify the actual deployment origin before setting these values. The Mini App and manager use the legacy API after `LEGACY_API_URL` is configured. Set `GO_API_URL` only after the Go service passes health/readiness and invite smoke tests. Do not route all APIs to Go yet: webhook, bot command and several legacy side-effect routes still run in Python.
 
