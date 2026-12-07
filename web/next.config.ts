@@ -8,7 +8,10 @@ const nextConfig: NextConfig = {
     const goApi = (process.env.GO_API_URL || "").replace(/\/+$/, "");
     const rules: { source: string; destination: string }[] = [];
     // Only send the invite endpoint to Go until the remaining bot/API routes have parity.
-    if (goApi) rules.push({ source: "/api/get-channel-link", destination: goApi + "/api/get-channel-link" });
+    if (goApi) {
+      rules.push({ source: "/api/get-channel-link", destination: goApi + "/api/get-channel-link" });
+      rules.push({ source: "/api/saved", destination: goApi + "/api/saved" });
+    }
     if (legacyApi) rules.push({ source: "/api/:path*", destination: legacyApi + "/api/:path*" });
     return rules;
   },
