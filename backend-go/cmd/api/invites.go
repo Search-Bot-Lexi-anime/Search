@@ -151,6 +151,9 @@ func (s *apiServer) revokeDueInvites(ctx context.Context) {
 }
 
 func runInviteRevokeWorker(ctx context.Context, s *apiServer) {
+	if db := s.database(); db != nil {
+		_, _ = db.Collection("web_active_links").Indexes().CreateOne(ctx, mongo.IndexModel{Keys:bson.D{{Key:"revoke_at",Value:1}}, Options:options.Index().SetName("web_active_links_revoke_at_idx")})
+	}
 	ticker := time.NewTicker(5*time.Second); defer ticker.Stop()
 	for { select { case <-ctx.Done(): return; case <-ticker.C:
 		workCtx, cancel := context.WithTimeout(ctx, 20*time.Second); s.revokeDueInvites(workCtx); cancel()
