@@ -5,8 +5,12 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   async rewrites() {
     const legacyApi = (process.env.LEGACY_API_URL || "").replace(/\/+$/, "");
-    if (!legacyApi) return [];
-    return [{ source: "/api/:path*", destination: legacyApi + "/api/:path*" }];
+    const goApi = (process.env.GO_API_URL || "").replace(/\/+$/, "");
+    const rules = [];
+    // Only send the invite endpoint to Go until the remaining bot/API routes have parity.
+    if (goApi) rules.push({ source: "/api/get-channel-link", destination: goApi + "/api/get-channel-link" });
+    if (legacyApi) rules.push({ source: "/api/:path*", destination: legacyApi + "/api/:path*" });
+    return rules;
   },
 };
 
