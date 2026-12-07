@@ -1,28 +1,36 @@
-# Lexi Anime Go API
+# Lexi Anime Go backend
 
-Gin service with MongoDB-backed catalogue APIs. This is a compatibility implementation, not yet a production cutover replacement.
+This is the Go migration target for the existing Python/Aiogram bot and Flask API. The migration is in progress; the Python service remains the production entrypoint until all routes, Telegram update types, side effects, scheduled work, and deployment routing have been ported.
 
-## Implemented routes
-- `GET /health`: process liveness.
-- `GET /ready`: MongoDB and Telegram configuration check; stays 503 until both `MONGODB_URI` and `BOT_TOKEN` are configured and MongoDB is reachable.
-- `GET /api/animes`: catalogue listing, title/category filters, bounded pagination and legacy response headers.
-- `GET /api/anime/:anime_id`: public single-title detail endpoint used by server-rendered SEO pages.
-- `GET /api/search`: Atlas Search fuzzy autocomplete using the `lexi_anime_search` index, with a typo-tolerant Levenshtein-based local fallback when the index is unavailable. Its ranking is not an exact RapidFuzz WRatio match.
-- `GET /api/catalog-selections`: saved home sections and documented defaults.
-- `GET/PUT /api/saved`: Telegram-authenticated cloud saved-title sync, with catalogue ID validation and a 1,000-title cap.
-- `POST /api/get-channel-link`: Telegram WebApp identity/IP rate limiting, single-use 60-second invite creation, durable MongoDB record, and automatic revocation sweeper that recovers overdue links after restarts.
-- `POST /telegram/webhook`: staged Telegram secret-token validation, durable update claims/idempotency, retryable processing leases, and immediate revocation for tracked invite links on join-request/member updates. This endpoint intentionally is not routed from production until full bot-handler parity is complete.
-- `GET /api/admin/access`, `GET/POST /api/admin/catalog`, `PUT/DELETE /api/admin/catalog/:anime_id`, `PUT /api/admin/catalog-selections`: owner-only catalogue management with Telegram WebApp initData HMAC validation and owner allowlist.
-- `PUT /api/admin/catalog/:anime_id/visuals`: save a manually curated gallery (10–40 unique HTTP(S) images).
-- `POST /api/admin/catalog/:anime_id/refresh-visuals`: title-verified TMDB artwork refresh for poster, banner, logo, portrait mobile artwork and gallery. Requires `TMDB_API`; refuses to overwrite artwork if no confident Japanese/Chinese animation match is found.
+## Current Go API
+
+- Health/readiness: `GET /health`, `GET /ready`.
+- Public catalogue: `GET /api/animes`, `GET /api/anime/:anime_id`, `GET /api/search`, `GET /api/catalog-selections`.
+- Mini App: `GET/PUT /api/saved`, owner access and catalogue CRUD, visual curation and TMDB refresh.
+- Channel invite: `POST /api/get-channel-link`, rate limited and backed by persisted invite records and revocation worker.
+- Telegram webhook: validates Telegram's secret token and persists update claims for idempotent processing.
+- Telegram update dispatch: messages, edited messages, channel posts and callback queries now enter the Go bot dispatcher; join-request/member updates continue to revoke tracked single-use invite links.
+- Initial bot commands: `/start`, `/commands`, `/settings`, `/add`, `/show`; saved-title delivery uses the existing `anime` collection.
+- Owner flows: add-title aliases and forwarded data-channel post persistence; saved-title pagination/detail navigation.
+- Broadcast: `/broadcast` and `/pbroadcast` create persistent MongoDB jobs. A worker copies the source message to active users and optionally pins it, persisting recipient progress for chunked retries.
+
+## Remaining migration work
+
+- Full Aiogram parity for every command, callback and input state, including all start-message media/button options, result-button settings, anime replacement/link editing, and complete owner UI cleanup.
+- `/share` destination selection, permissions, export jobs and resumable delivery.
+- Poster/image archive exports, asset refresh workflows and their chunking/progress state.
+- Exact Python RapidFuzz `WRatio`/ratio/token-sort scoring and alias enrichment parity. The current Go matcher is a basic fallback, not a ranking-equivalent replacement.
+- Full webhook update coverage and exact legacy user/session migration behaviour.
+- Replace process-local background worker assumptions with Vercel-compatible durable queue/scheduled execution. A worker goroutine inside a conventional server process is not a reliable Vercel Function scheduler.
+- Vercel Go Function routing/build configuration for the Go API and Telegram webhook, while preserving the existing frontend/static routes.
+- MongoDB integration tests, Telegram API mock tests, browser E2E and deployment verification.
 
 ## Environment
-- `MONGODB_URI` (required for readiness and data routes)
-- `DATABASE_NAME` (defaults to `Search`)
-- `BOT_TOKEN` (required for invite creation/revocation and owner routes), `OWNER_ID` / `OWNER_IDS` (required for owner routes), `WEBHOOK_SECRET` (required to authenticate the staged `/telegram/webhook` endpoint), `TMDB_API` (required only for provider-backed artwork refresh)
-- `ADDR` (defaults to `:8080`)
 
-MongoDB uses the existing `web_anime_catalog` and `web_catalog_settings` collections. The catalogue collection name intentionally matches the legacy Python API and the migration contract; do not create or switch to a parallel catalogue collection. Public projections omit Telegram channel/chat IDs. Writes preserve the existing catalogue document fields handled by the admin form and reject non-HTTP(S) media URLs. The existing Python service remains the production API until route/side-effect parity and integration tests are complete.
+- `MONGODB_URI` and `DATABASE_NAME` (defaults to `Search`).
+- `BOT_TOKEN`, `WEBHOOK_SECRET`, `OWNER_ID` / `OWNER_IDS`.
+- `DATA_CHANNEL` for saved Telegram posts and bot delivery.
+- `TMDB_API` for provider-backed visual refresh.
+- `ADDR` for the standalone server (defaults to `:8080`).
 
-## Not yet ported
-Bot commands/callbacks, owner settings, webhook delivery for the full update set, queue processing for bot commands, broadcast, poster/export generation, scheduled jobs, and Atlas Search/RapidFuzz score parity remain on the legacy Python implementation. Go now has an isolated, tested join-event webhook slice, but it is not a replacement for the complete Aiogram dispatcher. Invite creation and time-based revocation are now implemented in Go; Python remains the active webhook/bot owner and can still revoke links when join updates arrive. Keep Python production routing active until disposable-MongoDB integration tests, Telegram API mocks, browser E2E, deployment and rollback checks pass.
+The Go code deliberately reuses the legacy `anime`, `users`, `bot_settings`, `web_anime_catalog`, `web_active_links` and webhook collections. Do not create parallel collections for the same records.
