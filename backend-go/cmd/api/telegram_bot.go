@@ -4,9 +4,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"net/url"
+	"os"
 	"regexp"
-	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -25,6 +24,9 @@ type tgMessage struct {
 	Text string `json:"text"`
 	Caption string `json:"caption"`
 	ReplyToMessage *tgMessage `json:"reply_to_message"`
+	ForwardFromChat *tgChat `json:"forward_from_chat"`
+	ForwardFromMessageID int64 `json:"forward_from_message_id"`
+	ForwardOrigin struct { Type string `json:"type"`; Chat struct { ID int64 `json:"id"` } `json:"chat"`; MessageID int64 `json:"message_id"` } `json:"forward_origin"`
 	Entities []struct{Type string `json:"type"`; Offset int `json:"offset"`; Length int `json:"length"`} `json:"entities"`
 }
 type tgCallback struct { ID string `json:"id"`; From tgUser `json:"from"`; Message *tgMessage `json:"message"`; Data string `json:"data"` }
@@ -104,11 +106,11 @@ func (s *apiServer) processBotMessage(ctx context.Context,db *mongo.Database,m t
 				return s.sendText(ctx,m.Chat.ID,"Now forward the canonical anime post from the data channel, or send its Telegram message link.",nil)
 			case "add_post":
 				var postID int64
-				if m.ForwardFromChatID!=0 { postID=m.ForwardFromMessageID }
+				if m.ForwardFromChat!=nil { postID=m.ForwardFromMessageID }; if postID==0 && m.ForwardOrigin.MessageID!=0 { postID=m.ForwardOrigin.MessageID }
 				if postID==0 { re:=regexp.MustCompile(`(?:https?://)?t\.me/(?:c/)?[^/]+/(\d+)`);match:=re.FindStringSubmatch(text);if len(match)==2{postID,_=strconv.ParseInt(match[1],10,64)} }
 				if postID==0 { return s.sendText(ctx,m.Chat.ID,"I couldn't read the data-channel post. Forward the post or send its message link.",nil) }
 				link:=m.Text
-				if !strings.HasPrefix(link,"https://")&&!strings.HasPrefix(link,"http://"){link="https://t.me/c/"+strings.TrimPrefix(osenv("DATA_CHANNEL"),"-100")+"/"+strconv.FormatInt(postID,10)}
+				if !strings.HasPrefix(link,"https://")&&!strings.HasPrefix(link,"http://"){link="https://t.me/c/"+strings.TrimPrefix(os.Getenv("DATA_CHANNEL"),"-100")+"/"+strconv.FormatInt(postID,10)}
 				_,err:=db.Collection("anime").InsertOne(ctx,bson.M{"id":strconv.FormatInt(postID,10),"key":strings.Join(session.Names,", "),"link":link,"created_at":time.Now().UTC()})
 				if err!=nil { if mongo.IsDuplicateKeyError(err){return s.sendText(ctx,m.Chat.ID,"That post is already saved.",nil)};return err }
 				s.clearSession(ctx,db,userID);return s.sendText(ctx,m.Chat.ID,"<b>Anime saved.</b>\n"+strings.Join(session.Names,", "),nil)
@@ -118,8 +120,6 @@ func (s *apiServer) processBotMessage(ctx context.Context,db *mongo.Database,m t
 	if text=="" { return nil }
 	return s.deliverAnimeMatch(ctx,db,m.Chat.ID,text)
 }
-func osenv(k string)string{return strings.TrimSpace(getenv(k))}
-var getenv=func(k string)string{return ""}
 func splitAliases(value string)[]string{
 	parts:=regexp.MustCompile(`[,\n]+`).Split(value,-1);out:=[]string{};seen:=map[string]bool{}
 	for _,part:=range parts{v:=strings.TrimSpace(part);if v!=""&&!seen[strings.ToLower(v)]{seen[strings.ToLower(v)]=true;out=append(out,v);if len(out)>=30{break}}};return out
@@ -132,7 +132,7 @@ func (s *apiServer) deliverAnimeMatch(ctx context.Context,db *mongo.Database,cha
 	for catalog.Next(ctx){var row result;if catalog.Decode(&row)!=nil{continue};for _,alias:=range strings.Split(row.Key,","){candidate:=normalizeSearch(alias);if candidate==q&&q!=""{best=row;bestScore=100;break};score:=tokenOverlap(q,candidate);if score>bestScore{best=row;bestScore=score}};if bestScore==100{break}}
 	if catalog.Err()!=nil{return catalog.Err()};if best.ID==""||bestScore<60{return nil}
 	postID,_:=strconv.ParseInt(best.ID,10,64);if postID==0{return nil}
-	return callTelegram(ctx,s.botToken,"copyMessage",map[string]any{"chat_id":chatID,"from_chat_id":getenv("DATA_CHANNEL"),"message_id":postID,"reply_markup":resultButtonMarkup(best.Link)},nil)
+	return callTelegram(ctx,s.botToken,"copyMessage",map[string]any{"chat_id":chatID,"from_chat_id":os.Getenv("DATA_CHANNEL"),"message_id":postID,"reply_markup":resultButtonMarkup(best.Link)},nil)
 }
 func normalizeSearch(v string)string{return strings.ToLower(strings.Join(strings.Fields(strings.TrimSpace(v))," "))}
 func tokenOverlap(a,b string)int{if a==""||b==""{return 0};aw:=strings.Fields(a);bw:=strings.Fields(b);hit:=0;for _,x:=range aw{for _,y:=range bw{if x==y{hit++;break}}};return hit*100/len(aw)}
@@ -173,6 +173,3 @@ func (s *apiServer) processBotCallback(ctx context.Context,db *mongo.Database,q 
 	}
 }
 func escapeHTML(v string)string{r:=strings.NewReplacer("&","&amp;","<","&lt;",">","&gt;","\"","&quot;");return r.Replace(v)}
-var _ = errors.Is
-var _ = url.QueryEscape
-var _ = sort.Strings
