@@ -2,6 +2,21 @@
 
 The website and Telegram Mini App are the same `web/` application and the same Cloudflare Worker deployment. Existing `/`, `/app`, `/anime/:anime_id`, `/manage`, robots and sitemap routes are retained. Next.js rendering and the same-origin `/api/*` pass-through are frontend delivery; all database access, bot handlers, business rules and authorization stay in the Vercel Go backend.
 
+## Verified 2026-12-07 build failure and corrected deployment
+
+The Cloudflare build log confirms `npm run build` succeeded and the automatic OpenNext adapter generated `.open-next/worker.js` and `.open-next/assets`. The dashboard deploy command `npx wrangler deploy` then failed with **Missing entry-point to Worker script or to assets directory** because the repository had no `wrangler.jsonc`.
+
+The committed `web/wrangler.jsonc` now explicitly selects the existing `search` Worker, the actual generated OpenNext worker entrypoint and static assets. `keep_vars: true` preserves the existing Cloudflare dashboard `GO_API_URL` and `WEB_APP_URL` values during Wrangler deployment.
+
+**Existing Cloudflare Workers Builds settings (Root Directory `web`):**
+
+- Build command: `npm run build` (the current automatic Wrangler integration detects OpenNext and runs the adapter build at deploy time), or `npm run build:cloudflare`
+- Deploy command: `npx wrangler deploy` (now explicitly configured via `wrangler.jsonc`).
+- If editing commands manually, prefer `npm run build:cloudflare` for build and `npx wrangler deploy` for deploy; do not run two independent adapters to upload the same artifact.
+- No new Worker is needed, and no backend secret belongs in Cloudflare.
+
+The app's public `/api/*` rewrite uses the known Go production origin as fallback when Cloudflare only supplies `GO_API_URL` at runtime (instead of also at build time). After the next successful Worker deployment verify `/`, `/app`, and `/api/search?q=naruto` before assigning the Mini App menu.
+
 ## Existing Cloudflare Workers Builds project
 
 Connect the existing Worker to `Search-Bot-Lexi-anime/Search`, branch `main`, root directory `web`. Do not create a second Worker for Telegram. The existing Worker name and public domain must be taken from its dashboard, not guessed.
