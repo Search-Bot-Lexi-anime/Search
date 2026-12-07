@@ -24,6 +24,7 @@ type tgMessage struct {
 	Text string `json:"text"`
 	Caption string `json:"caption"`
 	ReplyToMessage *tgMessage `json:"reply_to_message"`
+	ReplyMarkup struct { InlineKeyboard [][]struct { URL string `json:"url"`; Text string `json:"text"` } `json:"inline_keyboard"` } `json:"reply_markup"`
 	ForwardFromChat *tgChat `json:"forward_from_chat"`
 	ForwardFromMessageID int64 `json:"forward_from_message_id"`
 	ForwardOrigin struct { Type string `json:"type"`; Chat struct { ID int64 `json:"id"` } `json:"chat"`; MessageID int64 `json:"message_id"` } `json:"forward_origin"`
@@ -85,7 +86,7 @@ func (s *apiServer) processBotMessage(ctx context.Context,db *mongo.Database,m t
 			}})
 		case "add":
 			if !s.botOwner(userID)||m.Chat.Type!="private" { return s.sendText(ctx,m.Chat.ID,"Owner-only command.",nil) }
-			return s.saveSession(ctx,db,userID,botSession{Stage:"add_names",ChatID:m.Chat.ID})
+			if err:=s.saveSession(ctx,db,userID,botSession{Stage:"add_names",ChatID:m.Chat.ID});err!=nil{return err};return s.sendText(ctx,m.Chat.ID,"<b>ADD ANIME</b>\nSend alternate anime names separated by commas or new lines.",nil)
 		case "show":
 			if !s.botOwner(userID)||m.Chat.Type!="private" { return s.sendText(ctx,m.Chat.ID,"Owner-only command.",nil) }
 			return s.showAnimePage(ctx,db,m.Chat.ID,0)
@@ -109,8 +110,9 @@ func (s *apiServer) processBotMessage(ctx context.Context,db *mongo.Database,m t
 				if m.ForwardFromChat!=nil { postID=m.ForwardFromMessageID }; if postID==0 && m.ForwardOrigin.MessageID!=0 { postID=m.ForwardOrigin.MessageID }
 				if postID==0 { re:=regexp.MustCompile(`(?:https?://)?t\.me/(?:c/)?[^/]+/(\d+)`);match:=re.FindStringSubmatch(text);if len(match)==2{postID,_=strconv.ParseInt(match[1],10,64)} }
 				if postID==0 { return s.sendText(ctx,m.Chat.ID,"I couldn't read the data-channel post. Forward the post or send its message link.",nil) }
-				link:=m.Text
-				if !strings.HasPrefix(link,"https://")&&!strings.HasPrefix(link,"http://"){link="https://t.me/c/"+strings.TrimPrefix(os.Getenv("DATA_CHANNEL"),"-100")+"/"+strconv.FormatInt(postID,10)}
+				link:=""
+				for _,row:=range m.ReplyMarkup.InlineKeyboard { for _,button:=range row { if strings.HasPrefix(button.URL,"https://")||strings.HasPrefix(button.URL,"http://"){link=button.URL;break} };if link!=""{break} }
+				if link=="" { link="https://t.me/c/"+strings.TrimPrefix(os.Getenv("DATA_CHANNEL"),"-100")+"/"+strconv.FormatInt(postID,10) }
 				_,err:=db.Collection("anime").InsertOne(ctx,bson.M{"id":strconv.FormatInt(postID,10),"key":strings.Join(session.Names,", "),"link":link,"created_at":time.Now().UTC()})
 				if err!=nil { if mongo.IsDuplicateKeyError(err){return s.sendText(ctx,m.Chat.ID,"That post is already saved.",nil)};return err }
 				s.clearSession(ctx,db,userID);return s.sendText(ctx,m.Chat.ID,"<b>Anime saved.</b>\n"+strings.Join(session.Names,", "),nil)
