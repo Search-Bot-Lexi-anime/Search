@@ -44,3 +44,11 @@ test("only unused static legacy website files are removed, new website and bot r
  assert.doesNotMatch(python,/send_from_directory\(FRONTEND_DIR/);
  assert.match(python,/@health_app\.get\("\/manage"\)/);
 });
+
+test("secondary header menu also has no Profile and freezes underlying scroll",()=>{
+ const header=src("src/components/LexiHeader.tsx");
+ assert.doesNotMatch(header,/\["Profile","\/?view=profile"\]/);
+ assert.match(header,/root\.style\.overflow="hidden"/);
+ assert.match(header,/onTouchMove=\{e=>\{if\(e\.target===e\.currentTarget\)setMenu\(false\)\}\}/);
+ assert.match(src("src/app/globals.css"),/lx-global-nav-panel\{overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y/);
+});
