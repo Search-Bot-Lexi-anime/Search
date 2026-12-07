@@ -132,29 +132,62 @@ func (s *apiServer) searchAnime(c *gin.Context) {
 	db, ok := s.requireDatabase(c); if !ok { return }
 	query := strings.TrimSpace(c.Query("q"))
 	if len(query)>100 { query=query[:100] }
-	if len([]rune(query))<2 { c.JSON(http.StatusOK, gin.H{"query":query,"results":[]any{},"total":0,"engine":"none","has_more":false}); return }
+	if len([]rune(query))<2 { c.JSON(http.StatusOK,gin.H{"query":query,"results":[]any{},"total":0,"engine":"none","has_more":false}); return }
 	limit, valid := parseBoundedInt(c.Query("limit"),30,1,50)
 	if !valid { c.JSON(http.StatusBadRequest,gin.H{"error":"limit must be a valid positive integer"}); return }
-	filter:=bson.M{"is_hub":bson.M{"$ne":true}}
 	category:=strings.ToLower(strings.TrimSpace(c.Query("category")))
-	if category!="" && category!="all" && category!="catalog" {
-		if category=="ongoing" { filter["$or"]=bson.A{bson.M{"is_ongoing":true},bson.M{"status":"RELEASING"},bson.M{"categories":"ongoing"}} } else { filter["categories"]=category }
+	filters:=bson.M{"is_hub":bson.M{"$ne":true}}
+	if category!=""&&category!="all"&&category!="catalog" {
+		if category=="ongoing" { filters["$or"]=bson.A{bson.M{"is_ongoing":true},bson.M{"status":"RELEASING"},bson.M{"categories":"ongoing"}} } else { filters["categories"]=category }
 	}
-	if raw:=strings.TrimSpace(c.Query("year")); raw!="" { year,err:=strconv.Atoi(raw); if err!=nil { c.JSON(http.StatusBadRequest,gin.H{"error":"year must be numeric"}); return }; filter["year"]=year }
-	for _,key:=range []string{"format","status"} { if v:=strings.TrimSpace(c.Query(key));v!="" { filter[key]=v } }
-	pattern:=primitive.Regex{Pattern:regexp.QuoteMeta(query),Options:"i"}
-	filter["$and"]=bson.A{
-		bson.M{"$or":bson.A{bson.M{"title":pattern},bson.M{"alt_titles":pattern},bson.M{"title_english":pattern},bson.M{"title_romaji":pattern},bson.M{"title_japanese":pattern},bson.M{"title_hindi":pattern},bson.M{"search_aliases":pattern},bson.M{"anilist_query":pattern},bson.M{"genres":pattern},bson.M{"categories":pattern}}},
+	if raw:=strings.TrimSpace(c.Query("year"));raw!="" { year,err:=strconv.Atoi(raw);if err!=nil{c.JSON(400,gin.H{"error":"year must be numeric"});return};filters["year"]=year }
+	for _,key:=range []string{"format","status"} { if value:=strings.TrimSpace(c.Query(key));value!=""{filters[key]=value} }
+
+	paths:=[]string{"title","alt_titles","title_english","title_romaji","title_japanese","title_hindi","search_aliases","anilist_query"}
+	should:=bson.A{}
+	for _,path:=range paths {
+		boost:=5
+		if path=="title"||path=="title_english"||path=="title_romaji" { boost=8 }
+		should=append(should,bson.M{"autocomplete":bson.M{"query":query,"path":path,"fuzzy":bson.M{"maxEdits":1,"prefixLength":1,"maxExpansions":50},"score":bson.M{"boost":bson.M{"value":boost}}}})
+	}
+	should=append(should,bson.M{"text":bson.M{"query":query,"path":paths,"fuzzy":bson.M{"maxEdits":1,"prefixLength":1,"maxExpansions":50},"score":bson.M{"boost":bson.M{"value":4}}}})
+	pipeline:=mongo.Pipeline{
+		{{Key:"$search",Value:bson.M{"index":"lexi_anime_search","compound":bson.M{"should":should,"minimumShouldMatch":1}}}},
+		{{Key:"$match",Value:filters}},
+		{{Key:"$addFields",Value:bson.M{"search_score":bson.M{"$meta":"searchScore"}}}},
+		{{Key:"$match",Value:bson.M{"search_score":bson.M{"$gte":35}}}},
+		{{Key:"$sort",Value:bson.D{{Key:"search_score",Value:-1},{Key:"title",Value:1}}}},
+		{{Key:"$limit",Value:limit+1}},
+		{{Key:"$project",Value:publicProjection()}},
 	}
 	ctx,cancel:=context.WithTimeout(c.Request.Context(),5*time.Second);defer cancel()
-	cursor,err:=db.Collection("web_anime_catalog").Find(ctx,filter,options.Find().SetProjection(publicProjection()).SetSort(bson.D{{Key:"title",Value:1}}).SetLimit(int64(limit+1)))
-	if err!=nil { c.JSON(http.StatusServiceUnavailable,gin.H{"error":"Search is temporarily unavailable"});return }
-	defer cursor.Close(ctx)
+	cur,err:=db.Collection("web_anime_catalog").Aggregate(ctx,pipeline,options.Aggregate().SetMaxTime(1800*time.Millisecond))
+	if err==nil {
+		defer cur.Close(ctx)
+		rows:=make([]bson.M,0,limit+1)
+		for cur.Next(ctx){var row bson.M;if cur.Decode(&row)!=nil{rows=nil;break};rows=append(rows,row)}
+		if cur.Err()==nil&&rows!=nil {
+			hasMore:=len(rows)>limit;if hasMore{rows=rows[:limit]}
+			c.JSON(200,gin.H{"query":query,"results":rows,"total":len(rows),"engine":"atlas-search","has_more":hasMore})
+			return
+		}
+	}
+	// Keep a safe database fallback if the Atlas Search index is not provisioned.
+	pattern:=primitive.Regex{Pattern:regexp.QuoteMeta(query),Options:"i"}
+	filter:=bson.M{"is_hub":bson.M{"$ne":true},"$or":bson.A{
+		bson.M{"title":pattern},bson.M{"alt_titles":pattern},bson.M{"title_english":pattern},
+		bson.M{"title_romaji":pattern},bson.M{"title_japanese":pattern},bson.M{"title_hindi":pattern},
+		bson.M{"search_aliases":pattern},bson.M{"anilist_query":pattern},bson.M{"genres":pattern},bson.M{"categories":pattern},
+	}}
+	for key,value:=range filters { if key!="$or" { filter[key]=value } }
+	fallback,findErr:=db.Collection("web_anime_catalog").Find(ctx,filter,options.Find().SetProjection(publicProjection()).SetSort(bson.D{{Key:"title",Value:1}}).SetLimit(2500))
+	if findErr!=nil { c.JSON(503,gin.H{"error":"Search is temporarily unavailable"});return }
+	defer fallback.Close(ctx)
 	rows:=make([]bson.M,0,limit+1)
-	for cursor.Next(ctx){var row bson.M;if err:=cursor.Decode(&row);err!=nil{c.JSON(http.StatusInternalServerError,gin.H{"error":"Search result decode failed"});return};rows=append(rows,row)}
-	if err:=cursor.Err();err!=nil{c.JSON(http.StatusServiceUnavailable,gin.H{"error":"Search is temporarily unavailable"});return}
+	for fallback.Next(ctx){var row bson.M;if fallback.Decode(&row)!=nil{continue};rows=append(rows,row)}
+	if fallback.Err()!=nil { c.JSON(503,gin.H{"error":"Search is temporarily unavailable"});return }
 	hasMore:=len(rows)>limit;if hasMore{rows=rows[:limit]}
-	c.JSON(http.StatusOK,gin.H{"query":query,"results":rows,"total":len(rows),"engine":"mongo-regex-fallback","has_more":hasMore})
+	c.JSON(200,gin.H{"query":query,"results":rows,"total":len(rows),"engine":"mongo-regex-fallback","has_more":hasMore})
 }
 
 func idsFromRows(ctx context.Context, collection *mongo.Collection, filter bson.M, sort bson.D, limit int64) ([]string,error) {
