@@ -6,6 +6,7 @@ import (
  "fmt"
  "html"
  "net/http"
+ "os"
  "net/url"
  "regexp"
  "sort"
@@ -47,9 +48,21 @@ func loadBotConfig(ctx context.Context,db *mongo.Database,key string)(bson.M,err
 func saveBotConfig(ctx context.Context,db *mongo.Database,key string,update bson.M)error{
  _,err:=db.Collection("bot_settings").UpdateOne(ctx,bson.M{"_id":key},update,options.Update().SetUpsert(true));return err
 }
+func botMiniAppURL()string{
+ raw:=strings.TrimSpace(os.Getenv("WEB_APP_URL"));if raw==""||!validButtonURL(raw){return ""}
+ u,err:=url.Parse(raw);if err!=nil||u.Scheme!="https"||u.User!=nil||u.Fragment!=""||u.RawQuery!=""{return ""}
+ return u.String()
+}
 func startMarkup(cfg bson.M)tgReplyMarkup{
- rows:=[][]tgKeyboardButton{}
- for first:=1;first<=3;first+=2{row:=[]tgKeyboardButton{};for i:=first;i<first+2;i++{k:="button"+strconv.Itoa(i);label,link:=configText(cfg,k+"_text"),configText(cfg,k+"_url");if label!=""&&validButtonURL(link){row=append(row,tgKeyboardButton{Text:shortRunes(label,64),URL:link})}};if len(row)>0{rows=append(rows,row)}}
+ rows:=[][]tgKeyboardButton{};miniApp:=botMiniAppURL();hasMiniApp:=false
+ for first:=1;first<=3;first+=2{row:=[]tgKeyboardButton{};for i:=first;i<first+2;i++{
+  k:="button"+strconv.Itoa(i);label,link:=configText(cfg,k+"_text"),configText(cfg,k+"_url")
+  if label==""||!validButtonURL(link){continue}
+  button:=tgKeyboardButton{Text:shortRunes(label,64),URL:link}
+  if miniApp!=""&&link==miniApp{button.URL="";button.WebApp=&tgWebAppInfo{URL:miniApp};hasMiniApp=true}
+  row=append(row,button)
+ };if len(row)>0{rows=append(rows,row)}}
+ if miniApp!=""&&!hasMiniApp{rows=append(rows,[]tgKeyboardButton{{Text:"Open Mini App",WebApp:&tgWebAppInfo{URL:miniApp}}})}
  if cfg["about_enabled"]!=false{rows=append(rows,[]tgKeyboardButton{{Text:"About",CallbackData:"start:about"}})}
  return tgReplyMarkup{InlineKeyboard:rows}
 }

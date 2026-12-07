@@ -38,7 +38,8 @@ type tgMessage struct{
 }
 type tgCallback struct{ID string `json:"id"`;From tgUser `json:"from"`;Message *tgMessage `json:"message"`;Data string `json:"data"`}
 type tgSentMessage struct{MessageID int64 `json:"message_id"`}
-type tgKeyboardButton struct{Text string `json:"text"`;URL string `json:"url,omitempty"`;CallbackData string `json:"callback_data,omitempty"`}
+type tgWebAppInfo struct{URL string `json:"url"`}
+type tgKeyboardButton struct{Text string `json:"text"`;URL string `json:"url,omitempty"`;WebApp *tgWebAppInfo `json:"web_app,omitempty"`;CallbackData string `json:"callback_data,omitempty"`}
 type tgReplyMarkup struct{InlineKeyboard [][]tgKeyboardButton `json:"inline_keyboard"`}
 type botSession struct{
  Button int `bson:"button,omitempty" json:"button,omitempty"`
