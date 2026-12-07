@@ -20,3 +20,15 @@ func TestTelegramUserIDRejectsInvalidOrExpiredInitData(t *testing.T) {
 	if got := telegramUserID("", "token"); got != "" { t.Fatalf("empty initData returned user %q", got) }
 	if got := telegramUserID("auth_date=1&user=%7B%22id%22%3A1%7D&hash=invalid", "token"); got != "" { t.Fatalf("invalid initData returned user %q", got) }
 }
+
+func TestSavedTitlesRequireVerifiedTelegramIdentity(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	r := newRouterWithDependencies(nil, "Search", "bot-token", nil)
+	for _, method := range []string{http.MethodGet, http.MethodPut} {
+		w := httptest.NewRecorder()
+		q := httptest.NewRequest(method, "/api/saved", strings.NewReader(`{"anime_ids":["demo"]}`))
+		q.Header.Set("Content-Type", "application/json")
+		r.ServeHTTP(w, q)
+		if w.Code != http.StatusUnauthorized { t.Errorf("%s /api/saved status=%d, want 401", method, w.Code) }
+	}
+}
