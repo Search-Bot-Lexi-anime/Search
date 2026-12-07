@@ -29,3 +29,10 @@ func TestRankFuzzyCandidatesRanksAndPaginates(t *testing.T) {
 		t.Fatalf("top result=%v, want Naruto", rows[0]["anime_id"])
 	}
 }
+
+func TestRankFuzzyCandidatesIgnoresPunctuationOnlyQueries(t *testing.T) {
+	rows, hasMore, total := rankFuzzyCandidates("??", []bson.M{{"anime_id":"one","title":"One Piece"}}, 10)
+	if len(rows) != 0 || hasMore || total != 0 {
+		t.Fatalf("punctuation-only query returned rows=%d hasMore=%v total=%d", len(rows), hasMore, total)
+	}
+}
