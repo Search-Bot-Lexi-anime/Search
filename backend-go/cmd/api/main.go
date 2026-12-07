@@ -292,7 +292,7 @@ func loadOwnerIDs() map[string]struct{} {
 
 func main() {
 	if os.Getenv("GIN_MODE")=="" { gin.SetMode(gin.ReleaseMode) }
-	addr:=os.Getenv("ADDR");if addr==""{addr=":8080"}
+	addr:=os.Getenv("ADDR");if addr==""{if port:=os.Getenv("PORT");port!=""{addr=":"+port}else{addr=":8080"}}
 	dbName:=os.Getenv("DATABASE_NAME");if dbName==""{dbName="Search"}
 	var client *mongo.Client
 	if uri:=strings.TrimSpace(os.Getenv("MONGODB_URI"));uri!=""{
