@@ -3,9 +3,9 @@ import Script from "next/script";
 import { TelegramBridge } from "./TelegramBridge";
 import "./globals.css";
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://lexianime.com";
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL;
 export const metadata: Metadata = {
-  metadataBase: new URL(siteUrl),
+  metadataBase: siteUrl ? new URL(siteUrl) : undefined,
   title: { default: "Lexi Anime — Discover Your Next Anime", template: "%s | Lexi Anime" },
   description: "Discover anime, explore titles and find Hindi anime information with Lexi Anime.",
   applicationName: "Lexi Anime", robots: { index: true, follow: true },
