@@ -7,6 +7,7 @@ import (
 	"math"
 	"net/http"
 	"net/url"
+	"os"
 	"sort"
 	"strconv"
 	"strings"
@@ -80,7 +81,7 @@ func (s *apiServer) refreshCatalogVisuals(c *gin.Context) {
 	ctx,cancel:=context.WithTimeout(c.Request.Context(),35*time.Second);defer cancel()
 	id:=c.Param("anime_id");var anime bson.M
 	if err:=db.Collection("web_anime_catalog").FindOne(ctx,bson.M{"anime_id":id,"is_hub":bson.M{"$ne":true}}).Decode(&anime);err!=nil{c.JSON(404,gin.H{"error":"Anime not found"});return}
-	apiKey:=strings.TrimSpace(getEnv("TMDB_API"));if apiKey==""{c.JSON(503,gin.H{"error":"TMDB_API is not configured"});return}
+	apiKey:=strings.TrimSpace(os.Getenv("TMDB_API"));if apiKey==""{c.JSON(503,gin.H{"error":"TMDB_API is not configured"});return}
 	aliases:=visualAliases(anime);if len(aliases)==0{c.JSON(422,gin.H{"error":"Anime has no searchable title"});return}
 	httpClient:=newVisualHTTPClient();headers:=map[string]string{};auth:=url.Values{}
 	if strings.HasPrefix(apiKey,"eyJ"){headers["Authorization"]="Bearer "+apiKey}else{auth.Set("api_key",apiKey)}
@@ -118,4 +119,3 @@ func (s *apiServer) refreshCatalogVisuals(c *gin.Context) {
 	if _,err:=db.Collection("web_anime_catalog").UpdateOne(ctx,bson.M{"anime_id":id},bson.M{"$set":update});err!=nil{c.JSON(503,gin.H{"error":"Could not save refreshed visuals"});return}
 	c.JSON(200,gin.H{"ok":true,"anime_id":id,"poster_url":posterURL,"banner_url":backdropURL,"mobile_banner_url":mobile,"logo_url":logoURL,"visual_count":len(visuals),"gallery":visuals,"source":"tmdb","tmdb_id":selected.result.ID})
 }
-func getEnv(key string) string { return strings.TrimSpace(getenv(key)) }
