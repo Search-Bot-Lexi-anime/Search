@@ -105,7 +105,7 @@ func (s *apiServer) listAnimes(c *gin.Context) {
 	page, validPage := parseBoundedInt(c.Query("page"), 1, 1, 10000)
 	limit, validLimit := parseBoundedInt(c.Query("limit"), 100, 1, 100)
 	if !validPage || !validLimit { c.JSON(http.StatusBadRequest, gin.H{"error":"page and limit must be valid positive integers"}); return }
-	collection := db.Collection("web_catalog")
+	collection := db.Collection("web_anime_catalog")
 	ctx, cancel := context.WithTimeout(c.Request.Context(), 8*time.Second); defer cancel()
 	total, err := collection.CountDocuments(ctx, filter)
 	if err != nil { c.JSON(http.StatusServiceUnavailable, gin.H{"error":"Catalogue query failed"}); return }
@@ -146,7 +146,7 @@ func (s *apiServer) searchAnime(c *gin.Context) {
 		bson.M{"$or":bson.A{bson.M{"title":pattern},bson.M{"alt_titles":pattern},bson.M{"title_english":pattern},bson.M{"title_romaji":pattern},bson.M{"title_japanese":pattern},bson.M{"title_hindi":pattern},bson.M{"search_aliases":pattern},bson.M{"anilist_query":pattern},bson.M{"genres":pattern},bson.M{"categories":pattern}}},
 	}
 	ctx,cancel:=context.WithTimeout(c.Request.Context(),5*time.Second);defer cancel()
-	cursor,err:=db.Collection("web_catalog").Find(ctx,filter,options.Find().SetProjection(publicProjection()).SetSort(bson.D{{Key:"title",Value:1}}).SetLimit(int64(limit+1)))
+	cursor,err:=db.Collection("web_anime_catalog").Find(ctx,filter,options.Find().SetProjection(publicProjection()).SetSort(bson.D{{Key:"title",Value:1}}).SetLimit(int64(limit+1)))
 	if err!=nil { c.JSON(http.StatusServiceUnavailable,gin.H{"error":"Search is temporarily unavailable"});return }
 	defer cursor.Close(ctx)
 	rows:=make([]bson.M,0,limit+1)
@@ -168,7 +168,7 @@ func idsFromRows(ctx context.Context, collection *mongo.Collection, filter bson.
 func (s *apiServer) catalogSelections(c *gin.Context) {
 	db,ok:=s.requireDatabase(c);if !ok{return}
 	ctx,cancel:=context.WithTimeout(c.Request.Context(),8*time.Second);defer cancel()
-	catalog:=db.Collection("web_catalog")
+	catalog:=db.Collection("web_anime_catalog")
 	var saved bson.M
 	err:=db.Collection("web_catalog_settings").FindOne(ctx,bson.M{"_id":"home_sections"}).Decode(&saved)
 	if err!=nil && !errors.Is(err,mongo.ErrNoDocuments){c.JSON(http.StatusServiceUnavailable,gin.H{"error":"Catalogue settings unavailable"});return}
@@ -220,7 +220,7 @@ func (s *apiServer) adminCatalog(c *gin.Context){
 	if !s.isOwner(c){c.JSON(http.StatusForbidden,gin.H{"error":"Owner authentication required"});return}
 	db,ok:=s.requireDatabase(c);if !ok{return}
 	ctx,cancel:=context.WithTimeout(c.Request.Context(),8*time.Second);defer cancel()
-	cur,err:=db.Collection("web_catalog").Find(ctx,bson.M{"is_hub":bson.M{"$ne":true}},options.Find().SetProjection(bson.M{"_id":0}).SetSort(bson.D{{Key:"title",Value:1}}).SetLimit(1000))
+	cur,err:=db.Collection("web_anime_catalog").Find(ctx,bson.M{"is_hub":bson.M{"$ne":true}},options.Find().SetProjection(bson.M{"_id":0}).SetSort(bson.D{{Key:"title",Value:1}}).SetLimit(1000))
 	if err!=nil{c.JSON(503,gin.H{"error":"Catalogue query failed"});return};defer cur.Close(ctx)
 	rows:=[]bson.M{};for cur.Next(ctx){var row bson.M;if err:=cur.Decode(&row);err!=nil{c.JSON(500,gin.H{"error":"Catalogue decode failed"});return};rows=append(rows,row)}
 	if err:=cur.Err();err!=nil{c.JSON(503,gin.H{"error":"Catalogue query failed"});return};c.JSON(200,rows)

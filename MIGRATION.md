@@ -6,7 +6,7 @@
 - backend-ts/: TypeScript/Fastify supporting services and shared runtime contracts.
 
 ## Existing production data and contracts
-- MongoDB database defaults to Search; catalogue collection: web_catalog.
+- MongoDB database defaults to Search; catalogue collection: web_anime_catalog.
 - Home selections: web_catalog_settings, _id=home_sections.
 - Invite rate limits: web_invite_rate_limits; active links: web_active_links.
 - Telegram webhook idempotency: telegram_webhook_updates.
@@ -20,7 +20,7 @@
 - React/Next Mini App at /app: catalogue, search, home sections, saved list, detail view, trailer links, Telegram watch-link request and pagination.
 - React/Next catalogue manager at /manage.
 - Same-origin Next.js `/api/*` proxy to the existing Python backend via `LEGACY_API_URL`, plus separate web/Go/TS container build definitions and deployment instructions.
-- Go/Gin MongoDB connection/readiness, catalogue listing/search fallback, home selections, signed owner access and catalogue admin CRUD/selections.
+- Go/Gin MongoDB connection/readiness, catalogue listing/search fallback, home selections, signed owner access and catalogue admin CRUD/selections. Go reads and writes the same `web_anime_catalog` collection as the existing Python backend.
 - Fastify/Zod validation-only supporting service and shared TypeScript contracts.
 - CI for Go tests/vet, Next.js and TS typecheck/build, and legacy Python syntax.
 

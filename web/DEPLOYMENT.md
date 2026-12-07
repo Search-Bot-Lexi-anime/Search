@@ -1,6 +1,6 @@
 # Web deployment
 
-The repository root currently serves the existing Python/Telegram production application through the root Vercel configuration. Deploy this Next.js app as a **separate Vercel project** with its project Root Directory set to `web`; do not change the root project's framework or routing during migration.
+The repository root currently serves the existing Python/Telegram production application through the root Vercel configuration. The Python app and the Next.js app cannot both own the same Vercel project's root deployment/routing configuration in this repository: the root `vercel.json` and `main.py` currently define the production Python app, while `web/` is a separate Next.js application. Deploy Next.js as a **separate Vercel project** with Root Directory `web` (it can use a subdomain on the same domain). Keep the existing Python project alive until parity and cutover checks pass. Do not point `LEGACY_API_URL` at the Next.js origin, because that would create a rewrite loop.
 
 ## Required environment
 - `LEGACY_API_URL`: origin of the currently working Python API deployment, with no `/api` suffix (for example, set the actual service origin from your deployment dashboard). Next.js rewrites same-origin `/api/*` requests to this service, avoiding browser CORS requirements.
