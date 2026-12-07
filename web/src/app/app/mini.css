@@ -270,3 +270,6 @@ html[data-telegram="true"] body{background:#000}
    into the place occupied by the removed "Preparing..." text. */
 .lexi-classic .lx-catalog-loader .lx-loader-track{margin:0;width:min(180px,55vw)}
 .lexi-classic .lx-catalog-loader{row-gap:10px}
+
+/* Saved-only vertical inset: avoid text sticking to the top of the screen. */
+.lexi-classic .mini-catalog.lx-saved-catalog{padding-top:28px;padding-bottom:10px}

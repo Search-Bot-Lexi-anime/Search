@@ -1,11 +1,11 @@
 "use client";
 import { useEffect, useState } from "react";
+import WatchLinkModal, {type WatchTarget} from "@/components/WatchLinkModal";
 
 type Props = { animeId: string; title: string; firstSeason: number };
 export default function AnimeActions({ animeId, title, firstSeason }: Props) {
   const [saved, setSaved] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  const [watchTarget, setWatchTarget] = useState<WatchTarget | null>(null);
   useEffect(() => {
     try {
       const keys = ["lexi-anime:saved", "lexi_saved_" + (window.Telegram?.WebApp?.initDataUnsafe?.user?.id || "browser")];
@@ -34,27 +34,12 @@ export default function AnimeActions({ animeId, title, firstSeason }: Props) {
       }).catch(() => {});
     }
   };
-  const watch = async () => {
-    setBusy(true); setError("");
-    try {
-      const response = await fetch("/api/get-channel-link", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "X-Telegram-Init-Data": window.Telegram?.WebApp?.initData || "" },
-        body: JSON.stringify({ anime_id: animeId, season_no: firstSeason })
-      });
-      const body = (await response.json().catch(() => ({}))) as { invite_link?: string; error?: string };
-      if (!response.ok) throw new Error(body.error || "Cannot create watch link");
-      if (!body.invite_link?.startsWith("https://t.me/")) throw new Error("No valid Telegram invite returned");
-      if (window.Telegram?.WebApp?.openTelegramLink) window.Telegram.WebApp.openTelegramLink(body.invite_link);
-      else window.location.assign(body.invite_link);
-    } catch (e) { setError(e instanceof Error ? e.message : "Watch link failed"); }
-    finally { setBusy(false); }
-  };
+  const watch = () => setWatchTarget({animeId,title,seasonNo:firstSeason});
   return <>
-    {error && <p className="anime-action-error" role="alert">{error}</p>}
     <div className="anime-fixed-actions" role="group" aria-label={"Actions for " + title}>
-      <button className="anime-fixed-watch" onClick={() => void watch()} disabled={busy}>▷ {busy ? "Creating link…" : "Start Watching"}</button>
+      <button className="anime-fixed-watch" onClick={watch}>▷ Start Watching</button>
       <button className={"anime-fixed-save" + (saved ? " is-saved" : "")} onClick={toggleSaved} aria-label={saved ? "Remove saved anime" : "Save anime"}>{saved ? "♥" : "♡"}</button>
     </div>
+    <WatchLinkModal target={watchTarget} onClose={()=>setWatchTarget(null)}/>
   </>;
 }

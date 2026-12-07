@@ -4,6 +4,13 @@ import { useEffect } from "react";
 
 export function TelegramBridge() {
   useEffect(() => {
+    // Cache only images. Never cache Telegram invite links, API responses or user data.
+    if (!("serviceWorker" in navigator) || !window.isSecureContext) return;
+    void navigator.serviceWorker.register("/sw.js",{scope:"/"}).catch(() => {
+      // Browsers and Telegram WebViews without service-worker support keep normal image loading.
+    });
+  }, []);
+  useEffect(() => {
     const tg = window.Telegram?.WebApp;
     if (!tg) return;
     tg.ready();
