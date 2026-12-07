@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -43,6 +44,16 @@ func TestTelegramWebhookValidatesUpdateBeforeDatabaseAccess(t *testing.T) {
 		if w.Code != http.StatusBadRequest {
 			t.Errorf("body=%s status=%d, want %d", body, w.Code, http.StatusBadRequest)
 		}
+	}
+}
+
+
+func TestTelegramWebhookRejectsUnportedUpdateTypes(t *testing.T) {
+	// Message, callback_query, channel_post and other bot updates must not be
+	// acknowledged as processed until their legacy handlers have Go parity.
+	s := &apiServer{botToken: "bot-token"}
+	if err := s.processTelegramUpdate(nil, nil, telegramUpdateEnvelope{}); !errors.Is(err, errUnsupportedTelegramUpdate) {
+		t.Fatalf("unsupported update error=%v, want %v", err, errUnsupportedTelegramUpdate)
 	}
 }
 
