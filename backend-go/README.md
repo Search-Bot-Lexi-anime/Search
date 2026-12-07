@@ -11,12 +11,13 @@ The Go migration target for the existing Python/Aiogram bot and Flask API. The m
 - Saved anime management: pagination/detail navigation and saved post delivery.
 - Result buttons: fixed/custom button rendering and settings input.
 - Broadcasts: persistent MongoDB jobs, active-user fan-out, optional pinning, chunked progress and retries.
+- Share: `/share <destination_chat_id>` validates that the owner and bot are admins, then copies saved anime posts in resumable batches through the Vercel worker.
 - Search: NFKC query normalization, word-coverage filtering, edit ratio, token-sort and partial-ratio scoring. This is an approximation, not exact RapidFuzz parity.
 - Vercel worker endpoint: `GET /internal/worker` is authenticated with `CRON_SECRET`; the adjacent `vercel.json` schedules it each minute to sweep invite revocations and process broadcast batches.
 
 ## Remaining migration work
 
-- `/share` destination picker, admin/bot permission checks, resumable exports and delivery.
+- `/share` uses an explicit destination chat ID for now; the legacy Telegram chat picker UX still needs porting.
 - Poster/image archive exports, asset refresh commands and chunked progress state.
 - Remaining owner UI/callback parity, including full start-message media/buttons, record replacement and fixed-link edit flows.
 - Exact RapidFuzz `WRatio`/ratio/token-sort semantics and complete web-catalog alias enrichment.
