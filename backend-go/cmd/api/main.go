@@ -44,6 +44,7 @@ func newRouterWithDependencies(client *mongo.Client, dbName, botToken string, ow
 	r.GET("/api/animes", s.listAnimes)
 	r.GET("/api/search", s.searchAnime)
 	r.GET("/api/catalog-selections", s.catalogSelections)
+	r.POST("/api/get-channel-link", s.createChannelLink)
 	r.GET("/api/admin/access", s.adminAccess)
 	r.GET("/api/admin/catalog", s.adminCatalog)
 	r.POST("/api/admin/catalog", s.createCatalog)
@@ -245,7 +246,12 @@ func main() {
 		cancel()
 		if err!=nil{log.Printf("MongoDB initial connection failed; readiness will remain closed: %v",err)}else{client=connected}
 	}
-	server:=&http.Server{Addr:addr,Handler:newRouterWithDependencies(client,dbName,os.Getenv("BOT_TOKEN"),loadOwnerIDs()),ReadHeaderTimeout:5*time.Second,ReadTimeout:15*time.Second,WriteTimeout:30*time.Second,IdleTimeout:60*time.Second}
+	api := newRouterWithDependencies(client,dbName,os.Getenv("BOT_TOKEN"),loadOwnerIDs())
+	workerCtx, stopWorkers := context.WithCancel(context.Background())
+	defer stopWorkers()
+	workerServer := &apiServer{client:client,dbName:dbName,botToken:os.Getenv("BOT_TOKEN"),owners:loadOwnerIDs()}
+	go runInviteRevokeWorker(workerCtx, workerServer)
+	server:=&http.Server{Addr:addr,Handler:api,ReadHeaderTimeout:5*time.Second,ReadTimeout:15*time.Second,WriteTimeout:30*time.Second,IdleTimeout:60*time.Second}
 	log.Printf("Lexi Anime Go API listening on %s",addr)
 	if err:=server.ListenAndServe();err!=nil&&err!=http.ErrServerClosed{log.Fatal(err)}
 }
