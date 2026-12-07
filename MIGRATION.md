@@ -28,7 +28,7 @@
 - CI for Go tests/vet, Next.js and TypeScript typecheck/build, and legacy Python syntax.
 
 ## Remaining parity work — no production cutover yet
-1. Atlas Search fuzzy autocomplete is implemented in Go, but its regex fallback does not reproduce Python RapidFuzz WRatio scoring exactly.
+1. Atlas Search fuzzy autocomplete and a typo-tolerant local Levenshtein fallback are implemented in Go. The fallback is not an exact Python RapidFuzz WRatio match.
 2. Go invite creation and scheduled revocation are implemented. The existing Python bot still handles invite join/join-request events, Telegram webhook idempotency and queue-based bot-update processing.
 3. Telegram bot commands/callbacks, owner settings workflows, broadcasts, poster/export generation, visual refresh, scheduled jobs and remaining legacy side-effect endpoints are not yet ported to Go/TypeScript.
 4. The TypeScript/Fastify service remains a validation foundation; it is not yet a production event/queue processor.
