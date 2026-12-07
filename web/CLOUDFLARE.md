@@ -10,12 +10,12 @@ The committed `web/wrangler.jsonc` now explicitly selects the existing `search` 
 
 **Existing Cloudflare Workers Builds settings (Root Directory `web`):**
 
-- Build command: `npm run build` (now explicitly runs `opennextjs-cloudflare build`, generating `.open-next/worker.js` before deployment).
+- Build command: `npm run build` (the outer command runs OpenNext; when OpenNext invokes `npm run build` internally, a phase guard runs `next build` instead, preventing recursion).
 - Deploy command: `npx wrangler deploy` (now explicitly configured via `wrangler.jsonc`).
 - Keep build and deploy commands exactly `npm run build` and `npx wrangler deploy`; the build performs one Next.js compilation and produces the required Worker files.
 - No new Worker is needed, and no backend secret belongs in Cloudflare.
 
-The app's public `/api/*` rewrite uses the known Go production origin as fallback when Cloudflare only supplies `GO_API_URL` at runtime (instead of also at build time). After the next successful Worker deployment verify `/`, `/app`, and `/api/search?q=naruto` before assigning the Mini App menu.
+The same guarded build script is exposed as `npm run build:cloudflare` for CI. Keep `npx wrangler deploy` as the Cloudflare dashboard deploy command.\n\nThe app's public `/api/*` rewrite uses the known Go production origin as fallback when Cloudflare only supplies `GO_API_URL` at runtime (instead of also at build time). After the next successful Worker deployment verify `/`, `/app`, and `/api/search?q=naruto` before assigning the Mini App menu.
 
 ## Existing Cloudflare Workers Builds project
 

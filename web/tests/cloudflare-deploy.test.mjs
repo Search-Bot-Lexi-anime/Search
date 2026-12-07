@@ -19,6 +19,15 @@ test("Cloudflare build does not silently lose Go API proxy",()=>{
 
 test("Cloudflare's default build command creates the Worker before Wrangler deploy",()=>{
  const pkg=JSON.parse(readFileSync(new URL("../package.json",import.meta.url),"utf8"));
- assert.equal(pkg.scripts.build,"opennextjs-cloudflare build");
+ assert.equal(pkg.scripts.build,"node scripts/build-cloudflare.mjs");
+ assert.equal(pkg.scripts["build:cloudflare"],pkg.scripts.build);
  assert.equal(pkg.scripts["build:next"],"next build");
+});
+
+test("build script prevents OpenNext calling itself through npm run build",()=>{
+ const source=readFileSync(new URL("../scripts/build-cloudflare.mjs",import.meta.url),"utf8");
+ assert.match(source,/LEXI_NEXT_BUILD_PHASE/);
+ assert.match(source,/build:next/);
+ assert.match(source,/opennextjs-cloudflare/);
+ assert.match(source,/spawnSync/);
 });

@@ -8,12 +8,12 @@
   },
   "scripts": {
     "dev": "next dev",
-    "build": "opennextjs-cloudflare build",
+    "build": "node scripts/build-cloudflare.mjs",
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "node --experimental-strip-types --test tests/*.test.mjs",
-    "build:cloudflare": "opennextjs-cloudflare build --skipWranglerConfigCheck && vite build",
+    "build:cloudflare": "node scripts/build-cloudflare.mjs",
     "deploy:cloudflare": "node scripts/check-cloudflare-env.mjs && cf deploy --prebuilt",
     "preview:cloudflare": "vite preview",
     "build:next": "next build"
