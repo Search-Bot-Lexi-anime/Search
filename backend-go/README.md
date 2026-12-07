@@ -7,7 +7,7 @@ Gin service with MongoDB-backed catalogue APIs. This is a compatibility implemen
 - `GET /ready`: MongoDB ping; stays 503 until the database is configured and reachable.
 - `GET /api/animes`: catalogue listing, title/category filters, bounded pagination and legacy response headers.
 - `GET /api/anime/:anime_id`: public single-title detail endpoint used by server-rendered SEO pages.
-- `GET /api/search`: Atlas Search fuzzy autocomplete using the `lexi_anime_search` index, with a safe regex fallback when the index is unavailable. The fallback is not RapidFuzz score parity.
+- `GET /api/search`: Atlas Search fuzzy autocomplete using the `lexi_anime_search` index, with a typo-tolerant Levenshtein-based local fallback when the index is unavailable. Its ranking is not an exact RapidFuzz WRatio match.
 - `GET /api/catalog-selections`: saved home sections and documented defaults.
 - `GET/PUT /api/saved`: Telegram-authenticated cloud saved-title sync, with catalogue ID validation and a 1,000-title cap.
 - `POST /api/get-channel-link`: Telegram WebApp identity/IP rate limiting, single-use 60-second invite creation, durable MongoDB record, and automatic revocation sweeper that recovers overdue links after restarts.
