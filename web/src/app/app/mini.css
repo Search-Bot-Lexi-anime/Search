@@ -24,3 +24,16 @@
 .lexi-classic .mini-footer{padding-bottom:15px}.lexi-classic .mini-overlay{z-index:35}
 @media(min-width:700px){.lexi-classic .lx-track>.mini-card{flex-basis:160px;width:160px}.lx-featured-content{bottom:74px}.lexi-classic .mini-grid{grid-template-columns:repeat(6,minmax(0,1fr))}}
 @media(prefers-reduced-motion:reduce){.lx-featured-art,.lx-featured-shade{transition:none}}
+
+/* Classic full-screen anime detail page, matching the 7 December hero structure. */
+.lx-detail-page{padding:0 0 calc(90px + env(safe-area-inset-bottom,0px));background:#090a0e;z-index:35}
+.lx-detail-back{position:fixed;top:calc(16px + env(safe-area-inset-top,0px));left:14px;z-index:42;border:1px solid #fff3;border-radius:999px;background:#000b;backdrop-filter:blur(8px);color:#fff;padding:10px 16px;font-weight:800;font-size:13px}
+.lx-anime-detail{margin:0 auto;max-width:1280px;width:100%;padding:0}.lx-detail-hero{position:relative;min-height:470px;padding:115px 18px 35px;isolation:isolate;overflow:hidden}.lx-detail-backdrop{position:absolute;inset:0;z-index:-2;background-position:center 30%;background-size:cover;filter:brightness(.55);transform:scale(1.06)}
+.lx-detail-fade{position:absolute;inset:0;z-index:-1;background:linear-gradient(0deg,#090a0e 0%,#090a0e88 36%,#0003 100%)}
+.lx-detail-hero .mini-detail-main{align-items:flex-end;max-width:1100px;margin:0 auto;gap:25px}.lx-detail-hero .mini-poster{width:190px;flex:0 0 190px;aspect-ratio:2/3;border:1px solid #fff3;border-radius:15px;box-shadow:0 16px 55px #000c}
+.lx-detail-meta h2{font:900 clamp(28px,5vw,51px)/1.04 Outfit,sans-serif;margin:13px 0}.lx-detail-badges{display:flex;gap:7px;flex-wrap:wrap}.lx-detail-badges>span{background:#28292fd9;border:1px solid #ffffff27;padding:6px 9px;border-radius:5px;font-size:10px;font-weight:900}.lx-detail-badges>span:first-child{background:#ff5e00;border-color:#ff5e00}
+.lx-detail-facts{font-size:12px;color:#efdfcf;font-weight:700}.lx-detail-actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:20px}.lx-detail-actions button{border-radius:10px;padding:12px 17px;font-weight:900;font-size:12px}.lx-detail-watch{background:#ff5e00;border:0;color:#fff}.lx-detail-save,.lx-detail-share{background:#181a20e8;color:#fff;border:1px solid #ffffff27}
+.lx-detail-body{max-width:1100px;margin:0 auto;padding:20px 18px}.lx-detail-body section{margin-bottom:27px}.lx-detail-body h3{font:800 20px Outfit,sans-serif;border-left:3px solid #ff5e00;padding-left:12px}.lx-detail-body .mini-synopsis{color:#c6c6cd;font-size:14px;line-height:1.85}
+.lx-detail-gallery{display:flex;overflow-x:auto;gap:12px}.lx-detail-gallery img{width:200px;height:118px;object-fit:cover;border-radius:11px}
+.lx-detail-body .mini-watch{background:#161820;border:1px solid #ff5e0080;color:#fff;max-width:600px}
+@media(max-width:650px){.lx-detail-hero{padding-top:110px;min-height:500px}.lx-detail-hero .mini-detail-main{flex-direction:column;align-items:center;text-align:center;gap:14px}.lx-detail-hero .mini-poster{width:122px;flex:none}.lx-detail-meta h2{font-size:29px}.lx-detail-badges,.lx-detail-actions{justify-content:center}.lx-detail-hero .mini-tags{justify-content:center}.lx-detail-back span{display:none}.lx-detail-back{width:38px;height:38px;padding:4px;border-radius:50%;font-size:20px}}
