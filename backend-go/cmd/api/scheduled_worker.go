@@ -1,51 +1,70 @@
 package main
 
 import (
-	"context"
-	"crypto/subtle"
-	"net/http"
-	"os"
-	"strings"
-	"time"
-
-	"github.com/gin-gonic/gin"
-	"go.mongodb.org/mongo-driver/bson"
-	"go.mongodb.org/mongo-driver/mongo"
-	"go.mongodb.org/mongo-driver/mongo/options"
+ "context"
+ "crypto/rand"
+ "crypto/subtle"
+ "encoding/hex"
+ "errors"
+ "fmt"
+ "net/http"
+ "os"
+ "strings"
+ "time"
+ "github.com/gin-gonic/gin"
+ "go.mongodb.org/mongo-driver/bson"
+ "go.mongodb.org/mongo-driver/mongo"
+ "go.mongodb.org/mongo-driver/mongo/options"
 )
 
-func (s *apiServer) runScheduledWorker(c *gin.Context) {
-	secret:=strings.TrimSpace(os.Getenv("CRON_SECRET"))
-	provided:=strings.TrimSpace(strings.TrimPrefix(c.GetHeader("Authorization"),"Bearer "))
-	if secret=="" { c.JSON(http.StatusServiceUnavailable,gin.H{"error":"CRON_SECRET is not configured"});return }
-	if subtle.ConstantTimeCompare([]byte(secret),[]byte(provided))!=1 { c.JSON(http.StatusForbidden,gin.H{"error":"Unauthorized"});return }
-	db,ok:=s.requireDatabase(c);if !ok{return}
-	ctx,cancel:=context.WithTimeout(c.Request.Context(),45*time.Second);defer cancel()
-	s.revokeDueInvites(ctx)
-	coll:=db.Collection("telegram_broadcast_jobs")
-	now:=time.Now().UTC()
-	var job broadcastJob
-	err:=coll.FindOneAndUpdate(ctx,bson.M{"$or":bson.A{bson.M{"status":"queued"},bson.M{"status":"processing","lease_until":bson.M{"$lte":now}}}},bson.M{"$set":bson.M{"status":"processing","lease_until":now.Add(2*time.Minute)},"$inc":bson.M{"attempts":1}},options.FindOneAndUpdate().SetSort(bson.D{{Key:"created_at",Value:1}}).SetReturnDocument(options.After)).Decode(&job)
-	if err!=nil {
-		if err!=mongo.ErrNoDocuments { c.JSON(http.StatusServiceUnavailable,gin.H{"error":"Could not claim a broadcast job"});return }
-		var shareJob bson.M
-		shareErr:=db.Collection("telegram_share_jobs").FindOneAndUpdate(ctx,bson.M{"$or":bson.A{bson.M{"status":"queued"},bson.M{"status":"processing","lease_until":bson.M{"$lte":now}}}},bson.M{"$set":bson.M{"status":"processing","lease_until":now.Add(2*time.Minute)},"$inc":bson.M{"attempts":1}},options.FindOneAndUpdate().SetSort(bson.D{{Key:"created_at",Value:1}}).SetReturnDocument(options.After)).Decode(&shareJob)
-		if shareErr==mongo.ErrNoDocuments { c.JSON(http.StatusOK,gin.H{"ok":true,"broadcast":"idle","share":"idle","invites":"swept"});return }
-		if shareErr!=nil { c.JSON(http.StatusServiceUnavailable,gin.H{"error":"Could not claim a share job"});return }
-		shareErr=s.processShareJob(ctx,db,shareJob)
-		if shareErr!=nil { status:="queued";update:=bson.M{"status":status,"last_error":truncateWebhookError(shareErr.Error()),"lease_until":time.Now().UTC()};if shareErr==errShareMore{update=bson.M{"status":status,"lease_until":time.Now().UTC()}};_,_=db.Collection("telegram_share_jobs").UpdateOne(ctx,bson.M{"_id":shareJob["_id"]},bson.M{"$set":update});if shareErr==errShareMore{c.JSON(http.StatusOK,gin.H{"ok":true,"share":"continued"});return};c.JSON(http.StatusServiceUnavailable,gin.H{"error":"Share batch will be retried"});return }
-		_,shareErr=db.Collection("telegram_share_jobs").UpdateOne(ctx,bson.M{"_id":shareJob["_id"]},bson.M{"$set":bson.M{"status":"processed","processed_at":time.Now().UTC()},"$unset":bson.M{"lease_until":"","last_error":""}})
-		if shareErr!=nil{c.JSON(http.StatusServiceUnavailable,gin.H{"error":"Share completion could not be persisted"});return}
-		c.JSON(http.StatusOK,gin.H{"ok":true,"share":"processed","invites":"swept"});return
-	}
-	if err=s.processBroadcastJob(ctx,db,job);err!=nil {
-		update:=bson.M{"status":"queued","last_error":truncateWebhookError(err.Error()),"lease_until":time.Now().UTC()}
-		if err==errBroadcastMore { update=bson.M{"status":"queued","lease_until":time.Now().UTC()} }
-		_,_=coll.UpdateOne(ctx,bson.M{"_id":job.ID},bson.M{"$set":update})
-		if err==errBroadcastMore { c.JSON(http.StatusOK,gin.H{"ok":true,"broadcast":"continued"});return }
-		c.JSON(http.StatusServiceUnavailable,gin.H{"error":"Broadcast batch will be retried"});return
-	}
-	_,err=coll.UpdateOne(ctx,bson.M{"_id":job.ID},bson.M{"$set":bson.M{"status":"processed","processed_at":time.Now().UTC()},"$unset":bson.M{"lease_until":"","last_error":""}})
-	if err!=nil { c.JSON(http.StatusServiceUnavailable,gin.H{"error":"Broadcast completion could not be persisted"});return }
-	c.JSON(http.StatusOK,gin.H{"ok":true,"broadcast":"processed"})
+type jobBatchResult struct{Kind string `json:"kind"`;Status string `json:"status"`;More bool `json:"more"`}
+func eligibleJobFilter(now time.Time)bson.M{return bson.M{"$or":bson.A{bson.M{"status":"queued"},bson.M{"status":"processing","lease_until":bson.M{"$lte":now}}}}}
+func(s *apiServer)processScheduledJobs(ctx context.Context)(jobBatchResult,error){
+ db:=s.database();if db==nil{return jobBatchResult{},errors.New("MongoDB is unavailable")}
+ // Choose the oldest eligible job across queues; a large broadcast cannot starve
+ // exports. No jobs are removed, and existing ObjectID job keys remain valid.
+ names:=[]string{"telegram_broadcast_jobs","telegram_share_jobs","telegram_asset_jobs"};now:=time.Now().UTC()
+ selected:="";var candidate bson.M;oldest:=time.Time{}
+ for _,name:=range names{var row bson.M;err:=db.Collection(name).FindOne(ctx,eligibleJobFilter(now),options.FindOne().SetSort(bson.D{{Key:"created_at",Value:1}})).Decode(&row)
+  if errors.Is(err,mongo.ErrNoDocuments){continue};if err!=nil{return jobBatchResult{},err};at:=jobCreatedTime(row["created_at"])
+  if selected==""||at.Before(oldest){selected,candidate,oldest=name,row,at}
+ }
+ if selected==""{return jobBatchResult{Status:"idle"},nil}
+ nonce:=make([]byte,16);if _,err:=rand.Read(nonce);err!=nil{return jobBatchResult{},err};lease:=hex.EncodeToString(nonce)
+ filter:=eligibleJobFilter(now);filter["_id"]=candidate["_id"]
+ err:=db.Collection(selected).FindOneAndUpdate(ctx,filter,bson.M{"$set":bson.M{"status":"processing","lease_owner":lease,"lease_until":now.Add(2*time.Minute)},"$inc":bson.M{"attempts":1}},options.FindOneAndUpdate().SetReturnDocument(options.After)).Decode(&candidate)
+ if errors.Is(err,mongo.ErrNoDocuments){return jobBatchResult{Status:"contended",More:true},nil};if err!=nil{return jobBatchResult{},err}
+ result:=jobBatchResult{Kind:strings.TrimSuffix(strings.TrimPrefix(selected,"telegram_"),"_jobs"),Status:"processed"}
+ switch selected{
+ case "telegram_broadcast_jobs":var job broadcastJob;data,e:=bson.Marshal(candidate);if e!=nil{err=e}else if e=bson.Unmarshal(data,&job);e!=nil{err=e}else{err=s.processBroadcastJob(ctx,db,job)}
+ case "telegram_share_jobs":err=s.processShareJob(ctx,db,candidate)
+ case "telegram_asset_jobs":err=s.processAssetJob(ctx,db,candidate)
+ }
+ more:=errors.Is(err,errBroadcastMore)||errors.Is(err,errShareMore)||errors.Is(err,errAssetMore)
+ update:=bson.M{"$set":bson.M{"status":"processed","processed_at":time.Now().UTC()},"$unset":bson.M{"lease_owner":"","lease_until":"","last_error":""}}
+ if err!=nil{result.Status="queued";update=bson.M{"$set":bson.M{"status":"queued","created_at":time.Now().UTC()},"$unset":bson.M{"lease_owner":"","lease_until":""}};if !more{update["$set"].(bson.M)["last_error"]=truncateWebhookError(err.Error());update["$inc"]=bson.M{"failures":1}}}
+ persistCtx,cancel:=context.WithTimeout(context.WithoutCancel(ctx),4*time.Second);defer cancel()
+ written,writeErr:=db.Collection(selected).UpdateOne(persistCtx,bson.M{"_id":candidate["_id"],"lease_owner":lease},update)
+ if writeErr!=nil{return result,writeErr};if written.MatchedCount!=1{return result,errors.New("job lease changed before checkpoint")}
+ if err!=nil&&!more{return result,err}
+ result.More=more
+ for _,name:=range names{count,e:=db.Collection(name).CountDocuments(persistCtx,eligibleJobFilter(time.Now().UTC()),options.Count().SetLimit(1));if e!=nil{return result,e};if count>0{result.More=true;break}}
+ if result.Status=="processed"{
+  owner:=jobInt64(candidate["owner_id"]);if owner==0{owner=jobInt64(candidate["source_chat_id"])}
+  if owner!=0{notifyCtx,done:=context.WithTimeout(context.WithoutCancel(ctx),3*time.Second);_=s.sendText(notifyCtx,owner,fmt.Sprintf("%s job completed. Progress is saved.",strings.Title(result.Kind)),nil);done()}
+ }
+ return result,nil
+}
+func jobCreatedTime(value any)time.Time{switch v:=value.(type){case time.Time:return v;case interface{Time()time.Time}:return v.Time()};return time.Time{}}
+func jobInt64(value any)int64{switch v:=value.(type){case int64:return v;case int32:return int64(v);case int:return int64(v);case float64:return int64(v)};return 0}
+
+func(s *apiServer)runScheduledWorker(c *gin.Context){
+ secret:=strings.TrimSpace(os.Getenv("CRON_SECRET"));provided:=strings.TrimSpace(strings.TrimPrefix(c.GetHeader("Authorization"),"Bearer "))
+ if secret==""{c.JSON(http.StatusServiceUnavailable,gin.H{"error":"CRON_SECRET is not configured"});return}
+ if subtle.ConstantTimeCompare([]byte(secret),[]byte(provided))!=1{c.JSON(http.StatusForbidden,gin.H{"error":"Unauthorized"});return}
+ ctx,cancel:=context.WithTimeout(c.Request.Context(),40*time.Second);defer cancel()
+ s.revokeDueInvites(ctx)
+ result,err:=s.processScheduledJobs(ctx);if err!=nil{c.JSON(503,gin.H{"error":"Worker batch will be retried"});return}
+ if result.More&&queueEnabled(){if err:=s.wakeJobs(ctx,fmt.Sprintf("cron:%d",time.Now().Unix()/60));err!=nil{c.JSON(503,gin.H{"error":"Worker continuation unavailable"});return}}
+ c.Header("Cache-Control","no-store");c.JSON(200,gin.H{"ok":true,"batch":result})
 }

@@ -1,0 +1,7 @@
+{
+  "name": "lexi-go-queue-transport",
+  "private": true,
+  "type": "module",
+  "dependencies": { "@vercel/queue": "0.11.1" },
+  "devDependencies": { "@types/node": "22.15.30", "typescript": "5.8.3" }
+}

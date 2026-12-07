@@ -1,54 +1,47 @@
 package main
 
 import (
-	"context"
-	"errors"
-	"fmt"
-	"os"
-	"strconv"
-	"strings"
-	"time"
-
-	"go.mongodb.org/mongo-driver/bson"
-	"go.mongodb.org/mongo-driver/mongo"
-	"go.mongodb.org/mongo-driver/mongo/options"
+ "context"
+ "errors"
+ "fmt"
+ "os"
+ "strconv"
+ "strings"
+ "time"
+ "go.mongodb.org/mongo-driver/bson"
+ "go.mongodb.org/mongo-driver/mongo"
+ "go.mongodb.org/mongo-driver/mongo/options"
 )
-
-var errShareMore = errors.New("share export has more records")
-
-func (s *apiServer) enqueueShare(ctx context.Context,db *mongo.Database,ownerID,destination int64)error{
-	if destination==0{return fmt.Errorf("destination chat ID is required")}
-	var me struct{Result struct{ID int64 `json:"id"`} `json:"result"`}
-	if err:=callTelegram(ctx,s.botToken,"getMe",map[string]any{},&me);err!=nil{return err}
-	var botMember struct{Result struct{Status string `json:"status"`;CanPost bool `json:"can_post_messages"`} `json:"result"`}
-	if err:=callTelegram(ctx,s.botToken,"getChatMember",map[string]any{"chat_id":destination,"user_id":me.Result.ID},&botMember);err!=nil{return fmt.Errorf("could not verify bot permissions: %w",err)}
-	if botMember.Result.Status!="administrator"&&botMember.Result.Status!="creator"{return fmt.Errorf("add the bot as an administrator in the destination chat")}
-	var ownerMember struct{Result struct{Status string `json:"status"`;CanManage bool `json:"can_manage_chat"`} `json:"result"`}
-	if err:=callTelegram(ctx,s.botToken,"getChatMember",map[string]any{"chat_id":destination,"user_id":ownerID},&ownerMember);err!=nil{return fmt.Errorf("could not verify your destination permissions: %w",err)}
-	if ownerMember.Result.Status!="administrator"&&ownerMember.Result.Status!="creator"{return fmt.Errorf("you must be an administrator in the destination chat")}
-	_,err:=db.Collection("telegram_share_jobs").InsertOne(ctx,bson.M{"destination_chat_id":destination,"status":"queued","created_at":time.Now().UTC(),"attempts":0})
-	return err
+var errShareMore=errors.New("share export has more posts")
+func(s *apiServer)enqueueShare(ctx context.Context,db *mongo.Database,ownerID,destination int64,keys ...string)error{
+ var me struct{Result tgUser `json:"result"`};if err:=s.telegram(ctx,"getMe",bson.M{},&me);err!=nil{return err}
+ var chat struct{Result struct{Type string `json:"type"`} `json:"result"`};if err:=s.telegram(ctx,"getChat",bson.M{"chat_id":destination},&chat);err!=nil{return err}
+ if chat.Result.Type!="channel"&&chat.Result.Type!="supergroup"&&chat.Result.Type!="group"{return errors.New("select a channel or group")}
+ for _,id:=range []int64{ownerID,me.Result.ID}{
+  var member struct{Result struct{Status string `json:"status"`;CanPost bool `json:"can_post_messages"`} `json:"result"`}
+  if err:=s.telegram(ctx,"getChatMember",bson.M{"chat_id":destination,"user_id":id},&member);err!=nil{return err}
+  if member.Result.Status!="administrator"&&member.Result.Status!="creator"{return errors.New("both the owner and bot must be administrators of the destination")}
+  if id==me.Result.ID&&chat.Result.Type=="channel"&&member.Result.Status!="creator"&&!member.Result.CanPost{return errors.New("the bot needs permission to post messages in the destination channel")}
+ }
+ fields:=bson.M{"destination_chat_id":destination,"owner_id":ownerID,"created_at":time.Now().UTC(),"status":"queued","attempts":0}
+ if len(keys)>0&&keys[0]!=""{if err:=insertDurableJob(ctx,db.Collection("telegram_share_jobs"),keys[0],fields);err!=nil{return err};return s.wakeJobs(ctx,keys[0])}
+ result,err:=db.Collection("telegram_share_jobs").InsertOne(ctx,fields);if err!=nil{return err};return s.wakeJobs(ctx,fmt.Sprint(result.InsertedID))
 }
-func (s *apiServer) processShareJob(ctx context.Context,db *mongo.Database,job bson.M)error{
-	jobID:=job["_id"]
-	lastID:=fmt.Sprint(job["last_anime_id"])
-	filter:=bson.M{};if lastID!=""&&lastID!="<nil>"{filter["id"]=bson.M{"$gt":lastID}}
-	cur,err:=db.Collection("anime").Find(ctx,filter,options.Find().SetProjection(bson.M{"_id":0,"id":1}).SetSort(bson.D{{Key:"id",Value:1}}).SetLimit(100))
-	if err!=nil{return err};defer cur.Close(ctx)
-	processed:=0
-	for cur.Next(ctx){
-		if ctx.Err()!=nil{return ctx.Err()}
-		var row struct{ID string `bson:"id"`};if cur.Decode(&row)!=nil||row.ID==""{continue};processed++
-		postID,err:=strconv.ParseInt(row.ID,10,64);if err!=nil{continue}
-		callCtx,cancel:=context.WithTimeout(ctx,8*time.Second)
-		err=callTelegram(callCtx,s.botToken,"copyMessage",map[string]any{"chat_id":job["destination_chat_id"],"from_chat_id":getenvDataChannel(),"message_id":postID},nil)
-		cancel()
-		if err!=nil{return fmt.Errorf("share post %s: %w",row.ID,err)}
-		_,_=db.Collection("telegram_share_jobs").UpdateOne(ctx,bson.M{"_id":jobID},bson.M{"$set":bson.M{"last_anime_id":row.ID}})
-		time.Sleep(60*time.Millisecond)
-	}
-	if err:=cur.Err();err!=nil{return err}
-	if processed>=100{return errShareMore}
-	return nil
+func(s *apiServer)processShareJob(ctx context.Context,db *mongo.Database,job bson.M)error{
+ destination:=jobInt64(job["destination_chat_id"]);if destination==0{return errors.New("share destination is missing")}
+ last:=configText(job,"last_anime_id");filter:=bson.M{};if last!=""{filter["id"]=bson.M{"$gt":last}}
+ cur,err:=db.Collection("anime").Find(ctx,filter,options.Find().SetProjection(bson.M{"_id":0,"id":1,"link":1}).SetSort(bson.D{{Key:"id",Value:1}}).SetLimit(26));if err!=nil{return err};defer cur.Close(ctx)
+ processed:=0
+ for cur.Next(ctx){
+  if processed>=25||!jobTimeRemaining(ctx,12*time.Second){return errShareMore};var row struct{ID string `bson:"id"`;Link string `bson:"link"`};if err:=cur.Decode(&row);err!=nil{return err}
+  postID,parseErr:=strconv.ParseInt(row.ID,10,64);if parseErr!=nil||postID<=0{return errors.New("invalid saved post ID; repair the record before retrying this export")}
+  callCtx,cancel:=context.WithTimeout(ctx,8*time.Second)
+  payload:=bson.M{"chat_id":destination,"from_chat_id":os.Getenv("DATA_CHANNEL"),"message_id":postID}
+  if validButtonURL(row.Link){payload["reply_markup"]=resultButtonMarkup(ctx,db,row.Link)}
+  err:=s.telegram(callCtx,"copyMessage",payload,nil);cancel();if err!=nil{return err}
+  persistCtx,done:=context.WithTimeout(context.WithoutCancel(ctx),3*time.Second)
+  _,err=db.Collection("telegram_share_jobs").UpdateOne(persistCtx,bson.M{"_id":job["_id"]},bson.M{"$set":bson.M{"last_anime_id":row.ID},"$inc":bson.M{"delivered":1}});done();if err!=nil{return err};processed++
+  select{case <-ctx.Done():return errShareMore;case <-time.After(45*time.Millisecond):}
+ }
+ if err:=cur.Err();err!=nil{return err};_ = strings.TrimSpace(last);return nil
 }
-func getenvDataChannel()string{return strings.TrimSpace(os.Getenv("DATA_CHANNEL"))}

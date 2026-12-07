@@ -1,87 +1,77 @@
 package main
 
 import (
-	"context"
-	"errors"
-	"fmt"
-	"log"
-	"strconv"
-	"strings"
-	"time"
-
-	"go.mongodb.org/mongo-driver/bson"
-	"go.mongodb.org/mongo-driver/bson/primitive"
-	"go.mongodb.org/mongo-driver/mongo"
-	"go.mongodb.org/mongo-driver/mongo/options"
+ "context"
+ "errors"
+ "fmt"
+ "strconv"
+ "strings"
+ "time"
+ "go.mongodb.org/mongo-driver/bson"
+ "go.mongodb.org/mongo-driver/mongo"
+ "go.mongodb.org/mongo-driver/mongo/options"
 )
 
-var errBroadcastMore = errors.New("broadcast has more recipients")
-
+var errBroadcastMore=errors.New("broadcast has more recipients")
 type broadcastJob struct {
-	ID primitive.ObjectID `bson:"_id"`
-	SourceChatID int64 `bson:"source_chat_id"`
-	SourceMessageID int64 `bson:"source_message_id"`
-	Pin bool `bson:"pin"`
-	Status string `bson:"status"`
-	CreatedAt time.Time `bson:"created_at"`
-	LastUserID string `bson:"last_user_id,omitempty"`
+ ID any `bson:"_id"`
+ SourceChatID int64 `bson:"source_chat_id"`
+ SourceMessageID int64 `bson:"source_message_id"`
+ OwnerID int64 `bson:"owner_id"`
+ Pin bool `bson:"pin"`
+ Status string `bson:"status"`
+ CreatedAt time.Time `bson:"created_at"`
+ LastUserID string `bson:"last_user_id,omitempty"`
+ LegacyReady bool `bson:"legacy_ready"`
+ LegacyOffset int `bson:"legacy_offset"`
+ Delivered int64 `bson:"delivered"`
+ Failed int64 `bson:"failed"`
+ Pinned int64 `bson:"pinned"`
+ PinFailed int64 `bson:"pin_failed"`
 }
-
-func (s *apiServer) enqueueBroadcast(ctx context.Context,db *mongo.Database,sourceChatID,sourceMessageID int64,pin bool)error{
-	if sourceChatID==0||sourceMessageID==0{return fmt.Errorf("broadcast source message is missing")}
-	_,err:=db.Collection("telegram_broadcast_jobs").InsertOne(ctx,bson.M{
-		"source_chat_id":sourceChatID,"source_message_id":sourceMessageID,"pin":pin,
-		"status":"queued","created_at":time.Now().UTC(),"attempts":0,
-	})
-	return err
+func(s *apiServer)enqueueBroadcast(ctx context.Context,db *mongo.Database,sourceChatID,sourceMessageID int64,pin bool,requestKeys ...string)error{
+ if sourceChatID==0||sourceMessageID==0{return errors.New("broadcast source message is missing")}
+ kind:="broadcast";if pin{kind="pbroadcast"};id:=deterministicJobID(kind,sourceChatID,sourceMessageID);if len(requestKeys)>0&&requestKeys[0]!=""{id=requestKeys[0]}
+ fields:=bson.M{"source_chat_id":sourceChatID,"source_message_id":sourceMessageID,"owner_id":sourceChatID,"pin":pin,"status":"queued","created_at":time.Now().UTC(),"attempts":0}
+ if err:=insertDurableJob(ctx,db.Collection("telegram_broadcast_jobs"),id,fields);err!=nil{return err};return s.wakeJobs(ctx,id)
 }
-func (s *apiServer) processBroadcastJob(ctx context.Context,db *mongo.Database,job broadcastJob)error{
-	filter:=bson.M{"_id":bson.M{"$regex":"^user:"},"active":true}
-	if job.LastUserID!=""{filter["_id"]=bson.M{"$regex":"^user:","$gt":job.LastUserID}}
-	cur,err:=db.Collection("users").Find(ctx,filter,options.Find().SetProjection(bson.M{"_id":1}).SetSort(bson.D{{Key:"_id",Value:1}}).SetLimit(1000))
-	if err!=nil{return err};defer cur.Close(ctx)
-	delivered,failed,pinned,pinFailed:=0,0,0,0
-	processed:=0
-	for cur.Next(ctx){
-		if ctx.Err()!=nil{return ctx.Err()}
-		var row struct{ID string `bson:"_id"`};if cur.Decode(&row)!=nil{failed++;continue}
-		processed++
-		userID,parseErr:=strconv.ParseInt(strings.TrimPrefix(row.ID,"user:"),10,64);if parseErr!=nil{continue}
-		job.LastUserID=row.ID;_,_=db.Collection("telegram_broadcast_jobs").UpdateOne(ctx,bson.M{"_id":job.ID},bson.M{"$set":bson.M{"last_user_id":job.LastUserID}})
-		callCtx,cancel:=context.WithTimeout(ctx,8*time.Second)
-		var sent struct{Result struct{MessageID int64 `json:"message_id"`} `json:"result"`}
-		err:=callTelegram(callCtx,s.botToken,"copyMessage",map[string]any{"chat_id":userID,"from_chat_id":job.SourceChatID,"message_id":job.SourceMessageID},&sent)
-		cancel()
-		if err!=nil{failed++;if strings.Contains(strings.ToLower(err.Error()),"blocked")||strings.Contains(strings.ToLower(err.Error()),"deactivated"){_,_=db.Collection("users").UpdateOne(ctx,bson.M{"_id":row.ID},bson.M{"$set":bson.M{"active":false}})};if ctx.Err()!=nil{return ctx.Err()};time.Sleep(40*time.Millisecond);continue}
-		delivered++
-		if job.Pin{
-			pinCtx,pinCancel:=context.WithTimeout(ctx,5*time.Second)
-			err=callTelegram(pinCtx,s.botToken,"pinChatMessage",map[string]any{"chat_id":userID,"message_id":sent.Result.MessageID,"disable_notification":true},nil)
-			pinCancel();if err!=nil{pinFailed++}else{pinned++}
-		}
-		time.Sleep(40*time.Millisecond)
-	}
-	if err:=cur.Err();err!=nil{return err}
-	if processed>=1000{return errBroadcastMore}
-	result:=fmt.Sprintf("Broadcast complete. Delivered: %d. Failed: %d.",delivered,failed)
-	if job.Pin{result=fmt.Sprintf("Pin broadcast complete. Delivered: %d. Failed: %d. Pinned: %d. Pin failed: %d.",delivered,failed,pinned,pinFailed)}
-	log.Printf("Go Telegram broadcast %s: %s",job.ID.Hex(),result)
-	return nil
+func broadcastRecipientPermanent(err error)bool{
+ if err==nil{return false};text:=strings.ToLower(err.Error());for _,part:=range []string{"bot was blocked by the user","user is deactivated","chat not found","user not found","chat_write_forbidden","bot was kicked"}{if strings.Contains(text,part){return true}};return false
 }
+func jobTimeRemaining(ctx context.Context,minimum time.Duration)bool{deadline,ok:=ctx.Deadline();return !ok||time.Until(deadline)>minimum}
+// Read the legacy all_users record without deleting it or reactivating blocked users.
+func(s *apiServer)prepareLegacyBroadcastUsers(ctx context.Context,db *mongo.Database,job *broadcastJob)error{
+ if job.LegacyReady{return nil};var legacy struct{IDs string `bson:"id"`};err:=db.Collection("users").FindOne(ctx,bson.M{"_id":"all_users"}).Decode(&legacy)
+ if err!=nil&&!errors.Is(err,mongo.ErrNoDocuments){return err};values:=strings.Split(legacy.IDs,",");end:=job.LegacyOffset+250;if end>len(values){end=len(values)}
+ writes:=[]mongo.WriteModel{};for i:=job.LegacyOffset;i<end;i++{id,err:=strconv.ParseInt(strings.TrimSpace(values[i]),10,64);if err!=nil||id<=0{continue};writes=append(writes,mongo.NewUpdateOneModel().SetFilter(bson.M{"_id":fmt.Sprintf("user:%d",id)}).SetUpdate(bson.M{"$setOnInsert":bson.M{"active":true}}).SetUpsert(true))}
+ if len(writes)>0{if _,err:=db.Collection("users").BulkWrite(ctx,writes,options.BulkWrite().SetOrdered(false));err!=nil{return err}}
+ job.LegacyOffset=end;job.LegacyReady=end>=len(values)
+ _,err=db.Collection("telegram_broadcast_jobs").UpdateOne(ctx,bson.M{"_id":job.ID},bson.M{"$set":bson.M{"legacy_offset":end,"legacy_ready":job.LegacyReady}});if err!=nil{return err};if !job.LegacyReady{return errBroadcastMore};return nil
+}
+func(s *apiServer)processBroadcastJob(ctx context.Context,db *mongo.Database,job broadcastJob)error{
+ if err:=s.prepareLegacyBroadcastUsers(ctx,db,&job);err!=nil{return err}
+ idFilter:=bson.M{"$regex":"^user:"};if job.LastUserID!=""{idFilter["$gt"]=job.LastUserID}
+ cur,err:=db.Collection("users").Find(ctx,bson.M{"_id":idFilter,"active":true},options.Find().SetProjection(bson.M{"_id":1}).SetSort(bson.D{{Key:"_id",Value:1}}).SetLimit(26));if err!=nil{return err};defer cur.Close(ctx);processed:=0
+ for cur.Next(ctx){
+  if processed>=25||!jobTimeRemaining(ctx,14*time.Second){return errBroadcastMore}
+  var row struct{ID string `bson:"_id"`};if err:=cur.Decode(&row);err!=nil{return err};userID,parseErr:=strconv.ParseInt(strings.TrimPrefix(row.ID,"user:"),10,64)
+  delivered,failed,pinned,pinFailed:=int64(0),int64(0),int64(0),int64(0)
+  if parseErr!=nil||userID<=0{failed=1}else{
+   callCtx,cancel:=context.WithTimeout(ctx,8*time.Second);var sent struct{Result tgSentMessage `json:"result"`};sendErr:=s.telegram(callCtx,"copyMessage",bson.M{"chat_id":userID,"from_chat_id":job.SourceChatID,"message_id":job.SourceMessageID},&sent);cancel()
+   if sendErr!=nil{if !broadcastRecipientPermanent(sendErr){return sendErr};failed=1;if _,err:=db.Collection("users").UpdateOne(ctx,bson.M{"_id":row.ID},bson.M{"$set":bson.M{"active":false}});err!=nil{return err}}else{
+    delivered=1;if job.Pin{pinCtx,pinCancel:=context.WithTimeout(ctx,4*time.Second);pinErr:=s.telegram(pinCtx,"pinChatMessage",bson.M{"chat_id":userID,"message_id":sent.Result.MessageID,"disable_notification":true},nil);pinCancel();if pinErr!=nil{pinFailed=1}else{pinned=1}}
+   }
+  }
+  // Advance only after success or terminal recipient failure. A crash after
+  // Telegram accepts a message but before this write can duplicate it (at least
+  // once), but a transient send failure never silently skips its recipient.
+  persistCtx,cancel:=context.WithTimeout(context.WithoutCancel(ctx),3*time.Second)
+  _,err:=db.Collection("telegram_broadcast_jobs").UpdateOne(persistCtx,bson.M{"_id":job.ID},bson.M{"$set":bson.M{"last_user_id":row.ID},"$inc":bson.M{"delivered":delivered,"failed":failed,"pinned":pinned,"pin_failed":pinFailed}});cancel();if err!=nil{return err};processed++
+  select{case <-ctx.Done():return errBroadcastMore;case <-time.After(45*time.Millisecond):}
+ };return cur.Err()
+}
+// Only standalone development starts this ticker; Vercel uses durable callbacks.
 func runBroadcastWorker(ctx context.Context,s *apiServer){
-	db:=s.database();if db==nil||s.botToken==""{return}
-	coll:=db.Collection("telegram_broadcast_jobs")
-	_,_=coll.Indexes().CreateOne(ctx,mongo.IndexModel{Keys:bson.D{{Key:"status",Value:1},{Key:"created_at",Value:1}},Options:options.Index().SetName("telegram_broadcast_queue_idx")})
-	ticker:=time.NewTicker(2*time.Second);defer ticker.Stop()
-	for{
-		select{case <-ctx.Done():return;case <-ticker.C:
-			now:=time.Now().UTC()
-			var job broadcastJob
-			err:=coll.FindOneAndUpdate(ctx,bson.M{"$or":bson.A{bson.M{"status":"queued"},bson.M{"status":"processing","lease_until":bson.M{"$lte":now}}}},bson.M{"$set":bson.M{"status":"processing","lease_until":now.Add(3*time.Minute)},"$inc":bson.M{"attempts":1}},options.FindOneAndUpdate().SetSort(bson.D{{Key:"created_at",Value:1}}).SetReturnDocument(options.After)).Decode(&job)
-			if err!=nil{continue}
-			jobCtx,cancel:=context.WithTimeout(ctx,2*time.Minute);err=s.processBroadcastJob(jobCtx,db,job);cancel()
-			if err!=nil{update:=bson.M{"status":"queued","last_error":truncateWebhookError(err.Error()),"lease_until":time.Now().UTC()};if errors.Is(err,errBroadcastMore){update=bson.M{"status":"queued","lease_until":time.Now().UTC()}};_,_=coll.UpdateOne(ctx,bson.M{"_id":job.ID},bson.M{"$set":update});continue}
-			_,_=coll.UpdateOne(ctx,bson.M{"_id":job.ID},bson.M{"$set":bson.M{"status":"processed","processed_at":time.Now().UTC()},"$unset":bson.M{"lease_until":"","last_error":""}})
-		}
-	}
+ if s.database()==nil||s.botToken==""{return};ticker:=time.NewTicker(2*time.Second);defer ticker.Stop()
+ for{select{case <-ctx.Done():return;case <-ticker.C:workCtx,cancel:=context.WithTimeout(ctx,40*time.Second);_,_=s.processScheduledJobs(workCtx);cancel()}}
 }
