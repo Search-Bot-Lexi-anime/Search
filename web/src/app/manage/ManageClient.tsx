@@ -8,7 +8,6 @@ type Anime={anime_id:string;title:string;alt_titles?:string[];title_english?:str
 type FormState={title:string;anime_id:string;channel_id:string;season_label:string;poster_url:string;banner_url:string;alt_titles:string;title_english:string;title_romaji:string;title_japanese:string;title_hindi:string;search_aliases:string;categories:string;genres:string;year:string;rating:string;audio:string;studio:string;status:string;synopsis:string;format:string;duration:string;age_rating:string;theme_color:string;trailer_url:string;seasons:string;is_ongoing:boolean;is_trending:boolean};
 const emptyForm:FormState={title:"",anime_id:"",channel_id:"",season_label:"",poster_url:"",banner_url:"",alt_titles:"",title_english:"",title_romaji:"",title_japanese:"",title_hindi:"",search_aliases:"",categories:"",genres:"",year:"",rating:"",audio:"Hindi Dub",studio:"",status:"FINISHED",synopsis:"",format:"TV",duration:"",age_rating:"",theme_color:"#FF5E00",trailer_url:"",seasons:"[]",is_ongoing:false,is_trending:false};
 const split=(v:string)=>v.split(",").map(x=>x.trim()).filter(Boolean);
-declare global{interface Window{Telegram?:{WebApp?:{initData?:string;ready:()=>void;expand:()=>void;BackButton?:{show:()=>void;onClick:(cb:()=>void)=>void}}}}}
 export default function ManageClient(){
  const [rows,setRows]=useState<Anime[]>([]),[query,setQuery]=useState(""),[form,setForm]=useState<FormState>(emptyForm);
  const [gallery,setGallery]=useState<GalleryItem[]>([{url:"",label:"",text:""}]),[details,setDetails]=useState<DetailItem[]>([{label:"",value:""}]);
