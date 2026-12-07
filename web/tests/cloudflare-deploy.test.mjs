@@ -16,3 +16,9 @@ test("Cloudflare build does not silently lose Go API proxy",()=>{
  assert.ok(next.includes('https://search-searchbot0.vercel.app'));
  assert.ok(next.includes('"/api/:path*"'));
 });
+
+test("Cloudflare's default build command creates the Worker before Wrangler deploy",()=>{
+ const pkg=JSON.parse(readFileSync(new URL("../package.json",import.meta.url),"utf8"));
+ assert.equal(pkg.scripts.build,"opennextjs-cloudflare build");
+ assert.equal(pkg.scripts["build:next"],"next build");
+});
