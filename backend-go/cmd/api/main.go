@@ -306,6 +306,7 @@ func main() {
 	defer stopWorkers()
 	workerServer := &apiServer{client:client,dbName:dbName,botToken:os.Getenv("BOT_TOKEN"),webhookSecret:os.Getenv("WEBHOOK_SECRET"),owners:loadOwnerIDs()}
 	go runInviteRevokeWorker(workerCtx, workerServer)
+	go runBroadcastWorker(workerCtx, workerServer)
 	server:=&http.Server{Addr:addr,Handler:api,ReadHeaderTimeout:5*time.Second,ReadTimeout:15*time.Second,WriteTimeout:30*time.Second,IdleTimeout:60*time.Second}
 	log.Printf("Lexi Anime Go API listening on %s",addr)
 	if err:=server.ListenAndServe();err!=nil&&err!=http.ErrServerClosed{log.Fatal(err)}
