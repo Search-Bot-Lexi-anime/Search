@@ -45,6 +45,8 @@ func newRouterWithDependencies(client *mongo.Client, dbName, botToken string, ow
 	r.GET("/api/search", s.searchAnime)
 	r.GET("/api/catalog-selections", s.catalogSelections)
 	r.POST("/api/get-channel-link", s.createChannelLink)
+	r.GET("/api/saved", s.getSavedTitles)
+	r.PUT("/api/saved", s.putSavedTitles)
 	r.GET("/api/admin/access", s.adminAccess)
 	r.GET("/api/admin/catalog", s.adminCatalog)
 	r.POST("/api/admin/catalog", s.createCatalog)
