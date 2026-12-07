@@ -159,6 +159,8 @@ func (s *apiServer) refreshCatalogVisuals(c *gin.Context) {
 	for _,item:=range images.Backdrops{add(tmdbURL(item.Path,3840),"Cinematic Backdrop")}
 	for _,item:=range images.Posters{add(tmdbURL(item.Path,2000),"Official Poster")}
 	add(logoURL,"Title Logo")
+	mobile:=""
+	for _,item:=range images.Posters{if item.Path!=""&&item.Width>=500&&item.Ratio>=0.62&&item.Ratio<=0.90&&(poster==nil||item.Path!=poster.Path){mobile=tmdbURL(item.Path,1200);break}}
  source:="tmdb"
  if len(visuals)<10||mobile=="" {
   fallback:=discoverFallbackVisuals(ctx,httpClient,aliases,aliases[0])
@@ -167,8 +169,6 @@ func (s *apiServer) refreshCatalogVisuals(c *gin.Context) {
   if fallback.Source!=""{source+="+"+fallback.Source}
  }
  if len(visuals)>40{visuals=visuals[:40]}
-	mobile:=""
-	for _,item:=range images.Posters{if item.Path!=""&&item.Width>=500&&item.Ratio>=0.62&&item.Ratio<=0.90&&(poster==nil||item.Path!=poster.Path){mobile=tmdbURL(item.Path,1200);break}}
 	update:=bson.M{"visuals_updated_at":time.Now().UTC(),"tmdb_id":selected.result.ID,"tmdb_media_type":selected.kind,"visual_source":source,"gallery":visuals}
 	if posterURL!=""{update["poster_url"]=posterURL};if backdropURL!=""{update["banner_url"]=backdropURL};if logoURL!=""{update["logo_url"]=logoURL};if mobile!=""{update["mobile_banner_url"]=mobile}
 	if _,err:=db.Collection("web_anime_catalog").UpdateOne(ctx,bson.M{"anime_id":id},bson.M{"$set":update});err!=nil{c.JSON(503,gin.H{"error":"Could not save refreshed visuals"});return}
