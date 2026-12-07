@@ -29,8 +29,8 @@
 
 ## Remaining parity work — no production cutover yet
 1. Atlas Search fuzzy autocomplete and a typo-tolerant local Levenshtein fallback are implemented in Go. The fallback is not an exact Python RapidFuzz WRatio match.
-2. Go invite creation and scheduled revocation are implemented. The existing Python bot still handles invite join/join-request events, Telegram webhook idempotency and queue-based bot-update processing.
-3. Telegram bot commands/callbacks, owner settings workflows, broadcasts, poster/export generation, Kitsu/Jikan visual-refresh fallback parity, scheduled jobs and remaining legacy side-effect endpoints are not yet ported to Go/TypeScript. Manual gallery saves and TMDB-backed title-verified visual refresh are available in Go; Kitsu/Jikan fallback discovery remains on the legacy Python API.
+2. Go invite creation and scheduled revocation are implemented. Kitsu/Jikan visual fallback discovery is also ported to Go with title verification. The existing Python bot still handles invite join/join-request events, Telegram webhook idempotency and queue-based bot-update processing.
+3. Telegram bot commands/callbacks, owner settings workflows, broadcasts, poster/export generation, join-request/member event processing and remaining legacy side-effect endpoints are not yet ported to Go/TypeScript. Manual gallery saves and TMDB + Kitsu/Jikan title-verified visual refresh are available in Go.
 4. The TypeScript/Fastify service remains a validation foundation; it is not yet a production event/queue processor.
 5. Set the actual deployment origins: `LEGACY_API_URL` for all remaining Python routes, `GO_API_URL` for the explicitly staged Go route groups, and `NEXT_PUBLIC_SITE_URL` for canonical SEO URLs. Do not point either API origin at the Next.js site itself.
 6. MongoDB integration tests against disposable MongoDB, Telegram API mock tests and browser end-to-end tests are still required.
