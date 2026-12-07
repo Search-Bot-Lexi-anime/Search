@@ -11,6 +11,7 @@ const nextConfig: NextConfig = {
     if (goApi) {
       rules.push({ source: "/api/get-channel-link", destination: goApi + "/api/get-channel-link" });
       rules.push({ source: "/api/saved", destination: goApi + "/api/saved" });
+      rules.push({ source: "/api/anime/:anime_id", destination: goApi + "/api/anime/:anime_id" });
     }
     if (legacyApi) rules.push({ source: "/api/:path*", destination: legacyApi + "/api/:path*" });
     return rules;
