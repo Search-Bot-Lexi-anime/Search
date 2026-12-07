@@ -6,8 +6,9 @@ Gin service with MongoDB-backed catalogue APIs. This is a compatibility implemen
 - `GET /health`: process liveness.
 - `GET /ready`: MongoDB ping; stays 503 until the database is configured and reachable.
 - `GET /api/animes`: catalogue listing, title/category filters, bounded pagination and legacy response headers.
-- `GET /api/search`: safe MongoDB regex search fallback. It does not claim Atlas Search/RapidFuzz ranking parity.
+- `GET /api/search`: Atlas Search fuzzy autocomplete using the `lexi_anime_search` index, with a safe regex fallback when the index is unavailable. The fallback is not RapidFuzz score parity.
 - `GET /api/catalog-selections`: saved home sections and documented defaults.
+- `GET/PUT /api/saved`: Telegram-authenticated cloud saved-title sync, with catalogue ID validation and a 1,000-title cap.
 - `POST /api/get-channel-link`: Telegram WebApp identity/IP rate limiting, single-use 60-second invite creation, durable MongoDB record, and automatic revocation sweeper that recovers overdue links after restarts.
 - `GET /api/admin/access`, `GET/POST /api/admin/catalog`, `PUT/DELETE /api/admin/catalog/:anime_id`, `PUT /api/admin/catalog-selections`: owner-only catalogue management with Telegram WebApp initData HMAC validation and owner allowlist.
 
