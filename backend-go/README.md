@@ -1,19 +1,22 @@
 # Lexi Anime Go API
 
-Gin-based Go service with MongoDB connectivity and read-side API compatibility.
+Gin service with MongoDB-backed catalogue APIs. This is a compatibility implementation, not yet a production cutover replacement.
 
-## Implemented
-- `GET /health`: process liveness (does not imply dependencies are ready).
-- `GET /ready`: MongoDB ping; returns 503 until a database connection is configured and healthy.
-- `GET /api/animes`: MongoDB catalogue listing, category/title filters, bounded page/limit and legacy pagination headers.
-- `GET /api/search`: safe MongoDB regex fallback across catalogue title aliases, category/year/format/status filters. This is deliberately labelled `mongo-regex-fallback`; it does not claim Atlas Search fuzzy-score parity.
-- `GET /api/catalog-selections`: saved home sections or the same documented default selections.
-- `GET /api/admin/access` and `GET /api/admin/catalog`: Telegram WebApp initData HMAC verification and configured owner allowlist.
+## Implemented routes
+- `GET /health`: process liveness.
+- `GET /ready`: MongoDB ping; stays 503 until the database is configured and reachable.
+- `GET /api/animes`: catalogue listing, title/category filters, bounded pagination and legacy response headers.
+- `GET /api/search`: safe MongoDB regex search fallback. It does not claim Atlas Search/RapidFuzz ranking parity.
+- `GET /api/catalog-selections`: saved home sections and documented defaults.
+- `GET /api/admin/access`, `GET/POST /api/admin/catalog`, `PUT/DELETE /api/admin/catalog/:anime_id`, `PUT /api/admin/catalog-selections`: owner-only catalogue management with Telegram WebApp initData HMAC validation and owner allowlist.
 
 ## Environment
-- `MONGODB_URI` (required for readiness and database routes)
+- `MONGODB_URI` (required for readiness and data routes)
 - `DATABASE_NAME` (defaults to `Search`)
-- `BOT_TOKEN` and `OWNER_ID` / `OWNER_IDS` (required for owner routes)
+- `BOT_TOKEN`, `OWNER_ID` / `OWNER_IDS` (required for owner routes)
 - `ADDR` (defaults to `:8080`)
 
-MongoDB uses the existing `web_catalog` and `web_catalog_settings` collections and does not rewrite existing documents. Public API projections omit internal Telegram channel/chat IDs. This service is not yet a production cutover replacement: write-side catalogue CRUD, invite-link lifecycle, Telegram handlers/webhook, queue consumers, poster export and Atlas Search score parity remain on the legacy Python implementation until separately ported and regression-tested. Do not route production traffic here yet.
+MongoDB uses the existing `web_catalog` and `web_catalog_settings` collections. Public projections omit Telegram channel/chat IDs. Writes preserve the existing catalogue document fields handled by the admin form and reject non-HTTP(S) media URLs.
+
+## Not yet ported
+Telegram invite generation/revocation, rate-limit and durable queue lifecycle, bot commands/callbacks, webhook idempotency, broadcast, poster/export generation, visual refresh, scheduled jobs, and Atlas Search/RapidFuzz score parity remain on the legacy Python implementation. Keep Python production routing active until disposable-MongoDB integration tests, Telegram API mocks, browser E2E, deployment and rollback checks pass.
