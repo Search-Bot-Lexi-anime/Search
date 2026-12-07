@@ -160,11 +160,19 @@ func (s *apiServer) deliverAnimeMatch(ctx context.Context,db *mongo.Database,cha
 	for catalog.Next(ctx){var row result;if catalog.Decode(&row)!=nil{continue};for _,alias:=range strings.Split(row.Key,","){candidate:=normalizeSearch(alias);if candidate==q&&q!=""{best=row;bestScore=100;break};score:=tokenOverlap(q,candidate);if score>bestScore{best=row;bestScore=score}};if bestScore==100{break}}
 	if catalog.Err()!=nil{return catalog.Err()};if best.ID==""||bestScore<60{return nil}
 	postID,_:=strconv.ParseInt(best.ID,10,64);if postID==0{return nil}
-	return callTelegram(ctx,s.botToken,"copyMessage",map[string]any{"chat_id":chatID,"from_chat_id":os.Getenv("DATA_CHANNEL"),"message_id":postID,"reply_markup":resultButtonMarkup(best.Link)},nil)
+	return callTelegram(ctx,s.botToken,"copyMessage",map[string]any{"chat_id":chatID,"from_chat_id":os.Getenv("DATA_CHANNEL"),"message_id":postID,"reply_markup":resultButtonMarkup(ctx,db,best.Link)},nil)
 }
 func normalizeSearch(v string)string{return strings.ToLower(strings.Join(strings.Fields(strings.TrimSpace(v))," "))}
 func tokenOverlap(a,b string)int{if a==""||b==""{return 0};aw:=strings.Fields(a);bw:=strings.Fields(b);hit:=0;for _,x:=range aw{for _,y:=range bw{if x==y{hit++;break}}};return hit*100/len(aw)}
-func resultButtonMarkup(link string)any{if !strings.HasPrefix(link,"http://")&&!strings.HasPrefix(link,"https://"){return nil};return tgReplyMarkup{InlineKeyboard:[][]tgKeyboardButton{{{Text:"· WATCH NOW ·",URL:link}}}}}
+func resultButtonMarkup(ctx context.Context,db *mongo.Database,link string)any{
+	rows:=[][]tgKeyboardButton{}
+	var cfg struct{Fixed string `bson:"fixed_button_text"`;CustomEnabled bool `bson:"custom_enabled"`;CustomText string `bson:"custom_button_text"`;CustomURL string `bson:"custom_button_url"`}
+	_ = db.Collection("bot_settings").FindOne(ctx,bson.M{"_id":"result_buttons"}).Decode(&cfg)
+	fixed:=strings.TrimSpace(cfg.Fixed);if fixed==""{fixed="· WATCH NOW ·"}
+	if strings.HasPrefix(link,"http://")||strings.HasPrefix(link,"https://"){rows=append(rows,[]tgKeyboardButton{{Text:fixed,URL:link}})}
+	if cfg.CustomEnabled&&(strings.HasPrefix(cfg.CustomURL,"http://")||strings.HasPrefix(cfg.CustomURL,"https://"))&&strings.TrimSpace(cfg.CustomText)!=""{rows=append(rows,[]tgKeyboardButton{{Text:cfg.CustomText,URL:cfg.CustomURL}})}
+	if len(rows)==0{return nil};return tgReplyMarkup{InlineKeyboard:rows}
+}
 func buildAnimePage(ctx context.Context,db *mongo.Database,page int)(string,tgReplyMarkup,error){
 	if page<0{page=0};limit:=10
 	cur,err:=db.Collection("anime").Find(ctx,bson.M{},options.Find().SetProjection(bson.M{"_id":0,"id":1,"key":1}).SetSort(bson.D{{Key:"key",Value:1}}).SetSkip(int64(page*limit)).SetLimit(int64(limit+1)))
