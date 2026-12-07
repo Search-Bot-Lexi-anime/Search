@@ -138,15 +138,18 @@ func (s *apiServer) deliverAnimeMatch(ctx context.Context,db *mongo.Database,cha
 func normalizeSearch(v string)string{return strings.ToLower(strings.Join(strings.Fields(strings.TrimSpace(v))," "))}
 func tokenOverlap(a,b string)int{if a==""||b==""{return 0};aw:=strings.Fields(a);bw:=strings.Fields(b);hit:=0;for _,x:=range aw{for _,y:=range bw{if x==y{hit++;break}}};return hit*100/len(aw)}
 func resultButtonMarkup(link string)any{if !strings.HasPrefix(link,"http://")&&!strings.HasPrefix(link,"https://"){return nil};return tgReplyMarkup{InlineKeyboard:[][]tgKeyboardButton{{{Text:"· WATCH NOW ·",URL:link}}}}}
-func (s *apiServer) showAnimePage(ctx context.Context,db *mongo.Database,chatID int64,page int)error{
+func buildAnimePage(ctx context.Context,db *mongo.Database,page int)(string,tgReplyMarkup,error){
 	if page<0{page=0};limit:=10
 	cur,err:=db.Collection("anime").Find(ctx,bson.M{},options.Find().SetProjection(bson.M{"_id":0,"id":1,"key":1}).SetSort(bson.D{{Key:"key",Value:1}}).SetSkip(int64(page*limit)).SetLimit(int64(limit+1)))
-	if err!=nil{return err};defer cur.Close(ctx)
-	rows:=[]bson.M{};for cur.Next(ctx){var row bson.M;if cur.Decode(&row)==nil{rows=append(rows,row)}};if cur.Err()!=nil{return cur.Err()}
-	more:=len(rows)>limit;if more{rows=rows[:limit]};if len(rows)==0{return s.sendText(ctx,chatID,"No saved anime records yet.",nil)}
+	if err!=nil{return "",tgReplyMarkup{},err};defer cur.Close(ctx)
+	rows:=[]bson.M{};for cur.Next(ctx){var row bson.M;if cur.Decode(&row)==nil{rows=append(rows,row)}};if cur.Err()!=nil{return "",tgReplyMarkup{},cur.Err()}
+	more:=len(rows)>limit;if more{rows=rows[:limit]};if len(rows)==0{return "No saved anime records yet.",tgReplyMarkup{},nil}
 	buttons:=[][]tgKeyboardButton{};for _,row:=range rows{id:=fmt.Sprint(row["id"]);key:=fmt.Sprint(row["key"]);if len(key)>55{key=key[:55]+"…"};buttons=append(buttons,[]tgKeyboardButton{{Text:key,CallbackData:"anime:"+id+":"+strconv.Itoa(page)}})}
 	nav:=[]tgKeyboardButton{};if page>0{nav=append(nav,tgKeyboardButton{Text:"‹ Previous",CallbackData:"page:"+strconv.Itoa(page-1)})};if more{nav=append(nav,tgKeyboardButton{Text:"Next ›",CallbackData:"page:"+strconv.Itoa(page+1)})};if len(nav)>0{buttons=append(buttons,nav)}
-	return s.sendText(ctx,chatID,fmt.Sprintf("<b>SAVED ANIME</b> · Page %d",page+1),tgReplyMarkup{InlineKeyboard:buttons})
+	return fmt.Sprintf("<b>SAVED ANIME</b> · Page %d",page+1),tgReplyMarkup{InlineKeyboard:buttons},nil
+}
+func (s *apiServer) showAnimePage(ctx context.Context,db *mongo.Database,chatID int64,page int)error{
+	text,markup,err:=buildAnimePage(ctx,db,page);if err!=nil{return err};return s.sendText(ctx,chatID,text,markup)
 }
 func (s *apiServer) processBotCallback(ctx context.Context,db *mongo.Database,q tgCallback)error{
 	if q.Message==nil{return s.answerCallback(ctx,q.ID,"Message unavailable",true)}
@@ -160,7 +163,8 @@ func (s *apiServer) processBotCallback(ctx context.Context,db *mongo.Database,q 
 		case "show":_ = s.answerCallback(ctx,q.ID,"",false);return s.showAnimePage(ctx,db,q.Message.Chat.ID,0)
 		default:return s.answerCallback(ctx,q.ID,"This settings section is not ported yet.",true)}
 	case "page":
-		if len(parts)!=2{return s.answerCallback(ctx,q.ID,"Invalid page",true)};p,e:=strconv.Atoi(parts[1]);if e!=nil{return s.answerCallback(ctx,q.ID,"Invalid page",true)};_ = s.answerCallback(ctx,q.ID,"",false);return s.editText(ctx,q.Message.Chat.ID,q.Message.MessageID,fmt.Sprintf("<b>SAVED ANIME</b> · Page %d",p+1),nil)
+		if len(parts)!=2{return s.answerCallback(ctx,q.ID,"Invalid page",true)};p,e:=strconv.Atoi(parts[1]);if e!=nil||p<0{return s.answerCallback(ctx,q.ID,"Invalid page",true)}
+		text,markup,err:=buildAnimePage(ctx,db,p);if err!=nil{return err};_ = s.answerCallback(ctx,q.ID,"",false);return s.editText(ctx,q.Message.Chat.ID,q.Message.MessageID,text,markup)
 	case "anime":
 		if len(parts)<2{return s.answerCallback(ctx,q.ID,"Invalid anime",true)}
 		var row bson.M;err:=db.Collection("anime").FindOne(ctx,bson.M{"id":parts[1]}).Decode(&row);if err!=nil{return s.answerCallback(ctx,q.ID,"Record not found",true)}
