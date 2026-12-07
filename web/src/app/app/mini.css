@@ -283,7 +283,7 @@ html[data-telegram="true"] body{background:#000}
 .lexi-classic.lx-loading .lx-bottom{background:#000000!important}
 .lexi-classic.lx-loading .lx-catalog-loader{background-color:#000000!important}
 /* Drawer remains scrollable while the page behind it is locked by React. */
-.lexi-classic .lx-drawer-shade{position:fixed;inset:0;overscroll-behavior:none;touch-action:none}
+.lexi-classic .lx-drawer-shade{position:fixed;inset:0;overscroll-behavior:none;touch-action:pan-y}
 .lexi-classic .lx-drawer{overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch;max-height:100dvh}
 .lexi-classic .lx-drawer-link{display:flex;align-items:center;justify-content:flex-start;gap:9px}
 .lexi-classic .lx-drawer-link .lx-drawer-icon{flex:0 0 27px;width:27px;text-align:center;font-size:20px;line-height:1.2;color:#e5e5e9}

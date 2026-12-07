@@ -24,9 +24,11 @@ test("drawer is independently scrollable, outside gestures close, and legacy ico
  assert.match(mini,/root\.style\.overflow="hidden"/);
  assert.match(mini,/onTouchMove=\{e=>\{if\(e\.target===e\.currentTarget\)setDrawer\(false\)\}\}/);
  assert.match(mini,/onWheel=\{e=>\{if\(e\.target===e\.currentTarget\)setDrawer\(false\)\}\}/);
- assert.doesNotMatch(mini,/\["profile","Profile"\]/);
+ const sideMenu=mini.slice(mini.indexOf("{drawer&&"),mini.indexOf("{searchOpen"));
+ assert.doesNotMatch(sideMenu,/\["profile","Profile"\]/);
  for(const icon of ["◷","✦","♡","◇","▦"])assert.ok(mini.includes(icon));
  assert.match(css,/overscroll-behavior:contain;touch-action:pan-y/);
+ assert.match(css,/lx-drawer-shade\{position:fixed;inset:0;overscroll-behavior:none;touch-action:pan-y\}/);
 });
 test("gallery images fit any aspect ratio without crop or hover zoom",()=>{
  for(const css of [src("src/app/app/mini.css"),src("src/app/anime/[anime_id]/anime.css")]){
