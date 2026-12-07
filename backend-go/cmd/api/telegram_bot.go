@@ -1,0 +1,178 @@
+package main
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"net/url"
+	"regexp"
+	"sort"
+	"strconv"
+	"strings"
+	"time"
+
+	"go.mongodb.org/mongo-driver/bson"
+	"go.mongodb.org/mongo-driver/mongo"
+	"go.mongodb.org/mongo-driver/mongo/options"
+)
+
+type tgUser struct { ID int64 `json:"id"`; IsBot bool `json:"is_bot"`; FirstName string `json:"first_name"`; Username string `json:"username"` }
+type tgChat struct { ID int64 `json:"id"`; Type string `json:"type"` }
+type tgMessage struct {
+	MessageID int64 `json:"message_id"`
+	From *tgUser `json:"from"`
+	Chat tgChat `json:"chat"`
+	Text string `json:"text"`
+	Caption string `json:"caption"`
+	ReplyToMessage *tgMessage `json:"reply_to_message"`
+	Entities []struct{Type string `json:"type"`; Offset int `json:"offset"`; Length int `json:"length"`} `json:"entities"`
+}
+type tgCallback struct { ID string `json:"id"`; From tgUser `json:"from"`; Message *tgMessage `json:"message"`; Data string `json:"data"` }
+type tgSentMessage struct { MessageID int64 `json:"message_id"` }
+type tgKeyboardButton struct { Text string `json:"text"`; URL string `json:"url,omitempty"`; CallbackData string `json:"callback_data,omitempty"` }
+type tgReplyMarkup struct { InlineKeyboard [][]tgKeyboardButton `json:"inline_keyboard"` }
+type botSession struct { Stage string `bson:"stage" json:"stage"`; Names []string `bson:"names,omitempty" json:"names,omitempty"`; AnimeID string `bson:"anime_id,omitempty" json:"anime_id,omitempty"`; ChatID int64 `bson:"chat_id" json:"chat_id"`; MessageID int64 `bson:"message_id,omitempty" json:"message_id,omitempty"`; UpdatedAt time.Time `bson:"updated_at" json:"updated_at"` }
+
+func (s *apiServer) sendText(ctx context.Context, chatID int64, text string, markup any) error {
+	payload:=map[string]any{"chat_id":chatID,"text":text,"parse_mode":"HTML","disable_web_page_preview":true}
+	if markup!=nil { payload["reply_markup"]=markup }
+	return callTelegram(ctx,s.botToken,"sendMessage",payload,nil)
+}
+func (s *apiServer) editText(ctx context.Context, chatID,messageID int64,text string,markup any) error {
+	payload:=map[string]any{"chat_id":chatID,"message_id":messageID,"text":text,"parse_mode":"HTML","disable_web_page_preview":true}
+	if markup!=nil { payload["reply_markup"]=markup }
+	return callTelegram(ctx,s.botToken,"editMessageText",payload,nil)
+}
+func (s *apiServer) answerCallback(ctx context.Context,id,text string,alert bool) error {
+	return callTelegram(ctx,s.botToken,"answerCallbackQuery",map[string]any{"callback_query_id":id,"text":text,"show_alert":alert},nil)
+}
+func (s *apiServer) botOwner(id int64) bool { _,ok:=s.owners[strconv.FormatInt(id,10)]; return ok }
+func (s *apiServer) saveSession(ctx context.Context,db *mongo.Database,userID int64,session botSession) error {
+	session.UpdatedAt=time.Now().UTC()
+	_,err:=db.Collection("owner_sessions").UpdateOne(ctx,bson.M{"_id":fmt.Sprintf("go:%d",userID)},bson.M{"$set":bson.M{"data":session,"expires_at":session.UpdatedAt.Add(24*time.Hour),"updated_at":session.UpdatedAt}},options.Update().SetUpsert(true))
+	return err
+}
+func (s *apiServer) getSession(ctx context.Context,db *mongo.Database,userID int64)(botSession,bool){
+	var doc struct{Data botSession `bson:"data"`;Expires time.Time `bson:"expires_at"`}
+	err:=db.Collection("owner_sessions").FindOne(ctx,bson.M{"_id":fmt.Sprintf("go:%d",userID)}).Decode(&doc)
+	if err!=nil||(!doc.Expires.IsZero()&&doc.Expires.Before(time.Now())) { return botSession{},false }; return doc.Data,true
+}
+func (s *apiServer) clearSession(ctx context.Context,db *mongo.Database,userID int64){ _,_=db.Collection("owner_sessions").DeleteOne(ctx,bson.M{"_id":fmt.Sprintf("go:%d",userID)}) }
+func splitBotCommand(text string)(string,string){
+	fields:=strings.Fields(strings.TrimSpace(text));if len(fields)==0{return "",""}
+	command:=strings.TrimPrefix(fields[0],"/");if i:=strings.Index(command,"@");i>=0{command=command[:i]}
+	arg:="";if len(fields)>1{arg=strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(text),fields[0]))};return strings.ToLower(command),arg
+}
+func (s *apiServer) processBotMessage(ctx context.Context,db *mongo.Database,m tgMessage) error {
+	if m.From==nil||m.From.IsBot||m.Chat.ID==0{return nil}
+	userID:=m.From.ID
+	if m.Chat.Type=="private" { _,_=db.Collection("users").UpdateOne(ctx,bson.M{"_id":fmt.Sprintf("user:%d",userID)},bson.M{"$set":bson.M{"active":true,"updated_at":time.Now().UTC()},"$setOnInsert":bson.M{"created_at":time.Now().UTC()}},options.Update().SetUpsert(true)) }
+	text:=strings.TrimSpace(m.Text);if text=="" { text=strings.TrimSpace(m.Caption) }
+	if strings.HasPrefix(text,"/") {
+		command,arg:=splitBotCommand(text)
+		switch command {
+		case "start":
+			if m.Chat.Type=="private" { return s.sendText(ctx,m.Chat.ID,"<b>Welcome!</b> I'm Lexi Anime. Send an anime title to search the saved catalogue.\n\nUse /commands to see available commands.",nil) }
+			return nil
+		case "commands","settings":
+			if !s.botOwner(userID)||m.Chat.Type!="private" { return s.sendText(ctx,m.Chat.ID,"Owner-only command.",nil) }
+			return s.sendText(ctx,m.Chat.ID,"<b>LEXI ANIME SETTINGS</b>\nChoose an action:",tgReplyMarkup{InlineKeyboard:[][]tgKeyboardButton{
+				{{Text:"Add anime",CallbackData:"settings:add"},{Text:"Saved anime",CallbackData:"settings:show"}},
+				{{Text:"Start message",CallbackData:"settings:start"},{Text:"Result buttons",CallbackData:"settings:results"}},
+				{{Text:"Broadcast",CallbackData:"settings:broadcast"}},
+			}})
+		case "add":
+			if !s.botOwner(userID)||m.Chat.Type!="private" { return s.sendText(ctx,m.Chat.ID,"Owner-only command.",nil) }
+			return s.saveSession(ctx,db,userID,botSession{Stage:"add_names",ChatID:m.Chat.ID})
+		case "show":
+			if !s.botOwner(userID)||m.Chat.Type!="private" { return s.sendText(ctx,m.Chat.ID,"Owner-only command.",nil) }
+			return s.showAnimePage(ctx,db,m.Chat.ID,0)
+		case "broadcast","pbroadcast","share","setstart","refreshassets","exportposters","exportassets":
+			if !s.botOwner(userID)||m.Chat.Type!="private" { return s.sendText(ctx,m.Chat.ID,"Owner-only command.",nil) }
+			return s.sendText(ctx,m.Chat.ID,"This workflow is being migrated to the Go bot. It is not enabled in this build yet.",nil)
+		default:
+			return nil
+		}
+	}
+	if s.botOwner(userID)&&m.Chat.Type=="private" {
+		if session,ok:=s.getSession(ctx,db,userID);ok {
+			switch session.Stage {
+			case "add_names":
+				names:=splitAliases(text);if len(names)==0{return s.sendText(ctx,m.Chat.ID,"Send anime names separated by commas or new lines.",nil)}
+				session.Stage="add_post";session.Names=names
+				if err:=s.saveSession(ctx,db,userID,session);err!=nil{return err}
+				return s.sendText(ctx,m.Chat.ID,"Now forward the canonical anime post from the data channel, or send its Telegram message link.",nil)
+			case "add_post":
+				var postID int64
+				if m.ForwardFromChatID!=0 { postID=m.ForwardFromMessageID }
+				if postID==0 { re:=regexp.MustCompile(`(?:https?://)?t\.me/(?:c/)?[^/]+/(\d+)`);match:=re.FindStringSubmatch(text);if len(match)==2{postID,_=strconv.ParseInt(match[1],10,64)} }
+				if postID==0 { return s.sendText(ctx,m.Chat.ID,"I couldn't read the data-channel post. Forward the post or send its message link.",nil) }
+				link:=m.Text
+				if !strings.HasPrefix(link,"https://")&&!strings.HasPrefix(link,"http://"){link="https://t.me/c/"+strings.TrimPrefix(osenv("DATA_CHANNEL"),"-100")+"/"+strconv.FormatInt(postID,10)}
+				_,err:=db.Collection("anime").InsertOne(ctx,bson.M{"id":strconv.FormatInt(postID,10),"key":strings.Join(session.Names,", "),"link":link,"created_at":time.Now().UTC()})
+				if err!=nil { if mongo.IsDuplicateKeyError(err){return s.sendText(ctx,m.Chat.ID,"That post is already saved.",nil)};return err }
+				s.clearSession(ctx,db,userID);return s.sendText(ctx,m.Chat.ID,"<b>Anime saved.</b>\n"+strings.Join(session.Names,", "),nil)
+			}
+		}
+	}
+	if text=="" { return nil }
+	return s.deliverAnimeMatch(ctx,db,m.Chat.ID,text)
+}
+func osenv(k string)string{return strings.TrimSpace(getenv(k))}
+var getenv=func(k string)string{return ""}
+func splitAliases(value string)[]string{
+	parts:=regexp.MustCompile(`[,\n]+`).Split(value,-1);out:=[]string{};seen:=map[string]bool{}
+	for _,part:=range parts{v:=strings.TrimSpace(part);if v!=""&&!seen[strings.ToLower(v)]{seen[strings.ToLower(v)]=true;out=append(out,v);if len(out)>=30{break}}};return out
+}
+func (s *apiServer) deliverAnimeMatch(ctx context.Context,db *mongo.Database,chatID int64,query string)error{
+	catalog,err:=db.Collection("anime").Find(ctx,bson.M{},options.Find().SetProjection(bson.M{"_id":0,"id":1,"key":1,"link":1}).SetLimit(3000))
+	if err!=nil{return err};defer catalog.Close(ctx)
+	type result struct{ID string `bson:"id"`;Key string `bson:"key"`;Link string `bson:"link"`}
+	best:=result{};q:=normalizeSearch(query);bestScore:=0
+	for catalog.Next(ctx){var row result;if catalog.Decode(&row)!=nil{continue};for _,alias:=range strings.Split(row.Key,","){candidate:=normalizeSearch(alias);if candidate==q&&q!=""{best=row;bestScore=100;break};score:=tokenOverlap(q,candidate);if score>bestScore{best=row;bestScore=score}};if bestScore==100{break}}
+	if catalog.Err()!=nil{return catalog.Err()};if best.ID==""||bestScore<60{return nil}
+	postID,_:=strconv.ParseInt(best.ID,10,64);if postID==0{return nil}
+	return callTelegram(ctx,s.botToken,"copyMessage",map[string]any{"chat_id":chatID,"from_chat_id":getenv("DATA_CHANNEL"),"message_id":postID,"reply_markup":resultButtonMarkup(best.Link)},nil)
+}
+func normalizeSearch(v string)string{return strings.ToLower(strings.Join(strings.Fields(strings.TrimSpace(v))," "))}
+func tokenOverlap(a,b string)int{if a==""||b==""{return 0};aw:=strings.Fields(a);bw:=strings.Fields(b);hit:=0;for _,x:=range aw{for _,y:=range bw{if x==y{hit++;break}}};return hit*100/len(aw)}
+func resultButtonMarkup(link string)any{if !strings.HasPrefix(link,"http://")&&!strings.HasPrefix(link,"https://"){return nil};return tgReplyMarkup{InlineKeyboard:[][]tgKeyboardButton{{{Text:"· WATCH NOW ·",URL:link}}}}}
+func (s *apiServer) showAnimePage(ctx context.Context,db *mongo.Database,chatID int64,page int)error{
+	if page<0{page=0};limit:=10
+	cur,err:=db.Collection("anime").Find(ctx,bson.M{},options.Find().SetProjection(bson.M{"_id":0,"id":1,"key":1}).SetSort(bson.D{{Key:"key",Value:1}}).SetSkip(int64(page*limit)).SetLimit(int64(limit+1)))
+	if err!=nil{return err};defer cur.Close(ctx)
+	rows:=[]bson.M{};for cur.Next(ctx){var row bson.M;if cur.Decode(&row)==nil{rows=append(rows,row)}};if cur.Err()!=nil{return cur.Err()}
+	more:=len(rows)>limit;if more{rows=rows[:limit]};if len(rows)==0{return s.sendText(ctx,chatID,"No saved anime records yet.",nil)}
+	buttons:=[][]tgKeyboardButton{};for _,row:=range rows{id:=fmt.Sprint(row["id"]);key:=fmt.Sprint(row["key"]);if len(key)>55{key=key[:55]+"…"};buttons=append(buttons,[]tgKeyboardButton{{Text:key,CallbackData:"anime:"+id+":"+strconv.Itoa(page)}})}
+	nav:=[]tgKeyboardButton{};if page>0{nav=append(nav,tgKeyboardButton{Text:"‹ Previous",CallbackData:"page:"+strconv.Itoa(page-1)})};if more{nav=append(nav,tgKeyboardButton{Text:"Next ›",CallbackData:"page:"+strconv.Itoa(page+1)})};if len(nav)>0{buttons=append(buttons,nav)}
+	return s.sendText(ctx,chatID,fmt.Sprintf("<b>SAVED ANIME</b> · Page %d",page+1),tgReplyMarkup{InlineKeyboard:buttons})
+}
+func (s *apiServer) processBotCallback(ctx context.Context,db *mongo.Database,q tgCallback)error{
+	if q.Message==nil{return s.answerCallback(ctx,q.ID,"Message unavailable",true)}
+	if !s.botOwner(q.From.ID){return s.answerCallback(ctx,q.ID,"Owner only.",true)}
+	parts:=strings.Split(q.Data,":")
+	switch parts[0]{
+	case "settings":
+		if len(parts)<2{return s.answerCallback(ctx,q.ID,"Invalid action",true)}
+		switch parts[1]{case "home":_ = s.answerCallback(ctx,q.ID,"",false);return s.editText(ctx,q.Message.Chat.ID,q.Message.MessageID,"<b>LEXI ANIME SETTINGS</b>",tgReplyMarkup{InlineKeyboard:[][]tgKeyboardButton{{{Text:"Add anime",CallbackData:"settings:add"},{Text:"Saved anime",CallbackData:"settings:show"}},{{Text:"Broadcast",CallbackData:"settings:broadcast"}}}})
+		case "add":if err:=s.saveSession(ctx,db,q.From.ID,botSession{Stage:"add_names",ChatID:q.Message.Chat.ID,MessageID:q.Message.MessageID});err!=nil{return err};return s.editText(ctx,q.Message.Chat.ID,q.Message.MessageID,"Send alternate anime names separated by commas or new lines.",nil)
+		case "show":_ = s.answerCallback(ctx,q.ID,"",false);return s.showAnimePage(ctx,db,q.Message.Chat.ID,0)
+		default:return s.answerCallback(ctx,q.ID,"This settings section is not ported yet.",true)}
+	case "page":
+		if len(parts)!=2{return s.answerCallback(ctx,q.ID,"Invalid page",true)};p,e:=strconv.Atoi(parts[1]);if e!=nil{return s.answerCallback(ctx,q.ID,"Invalid page",true)};_ = s.answerCallback(ctx,q.ID,"",false);return s.editText(ctx,q.Message.Chat.ID,q.Message.MessageID,fmt.Sprintf("<b>SAVED ANIME</b> · Page %d",p+1),nil)
+	case "anime":
+		if len(parts)<2{return s.answerCallback(ctx,q.ID,"Invalid anime",true)}
+		var row bson.M;err:=db.Collection("anime").FindOne(ctx,bson.M{"id":parts[1]}).Decode(&row);if err!=nil{return s.answerCallback(ctx,q.ID,"Record not found",true)}
+		key:=fmt.Sprint(row["key"]);link:=fmt.Sprint(row["link"]);page:="0";if len(parts)>2{page=parts[2]}
+		return s.editText(ctx,q.Message.Chat.ID,q.Message.MessageID,"<b>ANIME</b>\n"+escapeHTML(key)+"\n\n<b>FIXED LINK</b>\n"+escapeHTML(link),tgReplyMarkup{InlineKeyboard:[][]tgKeyboardButton{{{Text:"Open saved post",CallbackData:"deliver:"+parts[1]}},{{Text:"Back",CallbackData:"page:"+page}}}})
+	case "deliver":
+		if len(parts)<2{return s.answerCallback(ctx,q.ID,"Invalid anime",true)}
+		var row struct{ID string `bson:"id"`};if err:=db.Collection("anime").FindOne(ctx,bson.M{"id":parts[1]}).Decode(&row);err!=nil{return s.answerCallback(ctx,q.ID,"Record not found",true)}
+		postID,_:=strconv.ParseInt(row.ID,10,64);if err:=callTelegram(ctx,s.botToken,"copyMessage",map[string]any{"chat_id":q.Message.Chat.ID,"from_chat_id":getenv("DATA_CHANNEL"),"message_id":postID},nil);err!=nil{return err};return s.answerCallback(ctx,q.ID,"Sent",false)
+	default:return s.answerCallback(ctx,q.ID,"Unknown action",true)
+	}
+}
+func escapeHTML(v string)string{r:=strings.NewReplacer("&","&amp;","<","&lt;",">","&gt;","\"","&quot;");return r.Replace(v)}
+var _ = errors.Is
+var _ = url.QueryEscape
+var _ = sort.Strings
