@@ -1,37 +1,40 @@
 # Lexi Anime migration (main branch)
 
 ## Target architecture
-- web/: Next.js App Router, React, TypeScript, responsive HTML5/CSS3, public SEO site and Telegram Mini App.
-- backend-go/: Go + Gin API, MongoDB driver, Telegram Bot API integration and durable worker processes.
-- backend-ts/: TypeScript/Fastify supporting services and shared runtime contracts.
+- `web/`: Next.js App Router, React, TypeScript, responsive semantic HTML5/CSS3, public SEO pages and Telegram Mini App.
+- `backend-go/`: Go + Gin API, MongoDB driver, Telegram invite operations and durable time-based workers.
+- `backend-ts/`: TypeScript/Fastify supporting service and shared runtime contracts.
+- Legacy Python/Aiogram remains the active Telegram command, callback and webhook processor until its complete handler set is ported and parity-tested.
 
 ## Existing production data and contracts
-- MongoDB database defaults to Search; catalogue collection: web_anime_catalog.
-- Home selections: web_catalog_settings, _id=home_sections.
-- Invite rate limits: web_invite_rate_limits; active links: web_active_links.
-- Telegram webhook idempotency: telegram_webhook_updates.
-- Public routes: GET /api/search, GET /api/animes, GET /api/catalog-selections, POST /api/get-channel-link.
-- Owner routes: GET /api/admin/access, GET/POST /api/admin/catalog, PUT/DELETE /api/admin/catalog/:anime_id, GET/PUT /api/admin/catalog-selections.
+- MongoDB database defaults to `Search`; catalogue collection: `web_anime_catalog`.
+- Home selections: `web_catalog_settings`, `_id=home_sections`.
+- Invite rate limits: `web_invite_rate_limits`; active links: `web_active_links`.
+- Telegram webhook idempotency: `telegram_webhook_updates`.
+- Public routes: `GET /api/search`, `GET /api/animes`, `GET /api/anime/:anime_id`, `GET /api/catalog-selections`, `POST /api/get-channel-link`, `GET/PUT /api/saved`.
+- Owner routes: `GET /api/admin/access`, `GET/POST /api/admin/catalog`, `PUT/DELETE /api/admin/catalog/:anime_id`, `PUT /api/admin/catalog-selections`.
 - Owner auth uses Telegram WebApp initData HMAC and configured owner IDs.
 
 ## Implemented workspace features
-- Next.js public SEO landing page, robots and sitemap.
+- Next.js public landing page, per-anime server-rendered SEO pages, metadata, robots and catalogue-backed sitemap.
 - Telegram theme/viewport/safe-area bridge.
-- React/Next Mini App at /app: catalogue, search, home sections, saved list, detail view, trailer links, Telegram watch-link request and pagination.
-- React/Next catalogue manager at /manage.
-- Same-origin Next.js `/api/*` proxy to the existing Python backend via `LEGACY_API_URL`, plus separate web/Go/TS container build definitions and deployment instructions.
-- Go/Gin MongoDB connection/readiness, catalogue listing/search fallback, home selections, signed owner access and catalogue admin CRUD/selections. Go reads and writes the same `web_anime_catalog` collection as the existing Python backend.
+- React/Next Mini App at `/app`: catalogue, Atlas-backed search API, home sections, saved list, detail view, trailer links, Telegram watch-link request and pagination.
+- Saved titles retain localStorage support and optionally sync across Telegram devices through the authenticated Go API.
+- React/Next catalogue manager at `/manage`.
+- Same-origin Next.js proxy to Python via `LEGACY_API_URL`; optional staged Go routing via `GO_API_URL` for invite creation, cloud saved titles and public anime details only.
+- Go/Gin MongoDB connection/readiness, catalogue listing, Atlas Search fuzzy autocomplete with regex fallback, home selections, signed owner access, catalogue CRUD/selections, Telegram invite generation, per-user/IP rate limiting, active-link persistence and restart-safe revocation sweeper.
+- Go reads and writes the same `web_anime_catalog` collection as the existing Python backend.
 - Fastify/Zod validation-only supporting service and shared TypeScript contracts.
-- CI for Go tests/vet, Next.js and TS typecheck/build, and legacy Python syntax.
+- CI for Go tests/vet, Next.js and TypeScript typecheck/build, and legacy Python syntax.
 
-## Known compatibility gaps — no production cutover yet
-1. Go search is a regex fallback, not Atlas Search fuzzy-score or RapidFuzz parity.
-2. Go has not ported POST /api/get-channel-link, Telegram invite creation/revocation, durable queue worker, rate-limit TTL semantics, or Telegram bot commands/callbacks.
-3. Go has not ported webhook processing/idempotency, broadcast, poster/export generation, scheduled tasks, visual refresh endpoints or every legacy API.
-4. The Next Mini App and manager require `LEGACY_API_URL` at Next.js build/deploy time; Next.js rewrites same-origin `/api/*` requests to the existing Python service. Verify the real production origin and Telegram Web App URL before deploying.
-5. Mini App saved titles currently use browser localStorage; cross-device/cloud sync is not implemented.
-6. MongoDB integration tests against disposable MongoDB and browser end-to-end tests are still required.
-7. Production routing, env vars, webhook, worker deployment, domain, smoke tests and rollback have not been configured or verified.
+## Remaining parity work — no production cutover yet
+1. Atlas Search fuzzy autocomplete is implemented in Go, but its regex fallback does not reproduce Python RapidFuzz WRatio scoring exactly.
+2. Go invite creation and scheduled revocation are implemented. The existing Python bot still handles invite join/join-request events, Telegram webhook idempotency and queue-based bot-update processing.
+3. Telegram bot commands/callbacks, owner settings workflows, broadcasts, poster/export generation, visual refresh, scheduled jobs and remaining legacy side-effect endpoints are not yet ported to Go/TypeScript.
+4. The TypeScript/Fastify service remains a validation foundation; it is not yet a production event/queue processor.
+5. Set the actual deployment origins: `LEGACY_API_URL` for all remaining Python routes, `GO_API_URL` for the three staged Go route groups, and `NEXT_PUBLIC_SITE_URL` for canonical SEO URLs. Do not point either API origin at the Next.js site itself.
+6. MongoDB integration tests against disposable MongoDB, Telegram API mock tests and browser end-to-end tests are still required.
+7. Production routing, environment variables, webhook, worker deployment, domain, smoke tests and rollback have not been configured or verified.
 
 ## Safe cutover rule
-Do not delete or route away from Python until every API, bot handler, queue, database side effect and UI workflow has documented parity, integration/E2E tests pass, and production smoke/rollback checks are complete. Green compile/build is not proof of behaviour parity.
+Do not delete or route away from Python until every bot handler, API, queue, database side effect and UI workflow has documented parity, integration/E2E tests pass, and production smoke/rollback checks are complete. Green compile/build is not proof of behavioural parity.
