@@ -174,12 +174,11 @@ func (s *apiServer) searchAnime(c *gin.Context) {
 	}
 	// Keep a safe database fallback if the Atlas Search index is not provisioned.
 	pattern:=primitive.Regex{Pattern:regexp.QuoteMeta(query),Options:"i"}
-	filter:=bson.M{"is_hub":bson.M{"$ne":true},"$or":bson.A{
+	filter:=bson.M{"$and":bson.A{filters,bson.M{"$or":bson.A{
 		bson.M{"title":pattern},bson.M{"alt_titles":pattern},bson.M{"title_english":pattern},
 		bson.M{"title_romaji":pattern},bson.M{"title_japanese":pattern},bson.M{"title_hindi":pattern},
 		bson.M{"search_aliases":pattern},bson.M{"anilist_query":pattern},bson.M{"genres":pattern},bson.M{"categories":pattern},
-	}}
-	for key,value:=range filters { if key!="$or" { filter[key]=value } }
+	}}}}
 	fallback,findErr:=db.Collection("web_anime_catalog").Find(ctx,filter,options.Find().SetProjection(publicProjection()).SetSort(bson.D{{Key:"title",Value:1}}).SetLimit(2500))
 	if findErr!=nil { c.JSON(503,gin.H{"error":"Search is temporarily unavailable"});return }
 	defer fallback.Close(ctx)
