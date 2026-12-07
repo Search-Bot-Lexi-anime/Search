@@ -118,6 +118,10 @@ func (s *apiServer) processBotMessage(ctx context.Context,db *mongo.Database,m t
 			if err!=nil||destination==0{return s.sendText(ctx,m.Chat.ID,"Usage: /share <destination_chat_id> (for example, -1001234567890).",nil)}
 			if err:=s.enqueueShare(ctx,db,userID,destination);err!=nil{return s.sendText(ctx,m.Chat.ID,"Share could not be queued: "+escapeHTML(err.Error()),nil)}
 			return s.sendText(ctx,m.Chat.ID,"Share export queued. Saved anime posts will be copied to the destination in batches.",nil)
+		case "cancel":
+			if !s.botOwner(userID)||m.Chat.Type!="private" { return s.sendText(ctx,m.Chat.ID,"Owner-only command.",nil) }
+			s.clearSession(ctx,db,userID)
+			return s.sendText(ctx,m.Chat.ID,"Current owner action cancelled. No pending staged changes were applied.",nil)
 		case "refreshassets","exportposters","exportassets":
 			if !s.botOwner(userID)||m.Chat.Type!="private" { return s.sendText(ctx,m.Chat.ID,"Owner-only command.",nil) }
 			return s.sendText(ctx,m.Chat.ID,"This workflow is still being migrated to Go.",nil)
