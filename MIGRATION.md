@@ -21,8 +21,8 @@
 - React/Next Mini App at `/app`: catalogue, Atlas-backed search API, home sections, saved list, detail view, trailer links, Telegram watch-link request and pagination.
 - Saved titles retain localStorage support and optionally sync across Telegram devices through the authenticated Go API.
 - React/Next catalogue manager at `/manage`.
-- Same-origin Next.js proxy to Python via `LEGACY_API_URL`; optional staged Go routing via `GO_API_URL` for invite creation, cloud saved titles and public anime details only.
-- Go/Gin MongoDB connection/readiness, catalogue listing, Atlas Search fuzzy autocomplete with typo-tolerant local fallback, home selections, signed owner access, catalogue CRUD/selections, Telegram invite generation, per-user/IP rate limiting, active-link persistence and restart-safe revocation sweeper.
+- Same-origin Next.js proxy to Python via `LEGACY_API_URL`; optional staged Go routing via `GO_API_URL` for invite creation, cloud saved titles, public anime details and owner-managed visual-gallery saves only.
+- Go/Gin MongoDB connection/readiness, catalogue listing, Atlas Search fuzzy autocomplete with typo-tolerant local fallback, home selections, signed owner access, catalogue CRUD/selections, owner-managed visual gallery updates, Telegram invite generation, per-user/IP rate limiting, active-link persistence and restart-safe revocation sweeper.
 - Go reads and writes the same `web_anime_catalog` collection as the existing Python backend.
 - Fastify/Zod validation-only supporting service and shared TypeScript contracts.
 - CI for Go tests/vet, Next.js and TypeScript typecheck/build, and legacy Python syntax.
@@ -30,7 +30,7 @@
 ## Remaining parity work — no production cutover yet
 1. Atlas Search fuzzy autocomplete and a typo-tolerant local Levenshtein fallback are implemented in Go. The fallback is not an exact Python RapidFuzz WRatio match.
 2. Go invite creation and scheduled revocation are implemented. The existing Python bot still handles invite join/join-request events, Telegram webhook idempotency and queue-based bot-update processing.
-3. Telegram bot commands/callbacks, owner settings workflows, broadcasts, poster/export generation, visual refresh, scheduled jobs and remaining legacy side-effect endpoints are not yet ported to Go/TypeScript.
+3. Telegram bot commands/callbacks, owner settings workflows, broadcasts, poster/export generation, provider-backed visual refresh (TMDB/Kitsu/Jikan discovery), scheduled jobs and remaining legacy side-effect endpoints are not yet ported to Go/TypeScript. The manual visual-gallery save endpoint is available in Go, but automatic visual discovery remains on the legacy Python API.
 4. The TypeScript/Fastify service remains a validation foundation; it is not yet a production event/queue processor.
 5. Set the actual deployment origins: `LEGACY_API_URL` for all remaining Python routes, `GO_API_URL` for the three staged Go route groups, and `NEXT_PUBLIC_SITE_URL` for canonical SEO URLs. Do not point either API origin at the Next.js site itself.
 6. MongoDB integration tests against disposable MongoDB, Telegram API mock tests and browser end-to-end tests are still required.
