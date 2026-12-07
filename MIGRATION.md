@@ -27,14 +27,26 @@
 - Fastify/Zod validation-only supporting service and shared TypeScript contracts.
 - CI for Go tests/vet, Next.js and TypeScript typecheck/build, and legacy Python syntax.
 
-## Remaining parity work — no production cutover yet
-1. Atlas Search fuzzy autocomplete and a typo-tolerant local Levenshtein fallback are implemented in Go. The fallback is not an exact Python RapidFuzz WRatio match.
-2. Go invite creation and scheduled revocation are implemented. Kitsu/Jikan visual fallback discovery is also ported to Go with title verification. A staged Go Telegram webhook slice now validates Telegram's secret token, claims update IDs durably with retry leases, and revokes tracked invite links for join-request/member updates. It is not connected to production routing; Python remains the active webhook and full update processor.
-3. Telegram bot commands/callbacks, owner settings workflows, broadcasts, poster/export generation, full webhook/queue delivery, and remaining legacy side-effect endpoints are not yet ported to Go/TypeScript. The isolated Go join-event webhook path is staged and tested but is deliberately not routed in production. Manual gallery saves and TMDB + Kitsu/Jikan title-verified visual refresh are available in Go.
-4. The TypeScript/Fastify service remains a validation foundation; it is not yet a production event/queue processor.
-5. Set the actual deployment origins: `LEGACY_API_URL` for all remaining Python routes, `GO_API_URL` for the explicitly staged Go route groups, and `NEXT_PUBLIC_SITE_URL` for canonical SEO URLs. Do not point either API origin at the Next.js site itself.
-6. MongoDB integration tests against disposable MongoDB, Telegram API mock tests and browser end-to-end tests are still required.
-7. Production routing, environment variables, webhook, worker deployment, domain, smoke tests and rollback have not been configured or verified.
+## Telegram bot parity still in progress — no production cutover
+1. Go Telegram webhook dispatches messages, edited messages, channel posts, callbacks, join requests and member updates; it has persistent idempotency/retry leases.
+2. Ported commands: `/start`, `/commands`, `/settings`, `/add`, `/show`, `/broadcast`, `/pbroadcast`, `/setstart`, and `/share <destination_chat_id>`. Broadcast/share jobs are persisted and checkpointed.
+3. Still missing: legacy `/share` chat-picker UX; `/exportposters`, `/exportassets`, and full-catalogue `/refreshassets`; remaining owner UI/callback parity; start-message media/buttons/about settings; anime replacement and fixed-link editing; exact RapidFuzz and alias-enrichment parity; legacy session/user compatibility and all Telegram update types.
+4. Search matching currently uses NFKC normalization, word coverage, edit ratio, token-sort and partial-ratio scoring. It is not an exact RapidFuzz WRatio implementation.
+5. Go's bot handlers still need Telegram API mocks and end-to-end parity tests against the legacy bot before cutover.
+
+## Vercel Go test project
+- A separate Vercel project named `search-go-api` has been created and configured with Framework `go` and Root Directory `backend-go/cmd/api`. The existing `search` project remains Flask and continues to serve the current production app.
+- The Go project has not yet been deployed: the current team has hit Vercel's free daily deployment API quota. The initial deployment was also rejected because the previous every-minute Cron schedule exceeded the Hobby plan's daily-Cron allowance.
+- The Go project's Cron schedule is now once daily so the deployment configuration is plan-compatible. This is only a fallback schedule; frequent durable job processing requires an appropriate Vercel plan/worker architecture.
+- Before the Go project can run the bot, add these environment variables to `search-go-api`: `BOT_TOKEN`, `MONGODB_URI`, `DATABASE_NAME`, `OWNER_ID`, `WEBHOOK_SECRET`, `DATA_CHANNEL`, `CRON_SECRET`, `TMDB_API`, and `WEB_APP_URL`. Copy the existing values from the current `search` project securely in Vercel; secret values are not stored in this repository.
+- Do not change the Telegram webhook or production domain until the Go deployment is READY, required environment variables are present, and webhook smoke tests pass.
+
+## Remaining production work
+1. Complete the missing Telegram handlers and callback/settings parity above.
+2. Complete exact search parity and migrate any remaining Python API/queue side effects.
+3. Add MongoDB integration tests against disposable MongoDB, Telegram API mock tests and browser end-to-end tests.
+4. Deploy and test the Go backend on its separate preview project, configure the Telegram webhook for a test bot, and verify commands, callbacks, invite creation/revocation, broadcasts and saved posts.
+5. Only after successful parity tests, switch production routing/webhook and retain a rollback path to the Flask project.
 
 ## Safe cutover rule
 Do not delete or route away from Python until every bot handler, API, queue, database side effect and UI workflow has documented parity, integration/E2E tests pass, and production smoke/rollback checks are complete. Green compile/build is not proof of behavioural parity.
