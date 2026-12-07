@@ -7,9 +7,7 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
-	"go.mongodb.org/mongo-driver/bson"
-	"go.mongodb.org/mongo-driver/mongo"
-)
+	"go.mongodb.org/mongo-driver/bson")
 
 func normalizeVisualGallery(raw any) ([]bson.M, error) {
 	items, ok := raw.([]any)
@@ -98,4 +96,3 @@ func (s *apiServer) updateCatalogVisuals(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"ok": true, "anime_id": c.Param("anime_id"), "visual_count": len(visuals)})
 }
 
-var _ = mongo.ErrNoDocuments
