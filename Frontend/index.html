@@ -3374,3 +3374,72 @@ img[data-lx-poster],[data-poster-id] img{image-rendering:auto!important;backface
   #animePageView button[onclick="goBackToBrowse()"]{background:rgba(25,27,32,.78)!important}
 }
 </style>
+
+
+<style id="lexi-search-position-and-stable-home-icon">
+/* Move the search field slightly upward and reduce its vertical size by 5% at both edges. */
+#lxSearchPage .lx-search{
+  margin-top:2svh!important;
+  min-height:clamp(46px,7.794vw,318.6px)!important;
+}
+#lxSearchPage .lx-search input,
+#lxSearchPage #lxSearchInput{
+  font-size:clamp(15.4px,.983vw,32.5px)!important;
+}
+#lxSearchPage .lx-search button{
+  width:clamp(27.5px,2.052vw,71px)!important;
+  min-width:clamp(27.5px,2.052vw,71px)!important;
+  max-width:clamp(27.5px,2.052vw,71px)!important;
+  height:clamp(27.5px,2.052vw,71px)!important;
+}
+#lxSearchPage .lx-search button svg{
+  width:clamp(16.2px,1.069vw,38.7px)!important;
+  height:clamp(16.2px,1.069vw,38.7px)!important;
+}
+#lxTopbar #lxSearchOpen,
+#lxTopbar #lxSearchOpen svg{
+  animation:none!important;
+  transition:none!important;
+  opacity:1!important;
+  visibility:visible!important;
+  filter:none!important;
+  transform:none!important;
+}
+#lxTopbar #lxSearchOpen{
+  backface-visibility:hidden!important;
+  -webkit-backface-visibility:hidden!important;
+}
+@media(max-width:600px){
+  #lxSearchPage .lx-search{
+    height:46.08px!important;
+    min-height:46.08px!important;
+    margin-top:1.5svh!important;
+    padding:0 10px!important;
+    gap:7px!important;
+  }
+  #lxSearchPage .lx-search input,
+  #lxSearchPage #lxSearchInput{
+    height:100%!important;
+    font-size:15.4px!important;
+    line-height:1.2!important;
+    padding:0 4.5px!important;
+  }
+  #lxSearchPage .lx-search button{
+    width:26px!important;
+    min-width:26px!important;
+    max-width:26px!important;
+    height:26px!important;
+  }
+  #lxSearchPage .lx-search button svg{
+    width:15.4px!important;
+    height:15.4px!important;
+  }
+}
+@media(min-width:601px) and (max-width:900px){
+  #lxSearchPage .lx-search{
+    min-height:clamp(54.72px,7.794vw,86.4px)!important;
+    margin-top:2svh!important;
+  }
+}
+</style>
+
