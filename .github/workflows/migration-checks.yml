@@ -38,10 +38,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
-          cache-dependency-path: |
-            web/package-lock.json
-            backend-ts/package-lock.json
       - name: Check Next.js frontend
         working-directory: web
         run: |
