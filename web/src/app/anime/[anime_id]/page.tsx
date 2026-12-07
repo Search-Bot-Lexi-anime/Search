@@ -182,7 +182,7 @@ export default async function AnimePage({ params }: PageProps) {
                 </div>
                 <div className="anime-gallery">
                   {gallery.map((item, index) => (
-                    <a className="anime-gallery-item" href={item.url} target="_blank" rel="noopener noreferrer" key={item.url + index}>
+                    <a className="anime-gallery-item" href={item.url} target="_blank" rel="noopener noreferrer" key={`${item.url ?? "gallery"}-${index}`}>
                       <img src={item.url} alt={item.label || anime.title + " artwork " + (index + 1)} loading="lazy" />
                       {item.label ? <span>{item.label}</span> : null}
                     </a>
