@@ -161,12 +161,17 @@ func(s *apiServer)showStartSettings(ctx context.Context,db *mongo.Database,chatI
 func(s *apiServer)startSettingsCallback(ctx context.Context,db *mongo.Database,q tgCallback)error{
  action:=strings.TrimPrefix(q.Data,"startcfg:");cfg,err:=loadBotConfig(ctx,db,"start_message");if err!=nil{return err}
  if action=="caption_show"{text:=configText(cfg,"text");if text==""{text=defaultStartCaption};return s.answerCallback(ctx,q.ID,shortRunes(html.UnescapeString(regexp.MustCompile(`<[^>]*>`).ReplaceAllString(text,"")),190),true)}
- _=s.answerCallback(ctx,q.ID,"",false);s.clearSession(ctx,db,q.From.ID)
- panel:=func(text string,rows [][]tgKeyboardButton)error{return s.editText(ctx,q.Message.Chat.ID,q.Message.MessageID,text,tgReplyMarkup{InlineKeyboard:rows})}
- prompt:=func(stage,text string,button int)error{if err:=s.saveSession(ctx,db,q.From.ID,botSession{Stage:stage,ChatID:q.Message.Chat.ID,MessageID:q.Message.MessageID,Button:button});err!=nil{return err};return panel(text,[][]tgKeyboardButton{{{Text:"Back",CallbackData:"startcfg:home"}}})}
+ // Legacy popup alerts must not be consumed by an earlier empty acknowledgement.
+ toast:=action=="caption_default"||action=="media_remove"||action=="about_toggle"
+ if strings.HasPrefix(action,"button:"){if n,e:=strconv.Atoi(strings.TrimPrefix(action,"button:"));e==nil&&n>=1&&n<=4{
+  k:="button"+strconv.Itoa(n);toast=configText(cfg,k+"_text")!=""&&configText(cfg,k+"_url")!=""
+ }}
+ if !toast{_=s.answerCallback(ctx,q.ID,"",false)}
+ s.clearSession(ctx,db,q.From.ID)
+ prompt:=func(stage,text string,button int)error{return s.sendLegacyOwnerPrompt(ctx,db,q.From.ID,botSession{Stage:stage,ChatID:q.Message.Chat.ID,MessageID:q.Message.MessageID,Button:button},text)}
  switch action{
  case "home","back":return s.showStartSettings(ctx,db,q.Message.Chat.ID,q.Message.MessageID)
- case "settings_home":return s.editText(ctx,q.Message.Chat.ID,q.Message.MessageID,"<b>LEXI ANIME SETTINGS</b>",settingsMarkup())
+ case "settings_home":return s.showSettingsHome(ctx,q.Message.Chat.ID,q.Message.MessageID)
  case "caption":return s.editText(ctx,q.Message.Chat.ID,q.Message.MessageID,"<b><u>CAPTION</u></b>\n\n<i>Customize your bot's start message Caption.</i>",legacyCaptionMarkup(cfg))
  case "caption_default":
   err=saveBotConfig(ctx,db,"start_message",bson.M{"$unset":bson.M{"text":"","caption_custom":""}})
@@ -195,7 +200,7 @@ func(s *apiServer)startSettingsCallback(ctx context.Context,db *mongo.Database,q
 }
 func(s *apiServer)handleStartInput(ctx context.Context,db *mongo.Database,m tgMessage,session botSession)(bool,error){
  if !strings.HasPrefix(session.Stage,"start_"){return false,nil};if session.ChatID!=m.Chat.ID{return true,nil}
- prompt:=func(text string)(bool,error){return true,s.sendText(ctx,m.Chat.ID,text,nil)};fields:=bson.M{}
+ prompt:=func(text string)(bool,error){return true,s.sendLegacyOwnerPrompt(ctx,db,m.From.ID,session,text)};fields:=bson.M{}
  switch session.Stage{
  case "start_text":
   value:=telegramMessageHTML(m);if strings.TrimSpace(value)==""{return prompt("Send a non-empty caption.")}
@@ -209,7 +214,7 @@ func(s *apiServer)handleStartInput(ctx context.Context,db *mongo.Database,m tgMe
   value:=strings.TrimSpace(m.Text);if !validButtonURL(value){return prompt("Send a valid http:// or https:// URL.")};if session.Button<1||session.Button>4||len(session.Names)!=1{return prompt("This input session is invalid. Reopen /setstart.")};k:="button"+strconv.Itoa(session.Button);fields=bson.M{k+"_text":session.Names[0],k+"_url":value}
  default:return false,nil
  }
- if err:=saveBotConfig(ctx,db,"start_message",bson.M{"$set":fields});err!=nil{return true,err};s.clearSession(ctx,db,m.From.ID);return true,s.showStartSettings(ctx,db,m.Chat.ID,session.MessageID)
+ if err:=saveBotConfig(ctx,db,"start_message",bson.M{"$set":fields});err!=nil{return true,err};s.finishLegacyOwnerInput(ctx,db,m,session);return true,s.showStartSettings(ctx,db,m.Chat.ID,session.MessageID)
 }
 
 // Telegram offsets are UTF-16 code units, not Go byte offsets. Preserve nesting

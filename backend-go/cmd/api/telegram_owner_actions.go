@@ -38,19 +38,18 @@ func(s *apiServer)showResultSettings(ctx context.Context,db *mongo.Database,chat
 func(s *apiServer)resultSettingsCallback(ctx context.Context,db *mongo.Database,q tgCallback)error{
  action:=strings.TrimPrefix(q.Data,"resultcfg:");cfg,err:=loadBotConfig(ctx,db,"result_buttons");if err!=nil{return err}
  if action=="fixed_see"{return s.answerCallback(ctx,q.ID,shortRunes(fixedButtonLabel(cfg),190),true)}
- _=s.answerCallback(ctx,q.ID,"",false);s.clearSession(ctx,db,q.From.ID)
+ if !(action=="fixed_default"||(action=="custom_toggle"&&cfg["custom_enabled"]==true)){_=s.answerCallback(ctx,q.ID,"",false)}
+ s.clearSession(ctx,db,q.From.ID)
  switch action{
  case "back":return s.showSettingsHome(ctx,q.Message.Chat.ID,q.Message.MessageID)
  case "home":return s.showResultSettings(ctx,db,q.Message.Chat.ID,q.Message.MessageID,false)
  case "fixed":return s.showResultSettings(ctx,db,q.Message.Chat.ID,q.Message.MessageID,true)
- case "fixed_default":if err:=saveBotConfig(ctx,db,"result_buttons",bson.M{"$unset":bson.M{"fixed_button_text":""}});err!=nil{return err};return s.showResultSettings(ctx,db,q.Message.Chat.ID,q.Message.MessageID,true)
- case "custom_toggle":if cfg["custom_enabled"]==true{if err:=saveBotConfig(ctx,db,"result_buttons",bson.M{"$set":bson.M{"custom_enabled":false}});err!=nil{return err};return s.showResultSettings(ctx,db,q.Message.Chat.ID,q.Message.MessageID,false)};fallthrough
+ case "fixed_default":if err:=saveBotConfig(ctx,db,"result_buttons",bson.M{"$unset":bson.M{"fixed_button_text":""}});err!=nil{return err};_ = s.answerCallback(ctx,q.ID,"Successfully Restored to default ♻️",true);return s.showResultSettings(ctx,db,q.Message.Chat.ID,q.Message.MessageID,true)
+ case "custom_toggle":if cfg["custom_enabled"]==true{if err:=saveBotConfig(ctx,db,"result_buttons",bson.M{"$set":bson.M{"custom_enabled":false}});err!=nil{return err};_ = s.answerCallback(ctx,q.ID,"✨ Custom Button Disabled.",false);return s.showResultSettings(ctx,db,q.Message.Chat.ID,q.Message.MessageID,false)};fallthrough
  case "custom_edit":
-  if err:=s.saveSession(ctx,db,q.From.ID,botSession{Stage:"custom_label",ChatID:q.Message.Chat.ID,MessageID:q.Message.MessageID});err!=nil{return err}
-  return s.editText(ctx,q.Message.Chat.ID,q.Message.MessageID,"<i>Send text for Custom Button.</i>",tgReplyMarkup{InlineKeyboard:[][]tgKeyboardButton{{legacyBack("back","resultcfg:home")}}})
+  return s.sendLegacyOwnerPrompt(ctx,db,q.From.ID,botSession{Stage:"custom_label",ChatID:q.Message.Chat.ID,MessageID:q.Message.MessageID},"Send text for Custom Button.")
  case "fixed_edit":
-  if err:=s.saveSession(ctx,db,q.From.ID,botSession{Stage:"fixed_label",ChatID:q.Message.Chat.ID,MessageID:q.Message.MessageID});err!=nil{return err}
-  return s.editText(ctx,q.Message.Chat.ID,q.Message.MessageID,"<i>Send The New Fixed Button text.</i>",tgReplyMarkup{InlineKeyboard:[][]tgKeyboardButton{{legacyBack("back","resultcfg:fixed")}}})
+  return s.sendLegacyOwnerPrompt(ctx,db,q.From.ID,botSession{Stage:"fixed_label",ChatID:q.Message.Chat.ID,MessageID:q.Message.MessageID},"Send The New Fixed Button text.")
  default:return s.answerCallback(ctx,q.ID,"Unknown setting.",true)
  }
 }
@@ -88,8 +87,8 @@ func(s *apiServer)animeEditCallback(ctx context.Context,db *mongo.Database,q tgC
  var record bson.M;if err:=db.Collection("anime").FindOne(ctx,bson.M{"id":id}).Decode(&record);err!=nil{if errors.Is(err,mongo.ErrNoDocuments){return s.answerCallback(ctx,q.ID,"Anime record not found.",true)};return err}
  stage,prompt:="anime_link","Send the new Fixed Button URL (http:// or https://)."
  if parts[0]=="replace"{stage,prompt="replace_post","Send the replacement anime post. The existing record will be retained until the new post and link are saved."}
- if err:=s.saveSession(ctx,db,q.From.ID,botSession{Stage:stage,ChatID:q.Message.Chat.ID,MessageID:q.Message.MessageID,AnimeID:id});err!=nil{return err}
- _=s.answerCallback(ctx,q.ID,"",false);return s.editText(ctx,q.Message.Chat.ID,q.Message.MessageID,prompt,tgReplyMarkup{InlineKeyboard:[][]tgKeyboardButton{{{Text:"Cancel",CallbackData:"anime:"+id+":0"}}}})
+ _=s.answerCallback(ctx,q.ID,"",false)
+ return s.sendLegacyOwnerPrompt(ctx,db,q.From.ID,botSession{Stage:stage,ChatID:q.Message.Chat.ID,MessageID:q.Message.MessageID,AnimeID:id},prompt)
 }
 func(s *apiServer)handleAnimeEditInput(ctx context.Context,db *mongo.Database,m tgMessage,session botSession)(bool,error){
  if session.Stage!="anime_link"&&session.Stage!="replace_post"&&session.Stage!="replace_url"{return false,nil};if session.ChatID!=m.Chat.ID{return true,nil}

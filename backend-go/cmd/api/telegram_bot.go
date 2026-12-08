@@ -49,6 +49,7 @@ type botSession struct{
  AnimeID string `bson:"anime_id,omitempty" json:"anime_id,omitempty"`
  ChatID int64 `bson:"chat_id" json:"chat_id"`
  MessageID int64 `bson:"message_id,omitempty" json:"message_id,omitempty"`
+ PromptID int64 `bson:"prompt_id,omitempty" json:"prompt_id,omitempty"`
  UpdatedAt time.Time `bson:"updated_at" json:"updated_at"`
 }
 func(s *apiServer)sendText(ctx context.Context,chatID int64,text string,markup any)error{
