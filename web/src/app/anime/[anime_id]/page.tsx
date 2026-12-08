@@ -60,7 +60,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const canonical = process.env.NEXT_PUBLIC_SITE_URL
     ? new URL("/anime/" + encodeURIComponent(anime.anime_id), process.env.NEXT_PUBLIC_SITE_URL).toString()
     : undefined;
-  const image = anime.banner_url || anime.poster_url;
+  const image = anime.banner_url;
 
   return {
     title: anime.title,
@@ -120,8 +120,8 @@ export default async function AnimePage({ params }: PageProps) {
 
       <article className="anime-article">
         <section className="anime-hero" aria-labelledby="anime-title">
-          {anime.banner_url || anime.mobile_banner_url || anime.poster_url ? (
-            <picture className="anime-backdrop-picture"><source media="(max-width: 767px)" srcSet={anime.mobile_banner_url || anime.poster_url || anime.banner_url}/><img className="anime-backdrop" src={anime.banner_url || anime.mobile_banner_url || anime.poster_url} alt="" fetchPriority="high" draggable={false} /></picture>
+          {anime.banner_url && anime.mobile_banner_url ? (
+            <picture className="anime-backdrop-picture"><source media="(max-width: 767px)" srcSet={anime.mobile_banner_url}/><img className="anime-backdrop" src={anime.banner_url} alt="" fetchPriority="high" draggable={false} /></picture>
           ) : null}
           <div className="anime-hero-shade" />
           <div className="anime-hero-content">
