@@ -16,7 +16,7 @@ test("See All opens its own section instead of unfiltered Browse",()=>{
 test("responsive Hero uses portrait mobile and wide desktop banner, not poster always",()=>{
  const client=read("src/app/app/MiniAppClient.tsx");
  assert.match(client,/media="\(max-width:767px\)" srcSet=\{heroAnime\.mobile_banner_url/);
- assert.match(client,/src=\{heroAnime\.banner_url\|\|heroAnime\.mobile_banner_url/);
+ assert.match(client,/src=\{heroAnime\.banner_url\}/);\n assert.doesNotMatch(client,/heroAnime\.banner_url\|\|heroAnime\.mobile_banner_url/);
 });
 test("drawer removes Explore Anime and outside gestures are consumed without clicking behind",()=>{
  const client=read("src/app/app/MiniAppClient.tsx");
