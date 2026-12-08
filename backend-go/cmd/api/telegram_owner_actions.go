@@ -16,18 +16,23 @@ import (
  "go.mongodb.org/mongo-driver/mongo/options"
 )
 
-func resultSettingsMarkup()tgReplyMarkup{return tgReplyMarkup{InlineKeyboard:[][]tgKeyboardButton{
- {{Text:"Fixed button",CallbackData:"resultcfg:fixed"},{Text:"Toggle custom",CallbackData:"resultcfg:custom_toggle"}},
- {{Text:"Configure custom",CallbackData:"resultcfg:custom_edit"}},{{Text:"Back",CallbackData:"resultcfg:back"}},
-}}}
+func resultSettingsMarkup(cfg bson.M)tgReplyMarkup{
+ status:="❌";if cfg["custom_enabled"]==true{status="✅"}
+ return tgReplyMarkup{InlineKeyboard:[][]tgKeyboardButton{
+  {{Text:legacySmallCaps("fixed button"),CallbackData:"resultcfg:fixed"},{Text:legacySmallCaps("custom button "+status),CallbackData:"resultcfg:custom_toggle"}},
+  {legacyBack("back","resultcfg:back")},
+ }}
+}
 func fixedSettingsMarkup()tgReplyMarkup{return tgReplyMarkup{InlineKeyboard:[][]tgKeyboardButton{
- {{Text:"Edit",CallbackData:"resultcfg:fixed_edit"},{Text:"See",CallbackData:"resultcfg:fixed_see"}},
- {{Text:"Default",CallbackData:"resultcfg:fixed_default"}},{{Text:"Back",CallbackData:"resultcfg:home"}},
+ {{Text:legacySmallCaps("edit"),CallbackData:"resultcfg:fixed_edit"},{Text:legacySmallCaps("see"),CallbackData:"resultcfg:fixed_see"}},
+ {{Text:legacySmallCaps("default"),CallbackData:"resultcfg:fixed_default"}},
+ {legacyBack("back","resultcfg:home")},
 }}}
-func fixedButtonLabel(cfg bson.M)string{label:=configText(cfg,"fixed_button_text");if label==""{label="\u00b7 WATCH NOW \u00b7"};return label}
+func fixedButtonLabel(cfg bson.M)string{label:=configText(cfg,"fixed_button_text");if label==""{label="· ᴡᴀᴛᴄʜ ɴᴏᴡ ·"};return legacyLabelText(label)}
 func(s *apiServer)showResultSettings(ctx context.Context,db *mongo.Database,chatID,messageID int64,fixed bool)error{
- cfg,err:=loadBotConfig(ctx,db,"result_buttons");if err!=nil{return err};text:=fmt.Sprintf("<b>RESULT BUTTONS</b>\nFixed label: %s\nCustom button enabled: %t",escapeHTML(fixedButtonLabel(cfg)),cfg["custom_enabled"]==true);markup:=resultSettingsMarkup()
- if fixed{text="<b>FIXED BUTTON</b>\nCurrent label: "+escapeHTML(fixedButtonLabel(cfg));markup=fixedSettingsMarkup()}
+ cfg,err:=loadBotConfig(ctx,db,"result_buttons");if err!=nil{return err}
+ text:=legacyResultButtonsText(cfg);markup:=resultSettingsMarkup(cfg)
+ if fixed{text=legacyFixedButtonText(cfg);markup=fixedSettingsMarkup()}
  return s.editText(ctx,chatID,messageID,text,markup)
 }
 func(s *apiServer)resultSettingsCallback(ctx context.Context,db *mongo.Database,q tgCallback)error{
@@ -35,17 +40,17 @@ func(s *apiServer)resultSettingsCallback(ctx context.Context,db *mongo.Database,
  if action=="fixed_see"{return s.answerCallback(ctx,q.ID,shortRunes(fixedButtonLabel(cfg),190),true)}
  _=s.answerCallback(ctx,q.ID,"",false);s.clearSession(ctx,db,q.From.ID)
  switch action{
- case "back":return s.editText(ctx,q.Message.Chat.ID,q.Message.MessageID,"<b>LEXI ANIME SETTINGS</b>",settingsMarkup())
+ case "back":return s.showSettingsHome(ctx,q.Message.Chat.ID,q.Message.MessageID)
  case "home":return s.showResultSettings(ctx,db,q.Message.Chat.ID,q.Message.MessageID,false)
  case "fixed":return s.showResultSettings(ctx,db,q.Message.Chat.ID,q.Message.MessageID,true)
  case "fixed_default":if err:=saveBotConfig(ctx,db,"result_buttons",bson.M{"$unset":bson.M{"fixed_button_text":""}});err!=nil{return err};return s.showResultSettings(ctx,db,q.Message.Chat.ID,q.Message.MessageID,true)
  case "custom_toggle":if cfg["custom_enabled"]==true{if err:=saveBotConfig(ctx,db,"result_buttons",bson.M{"$set":bson.M{"custom_enabled":false}});err!=nil{return err};return s.showResultSettings(ctx,db,q.Message.Chat.ID,q.Message.MessageID,false)};fallthrough
  case "custom_edit":
   if err:=s.saveSession(ctx,db,q.From.ID,botSession{Stage:"custom_label",ChatID:q.Message.Chat.ID,MessageID:q.Message.MessageID});err!=nil{return err}
-  return s.editText(ctx,q.Message.Chat.ID,q.Message.MessageID,"Send the custom button label (1-64 characters).",tgReplyMarkup{InlineKeyboard:[][]tgKeyboardButton{{{Text:"Cancel",CallbackData:"resultcfg:home"}}}})
+  return s.editText(ctx,q.Message.Chat.ID,q.Message.MessageID,"<i>Send text for Custom Button.</i>",tgReplyMarkup{InlineKeyboard:[][]tgKeyboardButton{{legacyBack("back","resultcfg:home")}}})
  case "fixed_edit":
   if err:=s.saveSession(ctx,db,q.From.ID,botSession{Stage:"fixed_label",ChatID:q.Message.Chat.ID,MessageID:q.Message.MessageID});err!=nil{return err}
-  return s.editText(ctx,q.Message.Chat.ID,q.Message.MessageID,"Send the fixed button label (1-64 characters).",tgReplyMarkup{InlineKeyboard:[][]tgKeyboardButton{{{Text:"Cancel",CallbackData:"resultcfg:fixed"}}}})
+  return s.editText(ctx,q.Message.Chat.ID,q.Message.MessageID,"<i>Send The New Fixed Button text.</i>",tgReplyMarkup{InlineKeyboard:[][]tgKeyboardButton{{legacyBack("back","resultcfg:fixed")}}})
  default:return s.answerCallback(ctx,q.ID,"Unknown setting.",true)
  }
 }

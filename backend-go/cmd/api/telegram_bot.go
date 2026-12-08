@@ -92,7 +92,7 @@ func(s *apiServer)processBotMessage(ctx context.Context,db *mongo.Database,m tgM
    guide:="<b>LEXI ANIME</b>\nSend an anime title to search.\n/start — welcome message\n/help — this guide"
    if s.botOwner(userID){guide+="\n\n<b>Owner commands</b>\n/commands — settings\n/add — add anime\n/show — saved anime\n/broadcast — broadcast\n/pbroadcast — pinned broadcast\n/setstart — edit welcome\n/share &lt;chat_id&gt; — share catalogue\n/exportposters — export posters\n/exportassets — export assets\n/cancel — cancel pending edit"}
    return s.sendText(ctx,m.Chat.ID,guide,nil)
-  case "commands","settings":if !s.botOwner(userID)||m.Chat.Type!="private"{return nil};s.clearSession(ctx,db,userID);return s.sendText(ctx,m.Chat.ID,"<b>LEXI ANIME SETTINGS</b>\nChoose an action:",settingsMarkup())
+  case "commands","settings":if !s.botOwner(userID)||m.Chat.Type!="private"{return nil};s.clearSession(ctx,db,userID);return s.sendSettingsHome(ctx,m.Chat.ID)
   case "add":
    if !s.botOwner(userID)||m.Chat.Type!="private"{return s.sendText(ctx,m.Chat.ID,"Owner-only command.",nil)}
    if err:=s.saveSession(ctx,db,userID,botSession{Stage:"add_names",ChatID:m.Chat.ID});err!=nil{return err};return s.sendText(ctx,m.Chat.ID,"<b>ADD ANIME</b>\nSend alternate anime names separated by commas or new lines.",nil)
@@ -208,15 +208,25 @@ func resultButtonMarkup(ctx context.Context,db *mongo.Database,link string)any{
  if len(rows)==0{return nil};return tgReplyMarkup{InlineKeyboard:rows}
 }
 func buildAnimePage(ctx context.Context,db *mongo.Database,page int)(string,tgReplyMarkup,error){
- if page<0{page=0};limit:=10;cur,err:=db.Collection("anime").Find(ctx,bson.M{},options.Find().SetProjection(bson.M{"_id":0,"id":1,"key":1}).SetSort(bson.D{{Key:"key",Value:1}}).SetSkip(int64(page*limit)).SetLimit(int64(limit+1)))
- if err!=nil{return "",tgReplyMarkup{},err};defer cur.Close(ctx);rows:=[]bson.M{};for cur.Next(ctx){var row bson.M;if cur.Decode(&row)==nil{rows=append(rows,row)}};if cur.Err()!=nil{return "",tgReplyMarkup{},cur.Err()}
- more:=len(rows)>limit;if more{rows=rows[:limit]};if len(rows)==0{return "No saved anime records yet.",tgReplyMarkup{InlineKeyboard:[][]tgKeyboardButton{{{Text:"Back to settings",CallbackData:"settings:home"}}}},nil}
- buttons:=[][]tgKeyboardButton{};for _,row:=range rows{id:=fmt.Sprint(row["id"]);key:=shortRunes(fmt.Sprint(row["key"]),55);buttons=append(buttons,[]tgKeyboardButton{{Text:key,CallbackData:"anime:"+id+":"+strconv.Itoa(page)}})}
- nav:=[]tgKeyboardButton{};if page>0{nav=append(nav,tgKeyboardButton{Text:"Previous",CallbackData:"page:"+strconv.Itoa(page-1)})};if more{nav=append(nav,tgKeyboardButton{Text:"Next",CallbackData:"page:"+strconv.Itoa(page+1)})};if len(nav)>0{buttons=append(buttons,nav)}
- buttons=append(buttons,[]tgKeyboardButton{{Text:"Back to settings",CallbackData:"settings:home"}})
- return fmt.Sprintf("<b>SAVED ANIME</b> - Page %d",page+1),tgReplyMarkup{InlineKeyboard:buttons},nil
+ if page<0{page=0}
+ total,err:=db.Collection("anime").CountDocuments(ctx,bson.M{});if err!=nil{return "",tgReplyMarkup{},err}
+ pages:=int((total+9)/10);if pages<1{pages=1};if page>=pages{page=pages-1}
+ cur,err:=db.Collection("anime").Find(ctx,bson.M{},options.Find().SetProjection(bson.M{"_id":0,"id":1,"key":1}).SetSort(bson.D{{Key:"key",Value:1}}).SetSkip(int64(page*10)).SetLimit(10))
+ if err!=nil{return "",tgReplyMarkup{},err};defer cur.Close(ctx)
+ buttons:=[][]tgKeyboardButton{}
+ for cur.Next(ctx){var row struct{ID string `bson:"id"`;Key string `bson:"key"`};if err:=cur.Decode(&row);err!=nil{return "",tgReplyMarkup{},err}
+  first:=strings.TrimSpace(strings.SplitN(row.Key,",",2)[0])
+  buttons=append(buttons,[]tgKeyboardButton{{Text:shortRunes(legacySmallCaps(first),64),CallbackData:"anime:"+row.ID+":"+strconv.Itoa(page)}})
+ }
+ if err:=cur.Err();err!=nil{return "",tgReplyMarkup{},err}
+ nav:=[]tgKeyboardButton{}
+ if page>0{nav=append(nav,tgKeyboardButton{Text:legacySmallCaps("previous"),CallbackData:"page:"+strconv.Itoa(page-1)})}
+ if (page+1)*10<int(total){nav=append(nav,tgKeyboardButton{Text:legacySmallCaps("next"),CallbackData:"page:"+strconv.Itoa(page+1)})}
+ if len(nav)>0{buttons=append(buttons,nav)}
+ buttons=append(buttons,[]tgKeyboardButton{legacyBack("back to settings","settings:home")})
+ return legacySavedPageText(page,int(total),false),tgReplyMarkup{InlineKeyboard:buttons},nil
 }
-func(s *apiServer)showAnimePage(ctx context.Context,db *mongo.Database,chatID int64,page int)error{text,markup,err:=buildAnimePage(ctx,db,page);if err!=nil{return err};return s.sendText(ctx,chatID,text,markup)}
+func(s *apiServer)showAnimePage(ctx context.Context,db *mongo.Database,chatID int64,page int)error{text,markup,err:=buildAnimePage(ctx,db,page);if err!=nil{return err};if page==0{total,_:=db.Collection("anime").CountDocuments(ctx,bson.M{});text=legacySavedPageText(0,int(total),true)};return s.sendText(ctx,chatID,text,markup)}
 func(s *apiServer)processBotCallback(ctx context.Context,db *mongo.Database,q tgCallback)error{
  if q.Message==nil{return s.answerCallback(ctx,q.ID,"Message unavailable",true)}
  if q.Data=="start:about"||q.Data=="start:back"{return s.publicStartCallback(ctx,db,q)}
@@ -226,8 +236,8 @@ func(s *apiServer)processBotCallback(ctx context.Context,db *mongo.Database,q tg
  case "settings":
   if len(parts)<2{return s.answerCallback(ctx,q.ID,"Invalid action",true)}
   switch parts[1]{
-  case "home":s.clearSession(ctx,db,q.From.ID);_=s.answerCallback(ctx,q.ID,"",false);return s.editText(ctx,q.Message.Chat.ID,q.Message.MessageID,"<b>LEXI ANIME SETTINGS</b>",settingsMarkup())
-  case "add":if err:=s.saveSession(ctx,db,q.From.ID,botSession{Stage:"add_names",ChatID:q.Message.Chat.ID,MessageID:q.Message.MessageID});err!=nil{return err};_=s.answerCallback(ctx,q.ID,"",false);return s.editText(ctx,q.Message.Chat.ID,q.Message.MessageID,"Send alternate anime names separated by commas or new lines.",nil)
+  case "home":s.clearSession(ctx,db,q.From.ID);_=s.answerCallback(ctx,q.ID,"",false);return s.showSettingsHome(ctx,q.Message.Chat.ID,q.Message.MessageID)
+  case "add":if err:=s.saveSession(ctx,db,q.From.ID,botSession{Stage:"add_names",ChatID:q.Message.Chat.ID,MessageID:q.Message.MessageID});err!=nil{return err};_=s.answerCallback(ctx,q.ID,"",false);return s.editText(ctx,q.Message.Chat.ID,q.Message.MessageID,"<b><i>ADD ANIME</i></b>\n\n<i>Send all alternate anime names, separated by commas or new lines. Matching will connect every alias to the saved post.</i>",tgReplyMarkup{InlineKeyboard:[][]tgKeyboardButton{{legacyBack("back to settings","settings:home")}}})
   case "show":s.clearSession(ctx,db,q.From.ID);_=s.answerCallback(ctx,q.ID,"",false);return s.showAnimePage(ctx,db,q.Message.Chat.ID,0)
   case "start":_=s.answerCallback(ctx,q.ID,"",false);s.clearSession(ctx,db,q.From.ID);return s.showStartSettings(ctx,db,q.Message.Chat.ID,q.Message.MessageID)
   case "broadcast","pbroadcast":
@@ -246,8 +256,10 @@ func(s *apiServer)processBotCallback(ctx context.Context,db *mongo.Database,q tg
   s.clearSession(ctx,db,q.From.ID);if len(parts)<2{return s.answerCallback(ctx,q.ID,"Invalid anime",true)};var row bson.M
   err:=db.Collection("anime").FindOne(ctx,bson.M{"id":parts[1]}).Decode(&row);if err!=nil{return s.answerCallback(ctx,q.ID,"Record not found",true)}
   key:=fmt.Sprint(row["key"]);link:=fmt.Sprint(row["link"]);page:="0";if len(parts)>2{page=parts[2]};_=s.answerCallback(ctx,q.ID,"",false)
-  return s.editText(ctx,q.Message.Chat.ID,q.Message.MessageID,"<b>ANIME</b>\n"+escapeHTML(key)+"\n\n<b>FIXED LINK</b>\n"+escapeHTML(link),tgReplyMarkup{InlineKeyboard:[][]tgKeyboardButton{
-   {{Text:"Open saved post",CallbackData:"deliver:"+parts[1]}},{{Text:"Edit fixed link",CallbackData:"anime_link_edit:"+parts[1]+":"+page},{Text:"Replace post",CallbackData:"replace:"+parts[1]+":"+page}},{{Text:"Back",CallbackData:"page:"+page}},
+  return s.editText(ctx,q.Message.Chat.ID,q.Message.MessageID,legacyAnimeDetailText(key,validButtonURL(link)),tgReplyMarkup{InlineKeyboard:[][]tgKeyboardButton{
+   {{Text:legacySmallCaps("edit fixed link"),CallbackData:"anime_link_edit:"+parts[1]+":"+page}},
+   {{Text:legacySmallCaps("replace"),CallbackData:"replace:"+parts[1]+":"+page}},
+   {legacyBack("back","page:"+page)},
   }})
  case "deliver":
   if len(parts)<2{return s.answerCallback(ctx,q.ID,"Invalid anime",true)};var row struct{ID string `bson:"id"`};if err:=db.Collection("anime").FindOne(ctx,bson.M{"id":parts[1]}).Decode(&row);err!=nil{return s.answerCallback(ctx,q.ID,"Record not found",true)}

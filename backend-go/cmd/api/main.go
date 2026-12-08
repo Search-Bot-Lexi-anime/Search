@@ -14,6 +14,7 @@ import (
  "regexp"
  "strconv"
  "strings"
+ "sync"
  "time"
  "github.com/gin-gonic/gin"
  "go.mongodb.org/mongo-driver/bson"
@@ -25,6 +26,9 @@ import (
 type apiServer struct {
  client *mongo.Client
  telegramClient *http.Client
+ profileMu sync.Mutex
+ profileData tgUser
+ profileExpiresAt time.Time
  queueClient *http.Client
  dbName string
  botToken string

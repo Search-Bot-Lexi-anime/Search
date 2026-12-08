@@ -54,16 +54,17 @@ func botMiniAppURL()string{
  return u.String()
 }
 func startMarkup(cfg bson.M)tgReplyMarkup{
- rows:=[][]tgKeyboardButton{};miniApp:=botMiniAppURL();hasMiniApp:=false
- for first:=1;first<=3;first+=2{row:=[]tgKeyboardButton{};for i:=first;i<first+2;i++{
-  k:="button"+strconv.Itoa(i);label,link:=configText(cfg,k+"_text"),configText(cfg,k+"_url")
-  if label==""||!validButtonURL(link){continue}
-  button:=tgKeyboardButton{Text:shortRunes(label,64),URL:link}
-  if miniApp!=""&&link==miniApp{button.URL="";button.WebApp=&tgWebAppInfo{URL:miniApp};hasMiniApp=true}
-  row=append(row,button)
- };if len(row)>0{rows=append(rows,row)}}
- if miniApp!=""&&!hasMiniApp{rows=append(rows,[]tgKeyboardButton{{Text:"Open Mini App",WebApp:&tgWebAppInfo{URL:miniApp}}})}
- if cfg["about_enabled"]!=false{rows=append(rows,[]tgKeyboardButton{{Text:"About",CallbackData:"start:about"}})}
+ rows:=[][]tgKeyboardButton{}
+ for first:=1;first<=3;first+=2{
+  row:=[]tgKeyboardButton{}
+  for n:=first;n<=first+1;n++{
+   key:="button"+strconv.Itoa(n)
+   text,link:=configText(cfg,key+"_text"),configText(cfg,key+"_url")
+   if text!=""&&validButtonURL(link){row=append(row,tgKeyboardButton{Text:shortRunes(text,64),URL:link})}
+  }
+  if len(row)>0{rows=append(rows,row)}
+ }
+ if cfg["about_enabled"]!=false{rows=append(rows,[]tgKeyboardButton{{Text:legacySmallCaps("about"),CallbackData:"start:about"}})}
  return tgReplyMarkup{InlineKeyboard:rows}
 }
 func renderStartCaption(template string,user,bot tgUser)string{
@@ -74,7 +75,14 @@ func renderStartCaption(template string,user,bot tgUser)string{
  // Single-pass substitution prevents user names from injecting template variables.
  return strings.NewReplacer("{bot_name}",botName,"{bot_mention}",botName,"{user_name}",name,"{mention}",mention,"{first_name}",escapeHTML(user.FirstName),"{anime}","<a href=\"https://t.me/lexianime\">Lexi Anime</a>").Replace(template)
 }
-func(s *apiServer)botProfile(ctx context.Context)(tgUser,error){var r struct{Result tgUser `json:"result"`};err:=s.telegram(ctx,"getMe",bson.M{},&r);return r.Result,err}
+func(s *apiServer)botProfile(ctx context.Context)(tgUser,error){
+ s.profileMu.Lock();defer s.profileMu.Unlock()
+ if s.profileData.ID!=0&&time.Now().Before(s.profileExpiresAt){return s.profileData,nil}
+ var r struct{Result tgUser `json:"result"`}
+ if err:=s.telegram(ctx,"getMe",bson.M{},&r);err!=nil{return tgUser{},err}
+ s.profileData=r.Result;s.profileExpiresAt=time.Now().Add(20*time.Minute)
+ return r.Result,nil
+}
 func(s *apiServer)sendStartPage(ctx context.Context,db *mongo.Database,m tgMessage)error{
  cfg,err:=loadBotConfig(ctx,db,"start_message");if err!=nil{return err};bot,err:=s.botProfile(ctx);if err!=nil{return err}
  user:=tgUser{};if m.From!=nil{user=*m.From};body:=renderStartCaption(configText(cfg,"text"),user,bot)
@@ -92,24 +100,56 @@ func(s *apiServer)publicStartCallback(ctx context.Context,db *mongo.Database,q t
  cfg,err:=loadBotConfig(ctx,db,"start_message");if err!=nil{return err};if q.Data=="start:about"&&cfg["about_enabled"]==false{return s.answerCallback(ctx,q.ID,"About is disabled.",true)}
  bot,err:=s.botProfile(ctx);if err!=nil{return err};_=s.answerCallback(ctx,q.ID,"",false)
  if q.Data=="start:back"{return s.editStartPage(ctx,*q.Message,renderStartCaption(configText(cfg,"text"),q.From,bot),startMarkup(cfg))}
- name:=escapeHTML(strings.TrimSpace(bot.FirstName+" "+bot.LastName));if bot.Username!=""{name="<a href=\"tg://resolve?domain="+escapeHTML(bot.Username)+"\">"+name+"</a>"}
- body:="<b><i>\u2728 ABOUT ME</i></b>\n\n<i>Lexi Anime Finder is a simple companion for discovering your favourite <b>anime posts</b>. Search for an anime by its title or an alternate name to find it if it is available. Search understands common title variations and helps you find the anime you are looking for.</i>\n\n<b><i>INFORMATION</i></b>\n<b>Name: "+name+"</b>\n<b>Creator: Yuta</b>\n<b>Owner: Kyoko</b>\n<b>Made for: <a href=\"https://t.me/lexianime\">Lexi Anime</a></b>\n<b>Version: v 0.1</b>"
- return s.editStartPage(ctx,*q.Message,body,tgReplyMarkup{InlineKeyboard:[][]tgKeyboardButton{{{Text:"Back",CallbackData:"start:back"}}}})
+ body:=legacyAboutText(bot)
+
+ return s.editStartPage(ctx,*q.Message,body,tgReplyMarkup{InlineKeyboard:[][]tgKeyboardButton{{{Text:legacySmallCaps("back"),CallbackData:"start:back"}}}})
 }
 func settingsMarkup()tgReplyMarkup{return tgReplyMarkup{InlineKeyboard:[][]tgKeyboardButton{
- {{Text:"Add anime",CallbackData:"settings:add"},{Text:"Saved anime",CallbackData:"settings:show"}},
- {{Text:"Start",CallbackData:"settings:start"},{Text:"Result buttons",CallbackData:"settings:results"}},
- {{Text:"Broadcast",CallbackData:"settings:broadcast"},{Text:"Pin broadcast",CallbackData:"settings:pbroadcast"}},
+ {{Text:"✚ "+legacySmallCaps("add"),CallbackData:"settings:add"},{Text:legacySmallCaps("added"),CallbackData:"settings:show"}},
+ {{Text:legacySmallCaps("start"),CallbackData:"settings:start"},{Text:legacySmallCaps("buttons"),CallbackData:"settings:results"}},
+ {{Text:legacySmallCaps("broadcast"),CallbackData:"settings:broadcast"},{Text:legacySmallCaps("p-broadcast"),CallbackData:"settings:pbroadcast"}},
 }}}
 func startSettingsMarkup()tgReplyMarkup{return tgReplyMarkup{InlineKeyboard:[][]tgKeyboardButton{
- {{Text:"Caption",CallbackData:"startcfg:caption"},{Text:"Media",CallbackData:"startcfg:media"}},
- {{Text:"Buttons",CallbackData:"startcfg:buttons"},{Text:"Toggle About",CallbackData:"startcfg:about_toggle"}},
- {{Text:"Custom result button",CallbackData:"resultcfg:home"}},{{Text:"Back to settings",CallbackData:"startcfg:settings_home"}},
+ {{Text:legacySmallCaps("caption"),CallbackData:"startcfg:caption"},{Text:legacySmallCaps("media"),CallbackData:"startcfg:media"}},
+ {{Text:legacySmallCaps("buttons"),CallbackData:"startcfg:buttons"},{Text:legacySmallCaps("about"),CallbackData:"startcfg:about_toggle"}},
+ {{Text:legacySmallCaps("custom button"),CallbackData:"resultcfg:home"}},
+ {legacyBack("back to settings","startcfg:settings_home")},
 }}}
+func legacyStartButtonsMarkup(cfg bson.M)tgReplyMarkup{
+ rows:=[][]tgKeyboardButton{}
+ for first:=1;first<=3;first+=2{
+  row:=[]tgKeyboardButton{}
+  for n:=first;n<=first+1;n++{
+   key:="button"+strconv.Itoa(n);enabled:=configText(cfg,key+"_text")!=""&&configText(cfg,key+"_url")!=""
+   state:="OFF ❌";if enabled{state="ON ✅"}
+   row=append(row,tgKeyboardButton{Text:legacySmallCaps(fmt.Sprintf("%d %s",n,state)),CallbackData:"startcfg:button:"+strconv.Itoa(n)})
+  }
+  rows=append(rows,row)
+ }
+ rows=append(rows,[]tgKeyboardButton{legacyBack("back","startcfg:home")})
+ return tgReplyMarkup{InlineKeyboard:rows}
+}
+func legacyCaptionMarkup(cfg bson.M)tgReplyMarkup{
+ first:="✚ "+legacySmallCaps("add");if cfg["caption_custom"]==true{first=legacySmallCaps("edit")}
+ return tgReplyMarkup{InlineKeyboard:[][]tgKeyboardButton{
+  {{Text:first,CallbackData:"startcfg:caption_edit"},{Text:legacySmallCaps("show"),CallbackData:"startcfg:caption_show"}},
+  {{Text:legacySmallCaps("default"),CallbackData:"startcfg:caption_default"}},
+  {legacyBack("back","startcfg:home")},
+ }}
+}
+func legacyMediaMarkup(cfg bson.M)tgReplyMarkup{
+ rows:=[][]tgKeyboardButton{}
+ if configText(cfg,"media_type")!=""&&configText(cfg,"media_file_id")!=""{
+  rows=append(rows,[]tgKeyboardButton{{Text:legacySmallCaps("edit"),CallbackData:"startcfg:media_edit"},{Text:legacySmallCaps("remove"),CallbackData:"startcfg:media_remove"}})
+ }else{rows=append(rows,[]tgKeyboardButton{{Text:"✚ "+legacySmallCaps("add"),CallbackData:"startcfg:media_edit"}})}
+ rows=append(rows,[]tgKeyboardButton{legacyBack("back","startcfg:home")})
+ return tgReplyMarkup{InlineKeyboard:rows}
+}
 func(s *apiServer)showStartSettings(ctx context.Context,db *mongo.Database,chatID,messageID int64)error{
  cfg,err:=loadBotConfig(ctx,db,"start_message");if err!=nil{return err}
- text:=fmt.Sprintf("<b>START MESSAGE SETTINGS</b>\nCaption customised: %t\nMedia: %s\nAbout enabled: %t",cfg["caption_custom"]==true,escapeHTML(configText(cfg,"media_type")),cfg["about_enabled"]!=false)
- if messageID==0{return s.sendText(ctx,chatID,text,startSettingsMarkup())};return s.editText(ctx,chatID,messageID,text,startSettingsMarkup())
+ text:=legacyStartSettingsText(cfg)
+ if messageID==0{return s.sendText(ctx,chatID,text,startSettingsMarkup())}
+ return s.editText(ctx,chatID,messageID,text,startSettingsMarkup())
 }
 func(s *apiServer)startSettingsCallback(ctx context.Context,db *mongo.Database,q tgCallback)error{
  action:=strings.TrimPrefix(q.Data,"startcfg:");cfg,err:=loadBotConfig(ctx,db,"start_message");if err!=nil{return err}
@@ -120,20 +160,30 @@ func(s *apiServer)startSettingsCallback(ctx context.Context,db *mongo.Database,q
  switch action{
  case "home","back":return s.showStartSettings(ctx,db,q.Message.Chat.ID,q.Message.MessageID)
  case "settings_home":return s.editText(ctx,q.Message.Chat.ID,q.Message.MessageID,"<b>LEXI ANIME SETTINGS</b>",settingsMarkup())
- case "caption":return panel("<b>CAPTION</b>\nCustomise the start message.",[][]tgKeyboardButton{{{Text:"Edit",CallbackData:"startcfg:caption_edit"},{Text:"Show",CallbackData:"startcfg:caption_show"}},{{Text:"Default",CallbackData:"startcfg:caption_default"}},{{Text:"Back",CallbackData:"startcfg:home"}}})
- case "caption_default":err=saveBotConfig(ctx,db,"start_message",bson.M{"$unset":bson.M{"text":"","caption_custom":""}})
- case "caption_edit","edit":return prompt("start_text","Send the new caption. Variables: {bot_name}, {user_name}, {mention}, {anime}.",0)
- case "media":return panel("<b>MEDIA</b>\nA photo or GIF can accompany the start message.",[][]tgKeyboardButton{{{Text:"Add / Edit",CallbackData:"startcfg:media_edit"},{Text:"Remove",CallbackData:"startcfg:media_remove"}},{{Text:"Back",CallbackData:"startcfg:home"}}})
- case "media_edit":return prompt("start_media","Send the new start photo or GIF.",0)
- case "media_remove":err=saveBotConfig(ctx,db,"start_message",bson.M{"$unset":bson.M{"media_type":"","media_file_id":""}})
- case "about_toggle":err=saveBotConfig(ctx,db,"start_message",bson.M{"$set":bson.M{"about_enabled":cfg["about_enabled"]==false}})
- case "buttons":
-  rows:=[][]tgKeyboardButton{};for i:=1;i<=4;i+=2{row:=[]tgKeyboardButton{};for n:=i;n<=i+1;n++{k:="button"+strconv.Itoa(n);on:=configText(cfg,k+"_text")!=""&&configText(cfg,k+"_url")!="";row=append(row,tgKeyboardButton{Text:fmt.Sprintf("%d enabled: %t",n,on),CallbackData:"startcfg:button:"+strconv.Itoa(n)})};rows=append(rows,row)};rows=append(rows,[]tgKeyboardButton{{Text:"Back",CallbackData:"startcfg:home"}})
-  return panel("<b>START BUTTONS</b>\nSelect an empty slot to configure it; select an enabled slot to disable it.",rows)
+ case "caption":return s.editText(ctx,q.Message.Chat.ID,q.Message.MessageID,"<b><u>CAPTION</u></b>\n\n<i>Customize your bot's start message Caption.</i>",legacyCaptionMarkup(cfg))
+ case "caption_default":
+  err=saveBotConfig(ctx,db,"start_message",bson.M{"$unset":bson.M{"text":"","caption_custom":""}})
+  if err!=nil{return err};_=s.answerCallback(ctx,q.ID,"✨ Successfully Restored to default.",true);return s.showStartSettings(ctx,db,q.Message.Chat.ID,q.Message.MessageID)
+ case "caption_edit","edit":return prompt("start_text","<i>Send The New Caption text.</i>\n\n"+legacyCaptionVariablesHelp(),0)
+ case "media":return s.editText(ctx,q.Message.Chat.ID,q.Message.MessageID,"<b><u>MEDIA</u></b>\n\n<i>Include an image or GIF with your start message.</i>",legacyMediaMarkup(cfg))
+ case "media_edit":return prompt("start_media","<i>Only GIFs and images are supported. Send the new start media here.</i>",0)
+ case "media_remove":
+  err=saveBotConfig(ctx,db,"start_message",bson.M{"$unset":bson.M{"media_type":"","media_file_id":""}})
+  if err!=nil{return err};_=s.answerCallback(ctx,q.ID,"✨ Successfully removed your bot start poster.",true);return s.showStartSettings(ctx,db,q.Message.Chat.ID,q.Message.MessageID)
+ case "about_toggle":
+  err=saveBotConfig(ctx,db,"start_message",bson.M{"$set":bson.M{"about_enabled":cfg["about_enabled"]==false}})
+  if err!=nil{return err};_=s.answerCallback(ctx,q.ID,"✨ About setting updated.",false);return s.showStartSettings(ctx,db,q.Message.Chat.ID,q.Message.MessageID)
+ case "buttons":return s.editText(ctx,q.Message.Chat.ID,q.Message.MessageID,legacyStartButtonsText(cfg),legacyStartButtonsMarkup(cfg))
  default:
   if !strings.HasPrefix(action,"button:"){return s.answerCallback(ctx,q.ID,"Unknown setting.",true)}
   n,e:=strconv.Atoi(strings.TrimPrefix(action,"button:"));if e!=nil||n<1||n>4{return s.answerCallback(ctx,q.ID,"Invalid button.",true)};k:="button"+strconv.Itoa(n)
-  if configText(cfg,k+"_text")!=""&&configText(cfg,k+"_url")!=""{err=saveBotConfig(ctx,db,"start_message",bson.M{"$unset":bson.M{k+"_text":"",k+"_url":""}})}else{return prompt("start_button_text",fmt.Sprintf("Send text for Start Message Button %d (1-64 characters).",n),n)}
+  if configText(cfg,k+"_text")!=""&&configText(cfg,k+"_url")!=""{
+   err=saveBotConfig(ctx,db,"start_message",bson.M{"$unset":bson.M{k+"_text":"",k+"_url":""}})
+   if err!=nil{return err};cfg,err=loadBotConfig(ctx,db,"start_message");if err!=nil{return err}
+   _=s.answerCallback(ctx,q.ID,fmt.Sprintf("✨ Button %d disabled.",n),false)
+   return s.editText(ctx,q.Message.Chat.ID,q.Message.MessageID,legacyStartButtonsText(cfg),legacyStartButtonsMarkup(cfg))
+  }
+  return prompt("start_button_text",fmt.Sprintf("<i>Send text for Start Message Button %d.</i>",n),n)
  }
  if err!=nil{return err};return s.showStartSettings(ctx,db,q.Message.Chat.ID,q.Message.MessageID)
 }

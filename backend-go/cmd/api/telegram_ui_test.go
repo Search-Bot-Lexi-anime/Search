@@ -63,16 +63,14 @@ func TestStartMediaDeliveryAndPublicCallback(t *testing.T){
  })
 }
 
-func TestStartMarkupOpensSharedMiniApp(t *testing.T){
+func TestStartMarkupHonoursOriginalFourSlotsWithoutInjectingMiniApp(t *testing.T){
  t.Setenv("WEB_APP_URL","https://search.sharebot33029.workers.dev/app")
  app:="https://search.sharebot33029.workers.dev/app"
  cfg:=bson.M{"button2_text":"Mini App","button2_url":app}
  markup:=startMarkup(cfg)
- if len(markup.InlineKeyboard)!=2{t.Fatalf("expected one configured mini app and About, got %d",len(markup.InlineKeyboard))}
+ if len(markup.InlineKeyboard)!=2{t.Fatalf("configured button and About only: %#v",markup)}
  button:=markup.InlineKeyboard[0][0]
- if button.URL!=""||button.WebApp==nil||button.WebApp.URL!=app{t.Fatalf("mini app must use Telegram web_app, got %#v",button)}
- other:=startMarkup(bson.M{})
- if len(other.InlineKeyboard)!=2||other.InlineKeyboard[0][0].WebApp==nil{t.Fatalf("missing Mini App fallback: %#v",other)}
- t.Setenv("WEB_APP_URL","http://insecure.example/app")
- if got:=startMarkup(bson.M{});len(got.InlineKeyboard)!=1{t.Fatal("insecure Mini App URL accepted")}
+ if button.URL!=app||button.WebApp!=nil{t.Fatalf("legacy UI uses configured URL unchanged: %#v",button)}
+ if got:=startMarkup(bson.M{}).InlineKeyboard;len(got)!=1{t.Fatalf("legacy must not inject extra buttons: %#v",got)}
 }
+
