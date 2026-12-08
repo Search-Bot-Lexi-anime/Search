@@ -28,11 +28,18 @@ type broadcastJob struct {
  Failed int64 `bson:"failed"`
  Pinned int64 `bson:"pinned"`
  PinFailed int64 `bson:"pin_failed"`
+ PanelChatID int64 `bson:"panel_chat_id"`
+ PanelMessageID int64 `bson:"panel_message_id"`
 }
 func(s *apiServer)enqueueBroadcast(ctx context.Context,db *mongo.Database,sourceChatID,sourceMessageID int64,pin bool,requestKeys ...string)error{
  if sourceChatID==0||sourceMessageID==0{return errors.New("broadcast source message is missing")}
  kind:="broadcast";if pin{kind="pbroadcast"};id:=deterministicJobID(kind,sourceChatID,sourceMessageID);if len(requestKeys)>0&&requestKeys[0]!=""{id=requestKeys[0]}
  fields:=bson.M{"source_chat_id":sourceChatID,"source_message_id":sourceMessageID,"owner_id":sourceChatID,"pin":pin,"status":"queued","created_at":time.Now().UTC(),"attempts":0}
+ if len(requestKeys)>2{
+  chat,err1:=strconv.ParseInt(requestKeys[1],10,64)
+  panel,err2:=strconv.ParseInt(requestKeys[2],10,64)
+  if err1==nil&&err2==nil&&chat!=0&&panel>0{fields["panel_chat_id"]=chat;fields["panel_message_id"]=panel;fields["owner_id"]=chat}
+ }
  if err:=insertDurableJob(ctx,db.Collection("telegram_broadcast_jobs"),id,fields);err!=nil{return err};return s.wakeJobs(ctx,id)
 }
 func broadcastRecipientPermanent(err error)bool{
@@ -74,4 +81,9 @@ func(s *apiServer)processBroadcastJob(ctx context.Context,db *mongo.Database,job
 func runBroadcastWorker(ctx context.Context,s *apiServer){
  if s.database()==nil||s.botToken==""{return};ticker:=time.NewTicker(2*time.Second);defer ticker.Stop()
  for{select{case <-ctx.Done():return;case <-ticker.C:workCtx,cancel:=context.WithTimeout(ctx,40*time.Second);_,_=s.processScheduledJobs(workCtx);cancel()}}
+}
+
+func legacyBroadcastResult(job broadcastJob)string{
+ if job.Pin{return fmt.Sprintf("✨ Pin broadcast complete. Delivered: %d. Delivery failed: %d. Pinned: %d. Pin failed: %d.",job.Delivered,job.Failed,job.Pinned,job.PinFailed)}
+ return fmt.Sprintf("✨ Broadcast complete. Delivered: %d. Failed: %d.",job.Delivered,job.Failed)
 }
