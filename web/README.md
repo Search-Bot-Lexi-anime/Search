@@ -4,7 +4,7 @@ This folder contains the web frontend. Artwork shown by the frontend comes from 
 
 ## Fixed catalogue assets
 
-Every anime record must keep all three of these URLs populated:
+Every anime record must keep all three of these fixed URLs populated. Store source attribution in `poster_source`, `mobile_banner_source`, and `banner_source`; gallery entries store `gallery[].source`.
 
 | Field | Purpose | Target frame |
 | --- | --- | --- |
@@ -24,7 +24,7 @@ Choose each poster, banner and gallery image independently in this order:
 2. **TMDB** — use only when no suitable Crunchyroll or Netflix asset is available.
 3. **Other platforms** — final fallback when neither the primary providers nor TMDB has a suitable asset.
 
-Do not label an image as Crunchyroll or Netflix solely because the anime streams there. The image itself must be attributable to that source (for example, an official provider asset or a provider-published key visual). Record the source and a useful label alongside gallery entries using `gallery[].source` and `gallery[].label`. Never invent a provider attribution.
+Do not label an image as Crunchyroll or Netflix solely because the anime streams there. The image itself must be attributable to that source (for example, an official provider asset or a provider-published key visual). Record source attribution and a useful label for every gallery entry using `gallery[].source` and `gallery[].label`. Use the corresponding `*_source` field for the poster and each banner. Never invent a provider attribution.
 
 Only use publicly accessible, authorized image references. Do not scrape provider sites, call undocumented/private endpoints, reuse session cookies, or bypass access controls.
 
@@ -35,10 +35,10 @@ Artwork is fixed catalogue data, not a runtime discovery task.
 - Select and verify the image for the exact anime title before saving its URL.
 - Check the artwork itself, title match, image role, crop suitability and source attribution manually.
 - Save the final URL directly in the anime record. Keep all three required URL fields populated.
-- Do not add a scheduled refresh, automatic image search, provider crawler, runtime manifest lookup or fallback discovery process.
+- Do not add a scheduled refresh, automatic image search, provider crawler, runtime manifest lookup, automatic source fallback or fallback discovery process. The owner manager must only save URLs and source labels entered by a human.
 - A failed image URL must be corrected by manually replacing the stored URL; do not silently search for another asset at runtime.
 
-The old `Search-Bot-Lexi-anime/Posters` manifest is not a frontend image source. Posters are read from the anime record's `poster_url`, just like the two banner URLs. The `PosterImage` component does not fetch a manifest or contact the Posters repository.
+The `Search-Bot-Lexi-anime/Posters` repository is retired as an artwork source. Do not read its manifest or depend on it for posters. Posters are read from the anime record's `poster_url`, just like the two banner URLs. The `PosterImage` component does not fetch a manifest or contact the Posters repository.
 
 ## Responsive rendering
 
