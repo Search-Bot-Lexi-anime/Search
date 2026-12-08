@@ -119,7 +119,7 @@ func(s *apiServer)animeEditCallback(ctx context.Context,db *mongo.Database,q tgC
  var record bson.M;if err:=db.Collection("anime").FindOne(ctx,bson.M{"id":id}).Decode(&record);err!=nil{if errors.Is(err,mongo.ErrNoDocuments){return s.answerCallback(ctx,q.ID,"Anime record not found.",true)};return err}
  page:=0;if len(parts)>2{if n,err:=strconv.Atoi(parts[2]);err==nil&&n>=0&&n<10000{page=n}}
  stage,prompt:="anime_link","Send the Fixed Button URL for this anime."
- if parts[0]=="replace"{stage,prompt="replace_post","Send the replacement anime post. The existing record will be retained until the new post and link are saved."}
+ if parts[0]=="replace"{stage,prompt="replace_post","Send the replacement anime post. The old record stays active until the new fixed link is saved."}
  _=s.answerCallback(ctx,q.ID,"",false)
  return s.sendLegacyOwnerPrompt(ctx,db,q.From.ID,botSession{Stage:stage,ChatID:q.Message.Chat.ID,MessageID:q.Message.MessageID,AnimeID:id,Page:page},prompt)
 }
