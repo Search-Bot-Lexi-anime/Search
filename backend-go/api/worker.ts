@@ -6,7 +6,7 @@ import { handleCallback } from '@vercel/queue';
 // the separate Node function's runtime filesystem.
 export async function POST(request: Request): Promise<Response> {
   const oidc = request.headers.get("x-vercel-oidc-token") || process.env.VERCEL_OIDC_TOKEN || "";
-  const callback = handleCallback(async (_message: unknown, metadata) => {
+  const callback = handleCallback(async (message: unknown, metadata) => {
     // Preview functions must never drain the production job collections.
     if (process.env.VERCEL_ENV !== 'production') {
       console.info('queue_preview_noop', metadata.messageId);
@@ -19,10 +19,13 @@ export async function POST(request: Request): Promise<Response> {
         base.pathname !== '/' || base.search || base.hash) {
       throw new Error('Go queue worker origin is invalid');
     }
+    const payload = JSON.stringify(message);
+    if (Buffer.byteLength(payload) > 65536) throw new Error("Queue payload is too large");
     const endpoint = new URL('/internal/queue-batch', base);
     const response = await fetch(endpoint, {
       method: 'POST',
-      headers: { Authorization: 'Bearer ' + secret, Accept: 'application/json', ...(oidc ? { 'X-Vercel-Oidc-Token': oidc } : {}) },
+      body: payload,
+      headers: { Authorization: 'Bearer ' + secret, Accept: 'application/json', 'Content-Type': 'application/json', ...(oidc ? { 'X-Vercel-Oidc-Token': oidc } : {}) },
       cache: 'no-store',
       signal: AbortSignal.timeout(45000),
     });

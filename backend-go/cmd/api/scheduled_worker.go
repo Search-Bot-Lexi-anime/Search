@@ -99,6 +99,9 @@ func(s *apiServer)runQueueBatch(c *gin.Context){
  provided:=strings.TrimSpace(strings.TrimPrefix(c.GetHeader("Authorization"),"Bearer "))
  if secret==""{c.JSON(http.StatusServiceUnavailable,gin.H{"error":"Worker authentication is not configured"});return}
  if subtle.ConstantTimeCompare([]byte(secret),[]byte(provided))!=1{c.JSON(http.StatusForbidden,gin.H{"error":"Unauthorized"});return}
+ var wake workerWake
+ if c.ShouldBindJSON(&wake)!=nil||!validWake(wake,secret,time.Now()){c.JSON(http.StatusForbidden,gin.H{"error":"Invalid signed queue wake"});return}
+ if wake.Kind=="probe"{c.JSON(http.StatusOK,gin.H{"ok":true,"probe":true});return}
  ctx,cancel:=context.WithTimeout(c.Request.Context(),40*time.Second);defer cancel()
  result,err:=s.processScheduledJobs(ctx)
  if err!=nil{c.JSON(http.StatusServiceUnavailable,gin.H{"error":"Go job batch failed; queue will retry"});return}
