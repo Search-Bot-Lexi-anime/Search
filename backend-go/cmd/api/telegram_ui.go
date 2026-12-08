@@ -89,9 +89,9 @@ func(s *apiServer)sendStartPage(ctx context.Context,db *mongo.Database,m tgMessa
  profile:=make(chan struct{bot tgUser;err error},1)
  go func(){bot,err:=s.botProfile(ctx);profile<-struct{bot tgUser;err error}{bot,err}}()
  cfg,cfgErr:=loadBotConfig(ctx,db,"start_message")
- p:=<-profile
- if cfgErr!=nil{return cfgErr};if p.err!=nil{return p.err}
- bot:=p.bot
+ profileResult:=<-profile
+ if cfgErr!=nil{return cfgErr};if profileResult.err!=nil{return profileResult.err}
+ bot:=profileResult.bot
  user:=tgUser{};if m.From!=nil{user=*m.From};body:=renderStartCaption(configText(cfg,"text"),user,bot)
  p:=bson.M{"chat_id":m.Chat.ID,"parse_mode":"HTML","reply_markup":startMarkup(cfg),"protect_content":!s.botOwner(m.Chat.ID)}
  media,id:=configText(cfg,"media_type"),configText(cfg,"media_file_id")
