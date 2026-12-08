@@ -55,3 +55,10 @@ func TestSettingsAddUsesSeparateOwnerPrompt(t *testing.T){
  if !strings.Contains(body,"sendLegacyOwnerPrompt("){t.Fatal("Add must send a separate prompt")}
  if strings.Contains(body,"s.editText("){t.Fatal("Add must not overwrite Settings panel")}
 }
+
+func TestLegacyBroadcastCommandBodyNotAutoItalicized(t *testing.T){
+ source,err:=os.ReadFile("telegram_bot.go");if err!=nil{t.Fatal(err)}
+ text:=string(source)
+ if !strings.Contains(text,"\"<b><i>\"+title+\"</i></b>\\n\\n\"+body"){t.Fatal("broadcast command must retain unformatted body like Python 9242119")}
+ if strings.Contains(text,"\"<b><i>\"+title+\"</i></b>\\n\\n<i>\"+body+\"</i>\""){t.Fatal("legacy broadcast body must not be italicized")}
+}
