@@ -123,13 +123,13 @@ func(s *apiServer)processBotMessage(ctx context.Context,db *mongo.Database,m tgM
    return s.saveSession(ctx,db,userID,session)
   case "setstart":if !s.botOwner(userID)||m.Chat.Type!="private"{return nil};s.clearSession(ctx,db,userID);return s.showStartSettings(ctx,db,m.Chat.ID,0)
   case "share":
-   if !s.botOwner(userID)||m.Chat.Type!="private"{return s.sendText(ctx,m.Chat.ID,"Owner-only command.",nil)}
+   if !s.botOwner(userID)||m.Chat.Type!="private"{return nil}
    if strings.TrimSpace(arg)==""{return s.openSharePicker(ctx,db,m)};destination,err:=strconv.ParseInt(strings.TrimSpace(arg),10,64)
    if err!=nil||destination==0{return s.sendText(ctx,m.Chat.ID,"Usage: /share <destination_chat_id> (for example, -1001234567890).",nil)}
    if err:=s.enqueueShare(ctx,db,userID,destination,deterministicJobID("share",m.Chat.ID,m.MessageID));err!=nil{return s.sendText(ctx,m.Chat.ID,"Share could not be queued: "+escapeHTML(err.Error()),nil)}
    return s.sendText(ctx,m.Chat.ID,"Share export queued. Saved anime posts will be copied to the destination in batches.",nil)
   case "exportposters","exportassets":
-   if !s.botOwner(userID)||m.Chat.Type!="private"{return s.sendText(ctx,m.Chat.ID,"Owner-only command.",nil)}
+   if !s.botOwner(userID)||m.Chat.Type!="private"{return nil}
    if err:=s.enqueueAssetJob(ctx,db,m,command);err!=nil{return err};return s.sendText(ctx,m.Chat.ID,"Asset job queued. Progress is saved between batches; archives are sent in bounded parts.",nil)
   default:return nil
   }
@@ -139,36 +139,36 @@ func(s *apiServer)processBotMessage(ctx context.Context,db *mongo.Database,m tgM
    if handled,err:=s.handleStartInput(ctx,db,m,session);handled{return err};if handled,err:=s.handleAnimeEditInput(ctx,db,m,session);handled{return err}
    switch session.Stage{
    case "fixed_label":
-    label:=strings.TrimSpace(text);if !boundedLabel(label){return s.sendText(ctx,m.Chat.ID,"Label must be 1-64 characters.",nil)}
-    _,err:=db.Collection("bot_settings").UpdateOne(ctx,bson.M{"_id":"result_buttons"},bson.M{"$set":bson.M{"fixed_button_text":label}},options.Update().SetUpsert(true));if err!=nil{return err};s.clearSession(ctx,db,userID);return s.sendText(ctx,m.Chat.ID,"Fixed result-button label saved.",nil)
+    label:=strings.TrimSpace(text);if !boundedLabel(label){return s.sendLegacyOwnerPrompt(ctx,db,userID,session,"Send a button label between 1 and 64 characters.")}
+    _,err:=db.Collection("bot_settings").UpdateOne(ctx,bson.M{"_id":"result_buttons"},bson.M{"$set":bson.M{"fixed_button_text":label}},options.Update().SetUpsert(true));if err!=nil{return err};s.finishLegacyOwnerInput(ctx,db,m,session);return s.showResultSettings(ctx,db,m.Chat.ID,session.MessageID,true)
    case "custom_label":
-    label:=strings.TrimSpace(text);if !boundedLabel(label){return s.sendText(ctx,m.Chat.ID,"Label must be 1-64 characters.",nil)};session.Stage="custom_url";session.Names=[]string{label};if err:=s.saveSession(ctx,db,userID,session);err!=nil{return err};return s.sendText(ctx,m.Chat.ID,"Now send the custom button URL.",nil)
+    label:=strings.TrimSpace(text);if !boundedLabel(label){return s.sendLegacyOwnerPrompt(ctx,db,userID,session,"Send a custom button label between 1 and 64 characters.")};session.Stage="custom_url";session.Names=[]string{label};return s.sendLegacyOwnerPrompt(ctx,db,userID,session,"Now Send Link For Custom Button.")
    case "custom_url":
-    if !validButtonURL(text){return s.sendText(ctx,m.Chat.ID,"Send a valid http:// or https:// URL.",nil)};label:="Custom";if len(session.Names)>0{label=session.Names[0]}
-    _,err:=db.Collection("bot_settings").UpdateOne(ctx,bson.M{"_id":"result_buttons"},bson.M{"$set":bson.M{"custom_enabled":true,"custom_button_text":label,"custom_button_url":text}},options.Update().SetUpsert(true));if err!=nil{return err};s.clearSession(ctx,db,userID);return s.sendText(ctx,m.Chat.ID,"Custom result button saved and enabled.",nil)
+    if !validButtonURL(text){return s.sendLegacyOwnerPrompt(ctx,db,userID,session,"Send a valid http:// or https:// link.")};label:="Custom";if len(session.Names)>0{label=session.Names[0]}
+    _,err:=db.Collection("bot_settings").UpdateOne(ctx,bson.M{"_id":"result_buttons"},bson.M{"$set":bson.M{"custom_enabled":true,"custom_button_text":label,"custom_button_url":text}},options.Update().SetUpsert(true));if err!=nil{return err};s.finishLegacyOwnerInput(ctx,db,m,session);return s.showResultSettings(ctx,db,m.Chat.ID,session.MessageID,false)
    case "add_names":
-    names:=splitAliases(text);if len(names)==0{return s.sendText(ctx,m.Chat.ID,"Send anime names separated by commas or new lines.",nil)}
+    names:=splitAliases(text);if len(names)==0{return s.sendLegacyOwnerPrompt(ctx,db,userID,session,"<i>Send at least one anime name.</i>")}
     for _,name:=range names{
      pattern:="(^|,\\s*)"+regexp.QuoteMeta(name)+"(\\s*,|$)";var existing struct{ID string `bson:"id"`;Key string `bson:"key"`}
      err:=db.Collection("anime").FindOne(ctx,bson.M{"key":bson.M{"$regex":pattern,"$options":"i"}}).Decode(&existing)
      if err==nil{postID,_:=strconv.ParseInt(existing.ID,10,64);if postID>0{_=s.telegram(ctx,"copyMessage",map[string]any{"chat_id":m.Chat.ID,"from_chat_id":os.Getenv("DATA_CHANNEL"),"message_id":postID},nil)};return s.sendText(ctx,m.Chat.ID,"This anime is already saved: "+escapeHTML(existing.Key)+". The existing post has been sent to you.",nil)}
      if !errors.Is(err,mongo.ErrNoDocuments){return err}
     }
-    session.Stage="add_post";session.Names=names;if err:=s.saveSession(ctx,db,userID,session);err!=nil{return err};return s.sendText(ctx,m.Chat.ID,"Now send the original anime post. The bot will copy it to the data channel.",nil)
+    session.Stage="add_post";session.Names=names;return s.sendLegacyOwnerPrompt(ctx,db,userID,session,"Now send the original anime post. The bot will add the Fixed Button automatically.")
    case "broadcast_wait":
     pin:=session.AnimeID=="true";if err:=s.enqueueBroadcast(ctx,db,m.Chat.ID,m.MessageID,pin,deterministicJobID("broadcast",m.Chat.ID,m.MessageID));err!=nil{return err};s.clearSession(ctx,db,userID);return s.sendText(ctx,m.Chat.ID,"Broadcast queued. Delivery is running in the background.",nil)
    case "add_post":
     var copied struct{Result struct{MessageID int64 `json:"message_id"`} `json:"result"`}
     if err:=s.telegram(ctx,"copyMessage",map[string]any{"chat_id":os.Getenv("DATA_CHANNEL"),"from_chat_id":m.Chat.ID,"message_id":m.MessageID},&copied);err!=nil{return s.sendText(ctx,m.Chat.ID,"Could not copy this post to the data channel. Please try again.",nil)}
     if copied.Result.MessageID==0{return fmt.Errorf("Telegram copyMessage returned no message_id")};session.Stage="add_url";session.AnimeID=strconv.FormatInt(copied.Result.MessageID,10)
-    if err:=s.saveSession(ctx,db,userID,session);err!=nil{return err};return s.sendText(ctx,m.Chat.ID,"Now send the Fixed Button URL (https://...).",nil)
+    return s.sendLegacyOwnerPrompt(ctx,db,userID,session,"Now send the link for Fixed Button.")
    case "add_url":
-    if !validButtonURL(text){return s.sendText(ctx,m.Chat.ID,"Send a valid http:// or https:// Fixed Button URL.",nil)};postID,err:=strconv.ParseInt(session.AnimeID,10,64);if err!=nil{return fmt.Errorf("invalid staged data-channel post ID")}
-    var cfg struct{FixedButtonText string `bson:"fixed_button_text"`};_=db.Collection("bot_settings").FindOne(ctx,bson.M{"_id":"result_buttons"}).Decode(&cfg);label:=strings.TrimSpace(cfg.FixedButtonText);if label==""{label="\u00b7 WATCH NOW \u00b7"}
+    if !validButtonURL(text){return s.sendLegacyOwnerPrompt(ctx,db,userID,session,"<i>Send a valid http:// or https:// link for the Fixed Button.</i>")};postID,err:=strconv.ParseInt(session.AnimeID,10,64);if err!=nil{return fmt.Errorf("invalid staged data-channel post ID")}
+    var cfg struct{FixedButtonText string `bson:"fixed_button_text"`};_=db.Collection("bot_settings").FindOne(ctx,bson.M{"_id":"result_buttons"}).Decode(&cfg);label:=fixedButtonLabel(bson.M{"fixed_button_text":cfg.FixedButtonText})
     markup:=tgReplyMarkup{InlineKeyboard:[][]tgKeyboardButton{{{Text:label,URL:text}}}}
     if err:=s.telegram(ctx,"editMessageReplyMarkup",map[string]any{"chat_id":os.Getenv("DATA_CHANNEL"),"message_id":postID,"reply_markup":markup},nil);err!=nil{return s.sendText(ctx,m.Chat.ID,"Could not set the Fixed Button on the copied post. Please retry.",nil)}
     _,err=db.Collection("anime").UpdateOne(ctx,bson.M{"id":session.AnimeID},bson.M{"$setOnInsert":bson.M{"id":session.AnimeID,"key":strings.Join(session.Names,", "),"link":text,"created_at":time.Now().UTC()}},options.Update().SetUpsert(true))
-    if err!=nil{return err};s.clearSession(ctx,db,userID);return s.sendText(ctx,m.Chat.ID,"<b>Anime and Fixed Button saved successfully.</b>\n"+escapeHTML(strings.Join(session.Names,", ")),nil)
+    if err!=nil{return err};s.invalidateBotSearchIndex();s.finishLegacyOwnerInput(ctx,db,m,session);return s.editText(ctx,m.Chat.ID,session.MessageID,"✨ Anime record and Fixed Button link saved successfully.",nil)
    }
   }
  }
