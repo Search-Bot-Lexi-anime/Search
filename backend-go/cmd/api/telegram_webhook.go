@@ -116,10 +116,9 @@ func (s *apiServer) telegramWebhook(c *gin.Context) {
 
 func claimTelegramUpdate(ctx context.Context, coll *mongo.Collection, updateID int64) (bool, error) {
 	now := time.Now().UTC()
-	_, _ = coll.Indexes().CreateOne(ctx, mongo.IndexModel{
-		Keys: bson.D{{Key: "created_at", Value: 1}},
-		Options: options.Index().SetExpireAfterSeconds(7 * 24 * 60 * 60).SetName("telegram_webhook_updates_ttl"),
-	})
+	// The TTL index is already provisioned in MongoDB Atlas; never perform
+	// createIndexes on each incoming update (a costly network round-trip).
+
 	created, err := coll.UpdateOne(ctx, bson.M{"_id": updateID}, bson.M{
 		"$setOnInsert": bson.M{"status": "processing", "created_at": now, "lease_until": now.Add(90 * time.Second)},
 	}, options.Update().SetUpsert(true))

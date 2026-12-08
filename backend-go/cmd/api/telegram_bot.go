@@ -77,13 +77,15 @@ func splitBotCommand(text string)(string,string){
 }
 func(s *apiServer)processBotMessage(ctx context.Context,db *mongo.Database,m tgMessage)error{
  if m.From==nil||m.From.IsBot||m.Chat.ID==0{return nil};userID:=m.From.ID
- if m.Chat.Type=="private"{_,err:=db.Collection("users").UpdateOne(ctx,bson.M{"_id":fmt.Sprintf("user:%d",userID)},bson.M{"$set":bson.M{"active":true,"updated_at":time.Now().UTC()},"$setOnInsert":bson.M{"created_at":time.Now().UTC()}},options.Update().SetUpsert(true));if err!=nil{return err}}
  if m.ChatShared!=nil{return s.acceptShareSelection(ctx,db,m)}
  text:=strings.TrimSpace(m.Text);if text==""{text=strings.TrimSpace(m.Caption)}
  if strings.HasPrefix(text,"/"){
   command,arg:=splitBotCommand(text)
   switch command{
-  case "start":if m.Chat.Type!="private"{return nil};if s.botOwner(userID){s.clearSession(ctx,db,userID)};return s.sendStartPage(ctx,db,m)
+  case "start":if m.Chat.Type!="private"{return nil}
+   if _,err:=db.Collection("users").UpdateOne(ctx,bson.M{"_id":fmt.Sprintf("user:%d",userID)},bson.M{"$set":bson.M{"active":true},"$setOnInsert":bson.M{"created_at":time.Now().UTC()}},options.Update().SetUpsert(true));err!=nil{return err}
+   if s.botOwner(userID){s.clearSession(ctx,db,userID)}
+   return s.sendStartPage(ctx,db,m)
   case "cancel":
    if !s.botOwner(userID)||m.Chat.Type!="private"{return s.sendText(ctx,m.Chat.ID,"Owner-only command.",nil)}
    s.clearSession(ctx,db,userID)
@@ -202,9 +204,9 @@ func normalizeSearch(v string)string{return cleanBotQuery(v)}
 func tokenOverlap(a,b string)int{aw,bw:=strings.Fields(cleanBotQuery(a)),strings.Fields(cleanBotQuery(b));if len(aw)==0{return 0};hit:=0;for _,x:=range aw{for _,y:=range bw{if x==y{hit++;break}}};return hit*100/len(aw)}
 func resultButtonMarkup(ctx context.Context,db *mongo.Database,link string)any{
  rows:=[][]tgKeyboardButton{};var cfg struct{Fixed string `bson:"fixed_button_text"`;CustomEnabled bool `bson:"custom_enabled"`;CustomText string `bson:"custom_button_text"`;CustomURL string `bson:"custom_button_url"`}
- _=db.Collection("bot_settings").FindOne(ctx,bson.M{"_id":"result_buttons"}).Decode(&cfg);fixed:=strings.TrimSpace(cfg.Fixed);if fixed==""{fixed="\u00b7 WATCH NOW \u00b7"}
- if validButtonURL(link){rows=append(rows,[]tgKeyboardButton{{Text:shortRunes(fixed,64),URL:link}})}
- if cfg.CustomEnabled&&validButtonURL(cfg.CustomURL)&&strings.TrimSpace(cfg.CustomText)!=""{rows=append(rows,[]tgKeyboardButton{{Text:shortRunes(cfg.CustomText,64),URL:cfg.CustomURL}})}
+ _=db.Collection("bot_settings").FindOne(ctx,bson.M{"_id":"result_buttons"}).Decode(&cfg);fixed:=strings.TrimSpace(cfg.Fixed);if fixed==""{fixed="· ᴡᴀᴛᴄʜ ɴᴏᴡ ·"}
+ if validButtonURL(link){rows=append(rows,[]tgKeyboardButton{{Text:legacyLabelText(fixed),URL:link}})}
+ if cfg.CustomEnabled&&validButtonURL(cfg.CustomURL)&&strings.TrimSpace(cfg.CustomText)!=""{rows=append(rows,[]tgKeyboardButton{{Text:legacyLabelText(cfg.CustomText),URL:cfg.CustomURL}})}
  if len(rows)==0{return nil};return tgReplyMarkup{InlineKeyboard:rows}
 }
 func buildAnimePage(ctx context.Context,db *mongo.Database,page int)(string,tgReplyMarkup,error){
@@ -238,11 +240,17 @@ func(s *apiServer)processBotCallback(ctx context.Context,db *mongo.Database,q tg
   switch parts[1]{
   case "home":s.clearSession(ctx,db,q.From.ID);_=s.answerCallback(ctx,q.ID,"",false);return s.showSettingsHome(ctx,q.Message.Chat.ID,q.Message.MessageID)
   case "add":if err:=s.saveSession(ctx,db,q.From.ID,botSession{Stage:"add_names",ChatID:q.Message.Chat.ID,MessageID:q.Message.MessageID});err!=nil{return err};_=s.answerCallback(ctx,q.ID,"",false);return s.editText(ctx,q.Message.Chat.ID,q.Message.MessageID,"<b><i>ADD ANIME</i></b>\n\n<i>Send all alternate anime names, separated by commas or new lines. Matching will connect every alias to the saved post.</i>",tgReplyMarkup{InlineKeyboard:[][]tgKeyboardButton{{legacyBack("back to settings","settings:home")}}})
-  case "show":s.clearSession(ctx,db,q.From.ID);_=s.answerCallback(ctx,q.ID,"",false);return s.showAnimePage(ctx,db,q.Message.Chat.ID,0)
+  case "show":
+   s.clearSession(ctx,db,q.From.ID);_=s.answerCallback(ctx,q.ID,"",false)
+   text,markup,err:=buildAnimePage(ctx,db,0);if err!=nil{return err}
+   total,err:=db.Collection("anime").CountDocuments(ctx,bson.M{});if err!=nil{return err}
+   return s.editText(ctx,q.Message.Chat.ID,q.Message.MessageID,legacySavedPageText(0,int(total),true),markup)
   case "start":_=s.answerCallback(ctx,q.ID,"",false);s.clearSession(ctx,db,q.From.ID);return s.showStartSettings(ctx,db,q.Message.Chat.ID,q.Message.MessageID)
   case "broadcast","pbroadcast":
    _=s.answerCallback(ctx,q.ID,"",false);pin:=parts[1]=="pbroadcast";if err:=s.saveSession(ctx,db,q.From.ID,botSession{Stage:"broadcast_wait",ChatID:q.Message.Chat.ID,MessageID:q.Message.MessageID,AnimeID:strconv.FormatBool(pin)});err!=nil{return err}
-   return s.editText(ctx,q.Message.Chat.ID,q.Message.MessageID,"Send the message to broadcast.",tgReplyMarkup{InlineKeyboard:[][]tgKeyboardButton{{{Text:"Cancel",CallbackData:"settings:home"}}}})
+   prompt:="<b><i>BROADCAST</i></b>\n\n<i>Send the message to broadcast. You have 30 seconds.</i>"
+   if pin{prompt="<b><i>PIN BROADCAST</i></b>\n\n<i>Send the message to broadcast and pin. You have 30 seconds.</i>"}
+   return s.editText(ctx,q.Message.Chat.ID,q.Message.MessageID,prompt,tgReplyMarkup{InlineKeyboard:[][]tgKeyboardButton{{legacyBack("back to settings","settings:home")}}})
   case "results":_=s.answerCallback(ctx,q.ID,"",false);return s.showResultSettings(ctx,db,q.Message.Chat.ID,q.Message.MessageID,false)
   default:return s.answerCallback(ctx,q.ID,"Unknown settings action.",true)
   }

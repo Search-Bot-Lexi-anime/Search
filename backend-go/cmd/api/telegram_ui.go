@@ -185,7 +185,6 @@ func(s *apiServer)startSettingsCallback(ctx context.Context,db *mongo.Database,q
   }
   return prompt("start_button_text",fmt.Sprintf("<i>Send text for Start Message Button %d.</i>",n),n)
  }
- if err!=nil{return err};return s.showStartSettings(ctx,db,q.Message.Chat.ID,q.Message.MessageID)
 }
 func(s *apiServer)handleStartInput(ctx context.Context,db *mongo.Database,m tgMessage,session botSession)(bool,error){
  if !strings.HasPrefix(session.Stage,"start_"){return false,nil};if session.ChatID!=m.Chat.ID{return true,nil}
