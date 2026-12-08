@@ -1,13 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {readFileSync} from "node:fs";
+import {readFileSync,existsSync} from "node:fs";
 const read = path => readFileSync(new URL("../"+path,import.meta.url),"utf8");
-test("Hobby-safe Git auto deployment disabled at both Vercel roots",()=>{
- const root=JSON.parse(read("../vercel.json"));
+test("Hobby-safe Git auto deployment disabled on Go and web roots",()=>{
+ const go=JSON.parse(read("../backend-go/vercel.json"));
  const web=JSON.parse(read("vercel.json"));
- assert.equal(root.git.deploymentEnabled,false);
+ assert.equal(go.git.deploymentEnabled,false);
  assert.equal(web.git.deploymentEnabled,false);
- assert.ok(root.functions["main.py"]);
+ assert.ok(go.functions["api/worker.ts"]);
+ assert.equal(existsSync(new URL("../../vercel.json",import.meta.url)),false);
 });
 test("exact old profile info and avatar restored, top search header removed",()=>{
  const mini=read("src/app/app/MiniAppClient.tsx");

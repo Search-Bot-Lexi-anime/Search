@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {readFileSync} from "node:fs";
+import {readFileSync,existsSync} from "node:fs";
 import {collectAllPages} from "../src/lib/catalog.ts";
 const src=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
 test("automatic catalogue fetch collects every page before one render",async()=>{
@@ -39,10 +39,11 @@ test("gallery images fit any aspect ratio without crop or hover zoom",()=>{
 test("loading app canvas and navbar are exactly black",()=>{
  assert.match(src("src/app/app/mini.css"),/\.lexi-classic\.lx-loading \.lx-bottom\{background:#000000!important\}/);
 });
-test("only unused static legacy website files are removed, new website and bot retained",()=>{
- const python=src("../Root/main.py");
- assert.doesNotMatch(python,/send_from_directory\(FRONTEND_DIR/);
- assert.match(python,/@health_app\.get\("\/manage"\)/);
+test("retired Python backend is gone and active Go bot plus web UI remain",()=>{
+ assert.equal(existsSync(new URL("../../Root/main.py",import.meta.url)),false);
+ const go=src("../backend-go/cmd/api/telegram_bot.go");
+ assert.match(go,/processBotCallback/);
+ assert.match(src("src/app/app/MiniAppClient.tsx"),/collectAllPages/);
 });
 
 test("secondary header menu also has no Profile and freezes underlying scroll",()=>{
