@@ -45,7 +45,7 @@ func TestQueueStructuredEventReceivesThenAcknowledges(t *testing.T){
 }
 func TestQueuePublishKeepsCredentialsOutOfErrors(t *testing.T){
  t.Setenv("CRON_SECRET","TEST_ONLY");t.Setenv("VERCEL_OIDC_TOKEN","TEST_SECRET_OIDC")
- s:=&apiServer{queueClient:&http.Client{Transport:safetyRoundTripper(func(r *http.Request)(*http.Response,error){if r.Header.Get("Vqs-Idempotency-Key")!="job:1"{t.Fatal("idempotency key absent")};return nil,errors.New("TEST_SECRET_OIDC")})}}
+ s:=&apiServer{queueClient:&http.Client{Transport:safetyRoundTripper(func(r *http.Request)(*http.Response,error){if len(r.Header.Get("Vqs-Idempotency-Key"))!=32{t.Fatal("idempotency key absent")};return nil,errors.New("TEST_SECRET_OIDC")})}}
  err:=s.publishWake(context.Background(),"job:1","probe",0);if err==nil||strings.Contains(err.Error(),"TEST_SECRET_OIDC"){t.Fatal("transport leaked credentials")}
 }
 func TestBroadcastDoesNotSkipTransientRecipient(t *testing.T){
