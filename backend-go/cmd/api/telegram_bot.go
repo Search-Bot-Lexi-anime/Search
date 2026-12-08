@@ -112,7 +112,7 @@ func(s *apiServer)processBotMessage(ctx context.Context,db *mongo.Database,m tgM
    title,body:="BROADCAST","Send the message to broadcast. Its media, formatting and inline buttons will be copied. You have 30 seconds."
    if pin{title,body="PIN BROADCAST","Send the message to broadcast and pin. Its media, formatting and inline buttons will be copied. You have 30 seconds."}
    if m.ReplyToMessage!=nil{if pin{body="Broadcasting and pinning replied message..."}else{body="Broadcasting replied message..."}}
-   session,err:=s.sendLegacyOwnerPanel(ctx,db,userID,m.Chat.ID,"<b><i>"+title+"</i></b>\n\n<i>"+body+"</i>",tgReplyMarkup{InlineKeyboard:[][]tgKeyboardButton{{legacyBack("back to settings","settings:home")}}},"broadcast_wait")
+   session,err:=s.sendLegacyOwnerPanel(ctx,db,userID,m.Chat.ID,"<b><i>"+title+"</i></b>\n\n"+body,tgReplyMarkup{InlineKeyboard:[][]tgKeyboardButton{{legacyBack("back to settings","settings:home")}}},"broadcast_wait")
    if err!=nil{return err}
    if m.ReplyToMessage!=nil{
     if err:=s.enqueueBroadcast(ctx,db,m.ReplyToMessage.Chat.ID,m.ReplyToMessage.MessageID,pin,deterministicJobID(command,m.Chat.ID,m.MessageID),strconv.FormatInt(m.Chat.ID,10),strconv.FormatInt(session.MessageID,10));err!=nil{return err}
@@ -290,7 +290,11 @@ func(s *apiServer)processBotCallback(ctx context.Context,db *mongo.Database,q tg
   if len(parts)<2{return s.answerCallback(ctx,q.ID,"Invalid action",true)}
   switch parts[1]{
   case "home":s.clearSession(ctx,db,q.From.ID);_=s.answerCallback(ctx,q.ID,"",false);return s.showSettingsHome(ctx,q.Message.Chat.ID,q.Message.MessageID)
-  case "add":if err:=s.saveSession(ctx,db,q.From.ID,botSession{Stage:"add_names",ChatID:q.Message.Chat.ID,MessageID:q.Message.MessageID});err!=nil{return err};_=s.answerCallback(ctx,q.ID,"",false);return s.editText(ctx,q.Message.Chat.ID,q.Message.MessageID,"<b><i>ADD ANIME</i></b>\n\n<i>Send all alternate anime names, separated by commas or new lines. Matching will connect every alias to the saved post.</i>",tgReplyMarkup{InlineKeyboard:[][]tgKeyboardButton{{legacyBack("back to settings","settings:home")}}})
+  case "add":
+   // Python 9242119 keeps the Settings panel visible and sends a separate
+   // owner prompt; never turn the settings panel itself into the input prompt.
+   _=s.answerCallback(ctx,q.ID,"",false)
+   return s.sendLegacyOwnerPrompt(ctx,db,q.From.ID,botSession{Stage:"add_names",ChatID:q.Message.Chat.ID,MessageID:q.Message.MessageID},"<b><i>ADD ANIME</i></b>\n\n<i>Send all alternate anime names, separated by commas or new lines. Matching will connect every alias to the saved post.</i>")
   case "show":
    s.clearSession(ctx,db,q.From.ID);_=s.answerCallback(ctx,q.ID,"",false)
    _,markup,err:=buildAnimePage(ctx,db,0);if err!=nil{return err}
@@ -315,9 +319,9 @@ func(s *apiServer)processBotCallback(ctx context.Context,db *mongo.Database,q tg
   s.clearSession(ctx,db,q.From.ID);if len(parts)<2{return s.answerCallback(ctx,q.ID,"Invalid anime",true)};var row bson.M
   err:=db.Collection("anime").FindOne(ctx,bson.M{"id":parts[1]}).Decode(&row);if err!=nil{return s.answerCallback(ctx,q.ID,"Record not found",true)}
   key:=fmt.Sprint(row["key"]);link:=fmt.Sprint(row["link"]);page:="0";if len(parts)>2{page=parts[2]};_=s.answerCallback(ctx,q.ID,"",false)
-  return s.editText(ctx,q.Message.Chat.ID,q.Message.MessageID,legacyAnimeDetailText(key,validButtonURL(link)),tgReplyMarkup{InlineKeyboard:[][]tgKeyboardButton{
+  return s.editText(ctx,q.Message.Chat.ID,q.Message.MessageID,legacyAnimeDetailText(key,strings.TrimSpace(link)!=""),tgReplyMarkup{InlineKeyboard:[][]tgKeyboardButton{
    {{Text:legacySmallCaps("edit fixed link"),CallbackData:"anime_link_edit:"+parts[1]+":"+page}},
-   {{Text:legacySmallCaps("replace"),CallbackData:"replace:"+parts[1]+":"+page}},
+   {{Text:legacySmallCaps("replace"),CallbackData:"replace:"+parts[1]}},
    {legacyBack("back","page:"+page)},
   }})
  case "deliver":
