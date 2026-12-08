@@ -56,7 +56,6 @@ func newRouterWithWebhookDependencies(client *mongo.Client,dbName,botToken,webho
  r.POST("/api/admin/catalog",s.createCatalog)
  r.PUT("/api/admin/catalog/:anime_id",s.updateCatalog)
  r.PUT("/api/admin/catalog/:anime_id/visuals",s.updateCatalogVisuals)
- r.POST("/api/admin/catalog/:anime_id/refresh-visuals",s.refreshCatalogVisuals)
  r.DELETE("/api/admin/catalog/:anime_id",s.deleteCatalog)
  r.PUT("/api/admin/catalog-selections",s.updateCatalogSelections)
  return r
