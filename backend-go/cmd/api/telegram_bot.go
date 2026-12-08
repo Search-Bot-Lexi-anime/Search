@@ -290,7 +290,11 @@ func(s *apiServer)processBotCallback(ctx context.Context,db *mongo.Database,q tg
   if len(parts)<2{return s.answerCallback(ctx,q.ID,"Invalid action",true)}
   switch parts[1]{
   case "home":s.clearSession(ctx,db,q.From.ID);_=s.answerCallback(ctx,q.ID,"",false);return s.showSettingsHome(ctx,q.Message.Chat.ID,q.Message.MessageID)
-  case "add":if err:=s.saveSession(ctx,db,q.From.ID,botSession{Stage:"add_names",ChatID:q.Message.Chat.ID,MessageID:q.Message.MessageID});err!=nil{return err};_=s.answerCallback(ctx,q.ID,"",false);return s.editText(ctx,q.Message.Chat.ID,q.Message.MessageID,"<b><i>ADD ANIME</i></b>\n\n<i>Send all alternate anime names, separated by commas or new lines. Matching will connect every alias to the saved post.</i>",tgReplyMarkup{InlineKeyboard:[][]tgKeyboardButton{{legacyBack("back to settings","settings:home")}}})
+  case "add":
+   // Python 9242119 keeps the Settings panel visible and sends a separate
+   // owner prompt; never turn the settings panel itself into the input prompt.
+   _=s.answerCallback(ctx,q.ID,"",false)
+   return s.sendLegacyOwnerPrompt(ctx,db,q.From.ID,botSession{Stage:"add_names",ChatID:q.Message.Chat.ID,MessageID:q.Message.MessageID},"<b><i>ADD ANIME</i></b>\n\n<i>Send all alternate anime names, separated by commas or new lines. Matching will connect every alias to the saved post.</i>")
   case "show":
    s.clearSession(ctx,db,q.From.ID);_=s.answerCallback(ctx,q.ID,"",false)
    _,markup,err:=buildAnimePage(ctx,db,0);if err!=nil{return err}
