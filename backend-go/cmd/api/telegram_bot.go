@@ -319,9 +319,9 @@ func(s *apiServer)processBotCallback(ctx context.Context,db *mongo.Database,q tg
   s.clearSession(ctx,db,q.From.ID);if len(parts)<2{return s.answerCallback(ctx,q.ID,"Invalid anime",true)};var row bson.M
   err:=db.Collection("anime").FindOne(ctx,bson.M{"id":parts[1]}).Decode(&row);if err!=nil{return s.answerCallback(ctx,q.ID,"Record not found",true)}
   key:=fmt.Sprint(row["key"]);link:=fmt.Sprint(row["link"]);page:="0";if len(parts)>2{page=parts[2]};_=s.answerCallback(ctx,q.ID,"",false)
-  return s.editText(ctx,q.Message.Chat.ID,q.Message.MessageID,legacyAnimeDetailText(key,validButtonURL(link)),tgReplyMarkup{InlineKeyboard:[][]tgKeyboardButton{
+  return s.editText(ctx,q.Message.Chat.ID,q.Message.MessageID,legacyAnimeDetailText(key,strings.TrimSpace(link)!=""),tgReplyMarkup{InlineKeyboard:[][]tgKeyboardButton{
    {{Text:legacySmallCaps("edit fixed link"),CallbackData:"anime_link_edit:"+parts[1]+":"+page}},
-   {{Text:legacySmallCaps("replace"),CallbackData:"replace:"+parts[1]+":"+page}},
+   {{Text:legacySmallCaps("replace"),CallbackData:"replace:"+parts[1]}},
    {legacyBack("back","page:"+page)},
   }})
  case "deliver":
