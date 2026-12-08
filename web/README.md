@@ -28,6 +28,20 @@ Do not label an image as Crunchyroll or Netflix solely because the anime streams
 
 Only use publicly accessible, authorized image references. Do not scrape provider sites, call undocumented/private endpoints, reuse session cookies, or bypass access controls.
 
+## Source attribution fields
+
+The catalogue stores provenance separately for each fixed asset:
+
+- `poster_source` for `poster_url`.
+- `mobile_banner_source` for `mobile_banner_url`.
+- `banner_source` for `banner_url`.
+- `gallery[].source` for each gallery image.
+
+When an image is delivered through an image proxy such as `wsrv.nl`, attribute it to the underlying image URL in the proxy's `url` parameter, not to the proxy. Use a provider name only when the asset's origin is actually attributable to that provider. Otherwise record the actual third-party host as an `Other (...)` source. Streaming availability alone is never proof of image origin.
+
+The source fields record provenance; they do not certify that an image has passed the manual title, composition, ratio or quality review. Do not mark an asset as manually verified until the image itself has been inspected.
+
+
 ## Manual curation only
 
 Artwork is fixed catalogue data, not a runtime discovery task.
