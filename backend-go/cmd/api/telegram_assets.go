@@ -144,6 +144,6 @@ func legacyAssetSummary(kind string,job bson.M)string{
   return fmt.Sprintf("Poster export finished. %d ZIP parts sent; %d posters processed; %d skipped.",
    jobInt64(job["part"]),jobInt64(job["processed"]),jobInt64(job["skipped"]))
  }
- return fmt.Sprintf("Finished. Asset export completed: %d anime ZIP files sent; %d images unavailable.",
+ return fmt.Sprintf("Finished — Asset export finished. Sent %d anime ZIP files; %d images unavailable.",
   jobInt64(job["processed"]),jobInt64(job["skipped"]))
 }
