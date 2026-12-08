@@ -17,6 +17,7 @@ export const posterFiles: Readonly<Record<string, string>> = {
   "bartender-glass-of-god": "Bartender_Glass_of_God_Poster.jpg",
   "berserk-of-gluttony": "Berserk_of_Gluttony_Poster.jpg",
   "black-clover": "Black_Clover_Poster.jpg",
+  "black-clover-sword-of-the-wizard-king": "Black Clover Sword of the Wizard King Poster.jpg",
   "black-torch": "Black_Torch_Poster.jpg",
   "blue-box": "Blue_Box_Poster.jpg",
   "blue-lock": "Blue_Lock_Poster.jpg",

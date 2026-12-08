@@ -6,15 +6,16 @@ import { posterFiles, repositoryPosterFilename, repositoryPosterSrc } from "../s
 
 const posterComponent = await readFile(new URL("../src/components/PosterImage.tsx", import.meta.url),"utf8");
 
-test("poster manifest has 140 repository-only file paths and one known missing title", () => {
- assert.equal(Object.keys(posterFiles).length,140);
+test("poster manifest has all 141 verified repository-only file paths", () => {
+ assert.equal(Object.keys(posterFiles).length,141);
  for (const [id,filename] of Object.entries(posterFiles)) {
   assert.ok(filename.endsWith(".jpg") || filename.endsWith(".png") || filename.endsWith(".webp"));
   assert.ok(!filename.includes("/") && !filename.includes(String.fromCharCode(92)));
   assert.equal(repositoryPosterFilename(id),filename);
   assert.equal(repositoryPosterSrc(id), "https://raw.githubusercontent.com/Search-Bot-Lexi-anime/Posters/main/posters/"+encodeURIComponent(filename));
  }
- assert.equal(repositoryPosterSrc("black-clover-sword-of-the-wizard-king"),null);
+ assert.equal(repositoryPosterFilename("black-clover-sword-of-the-wizard-king"),"Black Clover Sword of the Wizard King Poster.jpg");
+ assert.equal(repositoryPosterSrc("black-clover-sword-of-the-wizard-king"),"https://raw.githubusercontent.com/Search-Bot-Lexi-anime/Posters/main/posters/Black%20Clover%20Sword%20of%20the%20Wizard%20King%20Poster.jpg");
 });
 
 test("poster rendering has no third-party source or MongoDB fallback", () => {

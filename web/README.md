@@ -14,8 +14,8 @@ The single website and Telegram Mini App frontend lives in `web/`. **Every anime
 ## Repository inventory (verified December 8, 2026)
 
 - Live catalogue: **141** non-hub anime records.
-- Posters repository: **140** correctly mapped image files, all present in the repository tree.
-- One unfilled poster: **Black Clover: Sword of the Wizard King**, ID `black-clover-sword-of-the-wizard-king`. Until its verified image has been committed to the Posters repository and both manifest mappings updated, render only the neutral placeholder for that anime.
+- Posters repository: **141** correctly mapped image files, all present in the repository tree.
+- **Black Clover: Sword of the Wizard King** is now mapped to the committed repository file `posters/Black Clover Sword of the Wizard King Poster.jpg` (ID `black-clover-sword-of-the-wizard-king`).
 
 ## Banners and galleries — separate from posters
 
