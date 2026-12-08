@@ -117,10 +117,11 @@ func(s *apiServer)animeEditCallback(ctx context.Context,db *mongo.Database,q tgC
  parts:=strings.Split(q.Data,":");if len(parts)<2{return s.answerCallback(ctx,q.ID,"Invalid anime.",true)}
  id:=parts[1];if n,err:=strconv.ParseInt(id,10,64);err!=nil||n<=0{return s.answerCallback(ctx,q.ID,"Invalid anime.",true)}
  var record bson.M;if err:=db.Collection("anime").FindOne(ctx,bson.M{"id":id}).Decode(&record);err!=nil{if errors.Is(err,mongo.ErrNoDocuments){return s.answerCallback(ctx,q.ID,"Anime record not found.",true)};return err}
- stage,prompt:="anime_link","Send the new Fixed Button URL (http:// or https://)."
+ page:=0;if len(parts)>2{if n,err:=strconv.Atoi(parts[2]);err==nil&&n>=0&&n<10000{page=n}}
+ stage,prompt:="anime_link","Send the Fixed Button URL for this anime."
  if parts[0]=="replace"{stage,prompt="replace_post","Send the replacement anime post. The existing record will be retained until the new post and link are saved."}
  _=s.answerCallback(ctx,q.ID,"",false)
- return s.sendLegacyOwnerPrompt(ctx,db,q.From.ID,botSession{Stage:stage,ChatID:q.Message.Chat.ID,MessageID:q.Message.MessageID,AnimeID:id},prompt)
+ return s.sendLegacyOwnerPrompt(ctx,db,q.From.ID,botSession{Stage:stage,ChatID:q.Message.Chat.ID,MessageID:q.Message.MessageID,AnimeID:id,Page:page},prompt)
 }
 func(s *apiServer)handleAnimeEditInput(ctx context.Context,db *mongo.Database,m tgMessage,session botSession)(bool,error){
  if session.Stage!="anime_link"&&session.Stage!="replace_post"&&session.Stage!="replace_url"{return false,nil};if session.ChatID!=m.Chat.ID{return true,nil}
@@ -129,11 +130,10 @@ func(s *apiServer)handleAnimeEditInput(ctx context.Context,db *mongo.Database,m 
   if err:=s.telegram(ctx,"copyMessage",bson.M{"chat_id":os.Getenv("DATA_CHANNEL"),"from_chat_id":m.Chat.ID,"message_id":m.MessageID},&result);err!=nil{return true,err}
   if result.Result.MessageID<=0{return true,errors.New("Telegram did not return a copied post ID")}
   session.Stage="replace_url";session.Names=[]string{strconv.FormatInt(result.Result.MessageID,10)}
-  if err:=s.saveSession(ctx,db,m.From.ID,session);err!=nil{return true,err}
-  return true,s.sendText(ctx,m.Chat.ID,"Now send the Fixed Button URL for the replacement post.",nil)
+  return true,s.sendLegacyOwnerPrompt(ctx,db,m.From.ID,session,"Now send the link for Fixed Button.")
  }
- value:=strings.TrimSpace(m.Text);if !validButtonURL(value){return true,s.sendText(ctx,m.Chat.ID,"Send a valid http:// or https:// URL.",nil)}
- var previous bson.M;if err:=db.Collection("anime").FindOne(ctx,bson.M{"id":session.AnimeID}).Decode(&previous);err!=nil{return true,err}
+ value:=strings.TrimSpace(m.Text);if !validButtonURL(value){return true,s.sendLegacyOwnerPrompt(ctx,db,m.From.ID,session,"<i>Send a valid http:// or https:// link.</i>")}
+ var previous bson.M;if err:=db.Collection("anime").FindOne(ctx,bson.M{"id":session.AnimeID}).Decode(&previous);err!=nil{if errors.Is(err,mongo.ErrNoDocuments){return true,s.sendLegacyOwnerPrompt(ctx,db,m.From.ID,session,"<i>Anime record not found. Please reopen its details.</i>")};return true,err}
  cfg,err:=loadBotConfig(ctx,db,"result_buttons");if err!=nil{return true,err};label:=fixedButtonLabel(cfg)
  newID:=session.AnimeID;if session.Stage=="replace_url"{if len(session.Names)!=1{return true,errors.New("replacement session is invalid")};newID=session.Names[0]}
  postID,err:=strconv.ParseInt(newID,10,64);if err!=nil||postID<=0{return true,errors.New("replacement post ID is invalid")}
@@ -146,10 +146,18 @@ func(s *apiServer)handleAnimeEditInput(ctx context.Context,db *mongo.Database,m 
   if session.Stage=="anime_link"{old:=configText(previous,"link");rollback:=tgReplyMarkup{InlineKeyboard:[][]tgKeyboardButton{}};if validButtonURL(old){rollback.InlineKeyboard=[][]tgKeyboardButton{{{Text:label,URL:old}}}}
    rollbackCtx,cancel:=context.WithTimeout(context.WithoutCancel(ctx),5*time.Second);_=s.telegram(rollbackCtx,"editMessageReplyMarkup",bson.M{"chat_id":os.Getenv("DATA_CHANNEL"),"message_id":postID,"reply_markup":rollback},nil);cancel()
   }
-  if err!=nil{return true,err};return true,errors.New("the anime record changed during this edit; reopen its details")
+  return true,s.sendLegacyOwnerPrompt(ctx,db,m.From.ID,session,"<i>Could not update the Fixed Button link. Please try again.</i>")
  }
  // Keep replaced source posts for rollback; never delete them on a failed UI edit.
- s.clearSession(ctx,db,m.From.ID);return true,s.sendText(ctx,m.Chat.ID,"Anime post and Fixed Button saved successfully.",tgReplyMarkup{InlineKeyboard:[][]tgKeyboardButton{{{Text:"Back to anime",CallbackData:"anime:"+newID+":0"}}}})
+ s.invalidateBotSearchIndex()
+ s.finishLegacyOwnerInput(ctx,db,m,session)
+ if session.Stage=="anime_link"{
+  text:="<b><u>FIXED LINK SAVED</u></b>\n\n<i>This anime's Fixed Button URL has been saved.</i>"
+  back:=tgReplyMarkup{InlineKeyboard:[][]tgKeyboardButton{{legacyBack("back to anime",fmt.Sprintf("anime:%s:%d",session.AnimeID,session.Page))}}}
+  return true,s.editText(ctx,m.Chat.ID,session.MessageID,text,back)
+ }
+ // Python updated the original management panel and removed the transient prompts.
+ return true,s.editText(ctx,m.Chat.ID,session.MessageID,"✨ Replacement saved successfully.",nil)
 }
 
 func boundedLabel(s string)bool{return strings.TrimSpace(s)!=""&&utf8.RuneCountInString(strings.TrimSpace(s))<=64}

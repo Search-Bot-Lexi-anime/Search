@@ -43,6 +43,7 @@ type tgKeyboardButton struct{Text string `json:"text"`;URL string `json:"url,omi
 type tgReplyMarkup struct{InlineKeyboard [][]tgKeyboardButton `json:"inline_keyboard"`}
 type botSession struct{
  Button int `bson:"button,omitempty" json:"button,omitempty"`
+ Page int `bson:"page,omitempty" json:"page,omitempty"`
  RequestIDs []int32 `bson:"request_ids,omitempty" json:"request_ids,omitempty"`
  Stage string `bson:"stage" json:"stage"`
  Names []string `bson:"names,omitempty" json:"names,omitempty"`
