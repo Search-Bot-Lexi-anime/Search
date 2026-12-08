@@ -60,7 +60,7 @@ func shareRequestIDs(messageID,userID int64)[]int32{
 }
 func sharePickerMarkup(ids []int32)any{
  rights:=bson.M{"is_anonymous":false,"can_manage_chat":true,"can_delete_messages":false,"can_manage_video_chats":false,"can_restrict_members":false,"can_promote_members":false,"can_change_info":false,"can_invite_users":false,"can_post_stories":false,"can_edit_stories":false,"can_delete_stories":false}
- rows:=[]any{};for i,label:=range []string{"Channel","Group"}{rows=append(rows,bson.M{"text":label,"request_chat":bson.M{"request_id":ids[i],"chat_is_channel":i==0,"user_administrator_rights":rights}})}
+ rows:=[]any{};for i,label:=range []string{"Channel","Group"}{rows=append(rows,bson.M{"text":legacySmallCaps(label),"request_chat":bson.M{"request_id":ids[i],"chat_is_channel":i==0,"user_administrator_rights":rights}})}
  return bson.M{"keyboard":[]any{rows},"resize_keyboard":true,"one_time_keyboard":true,"input_field_placeholder":"Select a destination chat"}
 }
 func shareSelectionAllowed(session botSession,m tgMessage,now time.Time)bool{
@@ -69,16 +69,48 @@ func shareSelectionAllowed(session botSession,m tgMessage,now time.Time)bool{
 }
 func(s *apiServer)openSharePicker(ctx context.Context,db *mongo.Database,m tgMessage)error{
  ids:=shareRequestIDs(m.MessageID,m.From.ID)
- if err:=s.saveSession(ctx,db,m.From.ID,botSession{Stage:"share_select",ChatID:m.Chat.ID,AnimeID:strconv.FormatInt(m.MessageID,10),RequestIDs:ids});err!=nil{return err}
- return s.sendText(ctx,m.Chat.ID,"<b>Export All Saved Anime Search Results</b>\nSelect a destination chat below.",sharePickerMarkup(ids))
+ session,err:=s.sendLegacyOwnerPanel(ctx,db,m.From.ID,m.Chat.ID,
+  "<b>Export All Saved Anime Search Results</b> <i>In any selected chats:</i>",nil,"")
+ if err!=nil{return err}
+ var picker struct{Result tgSentMessage `json:"result"`}
+ err=s.telegram(ctx,"sendMessage",bson.M{"chat_id":m.Chat.ID,"text":"<i>Select a chat Below.👇</i>",
+  "parse_mode":"HTML","reply_markup":sharePickerMarkup(ids),"protect_content":!s.botOwner(m.Chat.ID)},&picker)
+ if err!=nil{
+  _=s.editText(ctx,m.Chat.ID,session.MessageID,
+   "<b>Export All Saved Anime Search Results</b> <i>In any selected chats:</i>\n\n<i>Destination picker could not be opened.</i>",nil)
+  return err
+ }
+ session.Stage="share_select";session.AnimeID=strconv.FormatInt(m.MessageID,10);session.RequestIDs=ids
+ session.PromptID=picker.Result.MessageID
+ return s.saveSession(ctx,db,m.From.ID,session)
 }
 func(s *apiServer)acceptShareSelection(ctx context.Context,db *mongo.Database,m tgMessage)error{
- if m.From==nil||!s.botOwner(m.From.ID)||m.Chat.Type!="private"{return nil};session,ok:=s.getSession(ctx,db,m.From.ID)
- if !ok||!shareSelectionAllowed(session,m,time.Now().UTC()){return s.sendText(ctx,m.Chat.ID,"This chat selection has expired. Use /share again.",bson.M{"remove_keyboard":true})}
+ if m.From==nil||!s.botOwner(m.From.ID)||m.Chat.Type!="private"{return nil}
+ session,ok:=s.getSession(ctx,db,m.From.ID)
+ if !ok||!shareSelectionAllowed(session,m,time.Now().UTC()){
+  return s.sendText(ctx,m.Chat.ID,"<i>This chat selection has expired. Use /share again.</i>",bson.M{"remove_keyboard":true})
+ }
  key:=fmt.Sprintf("share:%d:%s:%d",m.From.ID,session.AnimeID,m.ChatShared.ChatID)
- if err:=s.enqueueShare(ctx,db,m.From.ID,m.ChatShared.ChatID,key);err!=nil{return s.sendText(ctx,m.Chat.ID,"Share could not be queued: "+escapeHTML(err.Error()),nil)}
+ if err:=s.enqueueShare(ctx,db,m.From.ID,m.ChatShared.ChatID,key);err!=nil{
+  return s.sendText(ctx,m.Chat.ID,"<i>Share could not be queued: "+escapeHTML(err.Error())+"</i>",nil)
+ }
+ total,err:=db.Collection("anime").CountDocuments(ctx,bson.M{})
+ if err==nil{
+  _,_=db.Collection("telegram_share_jobs").UpdateOne(ctx,bson.M{"_id":key},
+   bson.M{"$set":bson.M{"panel_chat_id":m.Chat.ID,"panel_message_id":session.MessageID,"total":total}})
+ }
  s.clearSession(ctx,db,m.From.ID)
- return s.sendText(ctx,m.Chat.ID,"Share export queued. Saved posts will be copied in resumable batches.",bson.M{"remove_keyboard":true})
+ for _,mid:=range []int64{m.MessageID,session.PromptID}{
+  if mid>0{_=s.telegram(ctx,"deleteMessage",bson.M{"chat_id":m.Chat.ID,"message_id":mid},nil)}
+ }
+ _=s.sendText(ctx,m.Chat.ID,"\u200e",bson.M{"remove_keyboard":true})
+ if session.MessageID>0{
+  return s.editText(ctx,m.Chat.ID,session.MessageID,legacyShareStatus("Processing...",0,total),nil)
+ }
+ return nil
+}
+func legacyShareStatus(state string,sent,total int64)string{
+ return fmt.Sprintf("<b>Export All Saved Anime Search Results</b> <i>In any selected chats:</i>\n\n<b><i>%s</i></b>\n<i>%d / %d sent</i>",state,sent,total)
 }
 
 func(s *apiServer)animeEditCallback(ctx context.Context,db *mongo.Database,q tgCallback)error{
