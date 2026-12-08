@@ -130,7 +130,15 @@ func(s *apiServer)processBotMessage(ctx context.Context,db *mongo.Database,m tgM
    return s.sendText(ctx,m.Chat.ID,"Share export queued. Saved anime posts will be copied to the destination in batches.",nil)
   case "exportposters","exportassets":
    if !s.botOwner(userID)||m.Chat.Type!="private"{return nil}
-   if err:=s.enqueueAssetJob(ctx,db,m,command);err!=nil{return err};return s.sendText(ctx,m.Chat.ID,"Asset job queued. Progress is saved between batches; archives are sent in bounded parts.",nil)
+   message:="Poster export starting. Preparing separate ZIP parts (maximum 45 MiB each)."
+   if command=="exportassets"{message="Preparing original-quality anime assets. I’ll send one ZIP per anime."}
+   panel,err:=s.sendLegacyOwnerPanel(ctx,db,userID,m.Chat.ID,message,nil,"")
+   if err!=nil{return err}
+   if err:=s.enqueueAssetJob(ctx,db,m,command,panel.MessageID);err!=nil{
+    _=s.editText(ctx,m.Chat.ID,panel.MessageID,legacyUI("Asset export could not be queued. Please try again."),nil)
+    return err
+   }
+   return nil
   default:return nil
   }
  }

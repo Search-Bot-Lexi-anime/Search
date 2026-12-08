@@ -94,10 +94,11 @@ func(s *apiServer)sendArchive(ctx context.Context,chatID int64,filename,caption 
  req,err:=http.NewRequestWithContext(ctx,http.MethodPost,"https://api.telegram.org/bot"+s.botToken+"/sendDocument",&body);if err!=nil{return err};req.Header.Set("Content-Type",writer.FormDataContentType());client:=s.telegramClient;if client==nil{client=&http.Client{Timeout:15*time.Second}}
  response,err:=client.Do(req);if err!=nil{return err};defer response.Body.Close();var result struct{OK bool `json:"ok"`};if json.NewDecoder(io.LimitReader(response.Body,1<<20)).Decode(&result)!=nil||!result.OK||response.StatusCode!=200{return errors.New("Telegram archive upload failed")};return nil
 }
-func(s *apiServer)enqueueAssetJob(ctx context.Context,db *mongo.Database,m tgMessage,kind string)error{
+func(s *apiServer)enqueueAssetJob(ctx context.Context,db *mongo.Database,m tgMessage,kind string,panelIDs ...int64)error{
  if kind!="exportposters"&&kind!="exportassets"{return errors.New("unknown asset operation")}
  id:=deterministicJobID(kind,m.Chat.ID,m.MessageID)
  fields:=bson.M{"kind":kind,"owner_id":m.From.ID,"chat_id":m.Chat.ID,"status":"queued","created_at":time.Now().UTC(),"part":0,"processed":0,"skipped":0}
+ if len(panelIDs)>0&&panelIDs[0]>0{fields["panel_message_id"]=panelIDs[0];fields["panel_chat_id"]=m.Chat.ID}
  if err:=insertDurableJob(ctx,db.Collection("telegram_asset_jobs"),id,fields);err!=nil{return err};return s.wakeJobs(ctx,id)
 }
 func(s *apiServer)processAssetJob(ctx context.Context,db *mongo.Database,job bson.M)error{
@@ -135,4 +136,13 @@ func(s *apiServer)processAssetJob(ctx context.Context,db *mongo.Database,job bso
  if kind=="exportposters"&&len(newHashes)>0{update["$addToSet"]=bson.M{"seen_hashes":bson.M{"$each":newHashes}}}
  saveCtx,cancel:=context.WithTimeout(context.WithoutCancel(ctx),3*time.Second);defer cancel();_,err=db.Collection("telegram_asset_jobs").UpdateOne(saveCtx,bson.M{"_id":job["_id"]},update);if err!=nil{return err}
  return errAssetMore
+}
+
+func legacyAssetSummary(kind string,job bson.M)string{
+ if kind=="exportposters"{
+  return fmt.Sprintf("Poster export finished. %d ZIP parts sent; %d posters processed; %d skipped.",
+   jobInt64(job["part"]),jobInt64(job["processed"]),jobInt64(job["skipped"]))
+ }
+ return fmt.Sprintf("Asset export finished. Sent %d anime ZIP files. %d images skipped.",
+  jobInt64(job["processed"]),jobInt64(job["skipped"]))
 }

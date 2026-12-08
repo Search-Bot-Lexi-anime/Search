@@ -51,13 +51,22 @@ func(s *apiServer)processScheduledJobs(ctx context.Context)(jobBatchResult,error
  for _,name:=range names{count,e:=db.Collection(name).CountDocuments(persistCtx,eligibleJobFilter(time.Now().UTC()),options.Count().SetLimit(1));if e!=nil{return result,e};if count>0{result.More=true;break}}
  if result.Status=="processed"{
   panelID:=jobInt64(candidate["panel_message_id"]);panelChat:=jobInt64(candidate["panel_chat_id"])
-  if selected=="telegram_broadcast_jobs"&&panelID>0&&panelChat!=0{
-   var final broadcastJob
-   if e:=db.Collection(selected).FindOne(persistCtx,bson.M{"_id":candidate["_id"]}).Decode(&final);e==nil{
-    message:=legacyBroadcastResult(final)
-    notifyCtx,done:=context.WithTimeout(context.WithoutCancel(ctx),4*time.Second)
-    _=s.editText(notifyCtx,panelChat,panelID,legacyUI(message),tgReplyMarkup{InlineKeyboard:[][]tgKeyboardButton{{legacyBack("back to settings","settings:home")}}})
-    done()
+  if (selected=="telegram_broadcast_jobs"||selected=="telegram_asset_jobs")&&panelID>0&&panelChat!=0{
+   if selected=="telegram_broadcast_jobs"{
+    var final broadcastJob
+    if e:=db.Collection(selected).FindOne(persistCtx,bson.M{"_id":candidate["_id"]}).Decode(&final);e==nil{
+     message:=legacyBroadcastResult(final)
+     notifyCtx,done:=context.WithTimeout(context.WithoutCancel(ctx),4*time.Second)
+     _=s.editText(notifyCtx,panelChat,panelID,legacyUI(message),tgReplyMarkup{InlineKeyboard:[][]tgKeyboardButton{{legacyBack("back to settings","settings:home")}}})
+     done()
+    }
+   }else{
+    var final bson.M
+    if e:=db.Collection(selected).FindOne(persistCtx,bson.M{"_id":candidate["_id"]}).Decode(&final);e==nil{
+     notifyCtx,done:=context.WithTimeout(context.WithoutCancel(ctx),4*time.Second)
+     _=s.editText(notifyCtx,panelChat,panelID,legacyAssetSummary(configText(final,"kind"),final),nil)
+     done()
+    }
    }
   }else{
    owner:=jobInt64(candidate["owner_id"]);if owner==0{owner=jobInt64(candidate["source_chat_id"])}
