@@ -48,6 +48,15 @@ func completeAnimeAssets(anime bson.M) []exportAsset {
  return assets
 }
 
+// Include the anime name AND image role in each filename so images remain
+// recognizable even after extraction outside their containing ZIP folder.
+func archiveAssetPath(title string,asset exportAsset,ext string)string{
+ folder:=safeExportName(title)
+ if strings.HasPrefix(asset.Path,"Gallery/"){
+  return folder+"/Gallery/"+folder+"_"+strings.TrimPrefix(asset.Path,"Gallery/")+ext
+ }
+ return folder+"/"+folder+"_"+asset.Path+ext
+}
 func stagedAssetKey(jobID any,animeID string,index int)string{
  return fmt.Sprintf("%v:%s:%03d",jobID,animeID,index)
 }
@@ -99,7 +108,7 @@ func(s *apiServer)processFullAssetArchiveJob(ctx context.Context,db *mongo.Datab
   if len(data)==0{manifest=append(manifest,"SKIPPED "+asset.Label+": no image bytes");skipped++;continue}
   if archive.Len()+len(data)+(128<<10)>=maxArchiveBytes{manifest=append(manifest,"SKIPPED "+asset.Label+": Telegram ZIP size limit");skipped++;continue}
   ext:=configText(saved,"extension");if ext==""{ext=".jpg"}
-  filename:=folder+"/"+asset.Path+ext
+  filename:=archiveAssetPath(title,asset,ext)
   part,e:=zipWriter.CreateHeader(&zip.FileHeader{Name:filename,Method:zip.Store})
   if e!=nil{_ =zipWriter.Close();return e}
   if _,e=part.Write(data);e!=nil{_ =zipWriter.Close();return e}
