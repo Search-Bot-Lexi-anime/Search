@@ -91,8 +91,16 @@ func catalogueAssets(anime bson.M)[]exportAsset{
 func(s *apiServer)sendArchive(ctx context.Context,chatID int64,filename,caption string,data []byte)(err error){
  if len(data)>maxArchiveBytes{return errors.New("archive is too large")};defer func(){err=redactTelegramError(err,s.botToken)}()
  var body bytes.Buffer;writer:=multipart.NewWriter(&body);_=writer.WriteField("chat_id",strconv.FormatInt(chatID,10));_=writer.WriteField("caption",shortRunes(caption,900));part,err:=writer.CreateFormFile("document",filename);if err!=nil{return err};if _,err=part.Write(data);err!=nil{return err};if err=writer.Close();err!=nil{return err}
- req,err:=http.NewRequestWithContext(ctx,http.MethodPost,"https://api.telegram.org/bot"+s.botToken+"/sendDocument",&body);if err!=nil{return err};req.Header.Set("Content-Type",writer.FormDataContentType());client:=s.telegramClient;if client==nil{client=&http.Client{Timeout:15*time.Second}}
+ req,err:=http.NewRequestWithContext(ctx,http.MethodPost,"https://api.telegram.org/bot"+s.botToken+"/sendDocument",&body);if err!=nil{return err};req.Header.Set("Content-Type",writer.FormDataContentType());client:=s.telegramClient;if client==nil{client=&http.Client{Timeout:32*time.Second}}
  response,err:=client.Do(req);if err!=nil{return err};defer response.Body.Close();var result struct{OK bool `json:"ok"`};if json.NewDecoder(io.LimitReader(response.Body,1<<20)).Decode(&result)!=nil||!result.OK||response.StatusCode!=200{return errors.New("Telegram archive upload failed")};return nil
+}
+var errAssetWakeDeferred=errors.New("asset export persisted but the worker wake could not be confirmed")
+// Persisted work survives a queue outage. Retry the wake with a fresh queue
+// delivery ID without creating another anime export or discarding checkpoints.
+func(s *apiServer)wakeAssetExport(ctx context.Context,key string)error{
+ wakeCtx,cancel:=context.WithTimeout(context.WithoutCancel(ctx),6*time.Second);defer cancel()
+ if err:=s.wakeJobs(wakeCtx,key);err!=nil{return errAssetWakeDeferred}
+ return nil
 }
 func(s *apiServer)enqueueAssetJob(ctx context.Context,db *mongo.Database,m tgMessage,kind string,panelIDs ...int64)error{
  if kind!="exportposters"&&kind!="exportassets"{return errors.New("unknown asset operation")}
@@ -106,15 +114,15 @@ func(s *apiServer)enqueueAssetJob(ctx context.Context,db *mongo.Database,m tgMes
   if len(panelIDs)>0&&panelIDs[0]>0 {
    updated,err:=jobs.UpdateOne(ctx,bson.M{"_id":previous["_id"],"status":bson.M{"$in":bson.A{"queued","processing"}}},bson.M{"$set":bson.M{"panel_message_id":panelIDs[0],"panel_chat_id":m.Chat.ID}})
    if err!=nil{return err}
-   if updated.MatchedCount==1{return s.wakeJobs(ctx,fmt.Sprint(previous["_id"]))}
+   if updated.MatchedCount==1{return s.wakeAssetExport(ctx,fmt.Sprint(previous["_id"]))}
    // The previous export finished between the lookup and update.
-  }else{return s.wakeJobs(ctx,fmt.Sprint(previous["_id"]))}
+  }else{return s.wakeAssetExport(ctx,fmt.Sprint(previous["_id"]))}
  }
  if !errors.Is(lookupErr,mongo.ErrNoDocuments){return lookupErr}
  id:=deterministicJobID(kind,m.Chat.ID,m.MessageID)
  fields:=bson.M{"kind":kind,"owner_id":m.From.ID,"chat_id":m.Chat.ID,"status":"queued","created_at":time.Now().UTC(),"part":0,"processed":0,"skipped":0}
  if len(panelIDs)>0&&panelIDs[0]>0{fields["panel_message_id"]=panelIDs[0];fields["panel_chat_id"]=m.Chat.ID}
- if err:=insertDurableJob(ctx,db.Collection("telegram_asset_jobs"),id,fields);err!=nil{return err};return s.wakeJobs(ctx,id)
+ if err:=insertDurableJob(ctx,db.Collection("telegram_asset_jobs"),id,fields);err!=nil{return err};return s.wakeAssetExport(ctx,id)
 }
 func(s *apiServer)processAssetJob(ctx context.Context,db *mongo.Database,job bson.M)error{
  if configText(job,"kind")=="exportassets"{return s.processFullAssetArchiveJob(ctx,db,job)}
