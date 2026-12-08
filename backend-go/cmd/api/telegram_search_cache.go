@@ -38,6 +38,7 @@ func webAliasStrings(doc bson.M)[]string{
   switch v:=doc[key].(type){
   case []string:result=append(result,v...)
   case []any:for _,x:=range v{if s,ok:=x.(string);ok{result=append(result,s)}}
+  case bson.A:for _,x:=range v{if s,ok:=x.(string);ok{result=append(result,s)}}
   }
  }
  return result
