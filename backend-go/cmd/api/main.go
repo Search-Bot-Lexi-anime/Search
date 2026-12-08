@@ -29,6 +29,8 @@ type apiServer struct {
  profileMu sync.Mutex
  profileData tgUser
  profileExpiresAt time.Time
+ botIndexMu sync.Mutex
+ botIndex *botSearchIndex
  queueClient *http.Client
  dbName string
  botToken string

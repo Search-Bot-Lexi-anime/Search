@@ -76,7 +76,13 @@ func splitBotCommand(text string)(string,string){
  arg:="";if len(fields)>1{arg=strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(text),fields[0]))};return strings.ToLower(command),arg
 }
 func(s *apiServer)processBotMessage(ctx context.Context,db *mongo.Database,m tgMessage)error{
- if m.From==nil||m.From.IsBot||m.Chat.ID==0{return nil};userID:=m.From.ID
+ if m.Chat.ID==0{return nil}
+ if m.Chat.Type=="channel" {
+  query:=strings.TrimSpace(m.Text);if query==""{query=strings.TrimSpace(m.Caption)}
+  if query==""||strings.HasPrefix(query,"/"){return nil}
+  return s.deliverAnimeMatch(ctx,db,m.Chat.ID,query)
+ }
+ if m.From==nil||m.From.IsBot{return nil};userID:=m.From.ID
  if m.ChatShared!=nil{return s.acceptShareSelection(ctx,db,m)}
  text:=strings.TrimSpace(m.Text);if text==""{text=strings.TrimSpace(m.Caption)}
  if strings.HasPrefix(text,"/"){
@@ -155,28 +161,38 @@ func(s *apiServer)processBotMessage(ctx context.Context,db *mongo.Database,m tgM
    }
   }
  }
- if text==""{return nil};return s.deliverAnimeMatch(ctx,db,m.Chat.ID,text)
+ if text==""{return nil};return s.deliverAnimeMatchForMessage(ctx,db,m,text)
 }
 func splitAliases(value string)[]string{
  parts:=regexp.MustCompile(`[,;\n]+`).Split(value,-1);out:=[]string{};seen:=map[string]bool{}
  for _,part:=range parts{v:=strings.TrimSpace(part);if v!=""&&!seen[strings.ToLower(v)]{seen[strings.ToLower(v)]=true;out=append(out,v);if len(out)>=30{break}}};return out
 }
+// Public channel posts and private/group searches use exactly the same
+// twenty-second catalogue snapshot as the Python bot at 9242119.
 func(s *apiServer)deliverAnimeMatch(ctx context.Context,db *mongo.Database,chatID int64,query string)error{
- catalog,err:=db.Collection("anime").Find(ctx,bson.M{},options.Find().SetProjection(bson.M{"_id":0,"id":1,"key":1,"link":1}).SetLimit(3000));if err!=nil{return err};defer catalog.Close(ctx)
- type result struct{ID string `bson:"id"`;Key string `bson:"key"`;Link string `bson:"link"`};q:=cleanBotQuery(query);qWords:=searchWords(q);best:=result{};bestScore:=-1.0;bestCoverage:=0.0
- for catalog.Next(ctx){
-  var row result;if catalog.Decode(&row)!=nil{continue}
-  for _,alias:=range strings.Split(row.Key,","){
-   candidate:=cleanBotQuery(alias);if candidate==""{continue};if candidate==q{best=row;bestScore=100;bestCoverage=1;break}
-   cWords:=searchWords(candidate);if len(cWords)==0||len(qWords)==0{continue};matched:=0
-   for _,qw:=range qWords{for _,cw:=range cWords{if qw==cw||(len([]rune(qw))>=4&&len([]rune(cw))>=4&&editRatio(qw,cw)>=88){matched++;break}}}
-   coverage:=float64(matched)/float64(len(qWords));score:=maxScore(wRatio(q,candidate),editRatio(q,candidate),tokenSortRatio(q,candidate))
-   if len(qWords)==1{if len([]rune(qWords[0]))<4||coverage<1||score<90{continue}}else if coverage<0.67||score<82{continue}
-   if coverage>bestCoverage||(coverage==bestCoverage&&score>bestScore){best=row;bestScore=score;bestCoverage=coverage}
-  };if bestScore==100{break}
+ return s.deliverAnimeMatchForMessage(ctx,db,tgMessage{Chat:tgChat{ID:chatID}},query)
+}
+func(s *apiServer)deliverAnimeMatchForMessage(ctx context.Context,db *mongo.Database,m tgMessage,query string)error{
+ index,err:=s.loadBotSearchIndex(ctx,db);if err!=nil{return err}
+ found,ok:=matchCachedAnime(query,index);if !ok{return nil}
+ postID,err:=strconv.ParseInt(found.ID,10,64);if err!=nil||postID<=0{return nil}
+ copyPayload:=map[string]any{"chat_id":m.Chat.ID,"from_chat_id":os.Getenv("DATA_CHANNEL"),"message_id":postID,"protect_content":!s.botOwner(m.Chat.ID)}
+ if markup:=resultMarkupFromCache(index.Buttons,found.Link);markup!=nil{copyPayload["reply_markup"]=markup}
+ if m.MessageID>0{copyPayload["reply_parameters"]=map[string]any{"message_id":m.MessageID,"allow_sending_without_reply":true}}
+ if m.Chat.Type!="private"||m.From==nil||!s.botOwner(m.From.ID){
+  return s.telegram(ctx,"copyMessage",copyPayload,nil)
  }
- if catalog.Err()!=nil{return catalog.Err()};if best.ID==""{return nil};postID,_:=strconv.ParseInt(best.ID,10,64);if postID==0{return nil}
- return s.telegram(ctx,"copyMessage",map[string]any{"chat_id":chatID,"from_chat_id":os.Getenv("DATA_CHANNEL"),"message_id":postID,"protect_content":!s.botOwner(chatID),"reply_markup":resultButtonMarkup(ctx,db,best.Link)},nil)
+ var copied struct{Result tgSentMessage `json:"result"`}
+ if err:=s.telegram(ctx,"copyMessage",copyPayload,&copied);err!=nil{return err}
+ rows:=tgReplyMarkup{InlineKeyboard:[][]tgKeyboardButton{
+  {{Text:legacySmallCaps("replace"),CallbackData:"replace:"+found.ID}},
+  {legacyBack("back to settings","settings:home")},
+ }}
+ panel:="<b><i>ANIME SETTINGS</i></b>\n<b>NAMES</b>\n"+escapeHTML(found.Key)+
+  "\n\n<b>MANAGEMENT</b>\nUse the button below to replace the assigned anime message."
+ msg:=map[string]any{"chat_id":m.Chat.ID,"text":panel,"parse_mode":"HTML","disable_web_page_preview":true,"reply_markup":rows}
+ if copied.Result.MessageID>0{msg["reply_parameters"]=map[string]any{"message_id":copied.Result.MessageID,"allow_sending_without_reply":true}}
+ return s.telegram(ctx,"sendMessage",msg,nil)
 }
 func cleanBotQuery(value string)string{
  value=norm.NFKC.String(strings.ToLower(value));var b strings.Builder;for _,r:=range value{if unicode.IsLetter(r)||unicode.IsNumber(r)||unicode.IsSpace(r){b.WriteRune(r)}else{b.WriteRune(' ')}};return strings.Join(strings.Fields(b.String())," ")
