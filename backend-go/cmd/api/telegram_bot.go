@@ -112,7 +112,7 @@ func(s *apiServer)processBotMessage(ctx context.Context,db *mongo.Database,m tgM
    title,body:="BROADCAST","Send the message to broadcast. Its media, formatting and inline buttons will be copied. You have 30 seconds."
    if pin{title,body="PIN BROADCAST","Send the message to broadcast and pin. Its media, formatting and inline buttons will be copied. You have 30 seconds."}
    if m.ReplyToMessage!=nil{if pin{body="Broadcasting and pinning replied message..."}else{body="Broadcasting replied message..."}}
-   session,err:=s.sendLegacyOwnerPanel(ctx,db,userID,m.Chat.ID,"<b><i>"+title+"</i></b>\n\n<i>"+body+"</i>",tgReplyMarkup{InlineKeyboard:[][]tgKeyboardButton{{legacyBack("back to settings","settings:home")}}},"broadcast_wait")
+   session,err:=s.sendLegacyOwnerPanel(ctx,db,userID,m.Chat.ID,"<b><i>"+title+"</i></b>\n\n"+body,tgReplyMarkup{InlineKeyboard:[][]tgKeyboardButton{{legacyBack("back to settings","settings:home")}}},"broadcast_wait")
    if err!=nil{return err}
    if m.ReplyToMessage!=nil{
     if err:=s.enqueueBroadcast(ctx,db,m.ReplyToMessage.Chat.ID,m.ReplyToMessage.MessageID,pin,deterministicJobID(command,m.Chat.ID,m.MessageID),strconv.FormatInt(m.Chat.ID,10),strconv.FormatInt(session.MessageID,10));err!=nil{return err}
