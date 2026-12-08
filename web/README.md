@@ -1,0 +1,55 @@
+# Web artwork rules
+
+This folder contains the web frontend. Artwork shown by the frontend comes from the fixed image URLs stored on each anime record in the `Search.web_anime_catalog` collection.
+
+## Fixed catalogue assets
+
+Every anime record must keep all three of these URLs populated:
+
+| Field | Purpose | Target frame |
+| --- | --- | --- |
+| `poster_url` | Poster used in cards and the anime profile | 9:16 portrait (or as close as the available original allows) |
+| `mobile_banner_url` | Phone hero and phone anime-page backdrop | 3:4 to 3:5 portrait |
+| `banner_url` | Desktop hero and desktop anime-page backdrop | 16:9 landscape |
+
+Do not substitute a poster for a landscape banner when a suitable banner exists. Keep the mobile and desktop banner URLs as separate fixed assets. The homepage hero and the anime detail backdrop must both use the same responsive rule: mobile source below 768 CSS pixels, desktop source at 768 CSS pixels and above.
+
+The display layer may crop with `object-fit: cover` to fit the intended frame; it must not change which artwork is assigned to the record. Posters should use a 9:16 frame. Gallery images should preserve the image's full content with `object-fit: contain`.
+
+## Source priority
+
+Choose each poster, banner and gallery image independently in this order:
+
+1. **Crunchyroll** — first preference when a title-matched image is publicly available and permitted for use.
+2. **Netflix** — use when a suitable Crunchyroll image is unavailable.
+3. **TMDB** — use when neither of the first two sources has a suitable title-matched asset.
+4. **Other platforms** — final fallback when none of the above sources has a suitable asset.
+
+Do not label an image as Crunchyroll or Netflix solely because the anime streams there. The image itself must be attributable to that source (for example, an official provider asset or a provider-published key visual). Record the source and a useful label alongside gallery entries using `gallery[].source` and `gallery[].label`. Never invent a provider attribution.
+
+Only use publicly accessible, authorized image references. Do not scrape provider sites, call undocumented/private endpoints, reuse session cookies, or bypass access controls.
+
+## Manual curation only
+
+Artwork is fixed catalogue data, not a runtime discovery task.
+
+- Select and verify the image for the exact anime title before saving its URL.
+- Check the artwork itself, title match, image role, crop suitability and source attribution manually.
+- Save the final URL directly in the anime record. Keep all three required URL fields populated.
+- Do not add a scheduled refresh, automatic image search, provider crawler, runtime manifest lookup or fallback discovery process.
+- A failed image URL must be corrected by manually replacing the stored URL; do not silently search for another asset at runtime.
+
+The old `Search-Bot-Lexi-anime/Posters` manifest is not a frontend image source. Posters are read from the anime record's `poster_url`, just like the two banner URLs. The `PosterImage` component does not fetch a manifest or contact the Posters repository.
+
+## Responsive rendering
+
+The homepage featured hero and both anime detail views use a `<picture>` source:
+
+- Phone layout: `mobile_banner_url` (3:4–3:5).
+- Desktop / high-width layout: `banner_url` (16:9).
+
+The same record URLs are used on the homepage and detail backdrop so the artwork does not switch to a different title-specific image between views.
+
+## Current catalogue note
+
+The catalogue currently contains 141 non-hub anime records. Before calling an artwork pass complete, verify all 141 records individually: 141 posters, 141 phone banners and 141 desktop banners (423 fixed image URLs total). A populated URL or a ratio-shaped delivery URL alone is not proof that its artwork was visually checked.
