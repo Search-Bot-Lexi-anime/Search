@@ -71,5 +71,5 @@ func(s *apiServer)showSettingsHome(ctx context.Context,chatID,messageID int64)er
 
 
 // Exactly Python ui() from 9242119: italicize only unformatted text.
-var legacyFormattingTag=regexp.MustCompile(`(?i)</?(?:b|strong|i|em|u|s|strike|code|pre|a|blockquote|tg-spoiler)(?:\\s|>)`)
+var legacyFormattingTag=regexp.MustCompile(`(?i)</?(?:b|strong|i|em|u|s|strike|code|pre|a|blockquote|tg-spoiler)(?:\s|>)`)
 func legacyUI(value string)string{if legacyFormattingTag.MatchString(value){return value};return "<i>"+value+"</i>"}
