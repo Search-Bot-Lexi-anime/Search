@@ -31,8 +31,12 @@ func TestProductionGoWebhookCutoverKeepsPendingUpdates(t *testing.T){
    if body["url"]!="https://search-searchbot0.vercel.app/telegram/webhook"||body["secret_token"]!="safe-secret"||body["drop_pending_updates"]!=false{t.Fatalf("unsafe webhook registration: %#v",body)}
    values,ok:=body["allowed_updates"].([]any);if !ok||len(values)!=6{t.Fatalf("missing update coverage: %#v",body)}
   case "getChatMenuButton":result=`{"ok":true,"result":{"type":"default"}}`
+  case "getMyCommands":result=`{"ok":true,"result":[]}`
+  case "setMyCommands":
+   commands,ok:=body["commands"].([]any);if !ok||len(commands)!=1{t.Fatalf("bad original public command menu: %#v",body)}
+   cmd,_:=commands[0].(map[string]any);if cmd["command"]!="start"{t.Fatalf("missing original start command: %#v",body)}
   case "setChatMenuButton":
-   menu,ok:=body["menu_button"].(map[string]any);if !ok||menu["type"]!="web_app"{t.Fatalf("bad Mini App menu: %#v",body)}
+   menu,ok:=body["menu_button"].(map[string]any);if !ok||menu["type"]!="web_app"||menu["text"]!="Index"{t.Fatalf("bad Mini App menu: %#v",body)}
    app,_:=menu["web_app"].(map[string]any);if app["url"]!="https://search.sharebot33029.workers.dev/app"{t.Fatalf("wrong mini app: %#v",body)}
   default:t.Fatalf("unexpected Telegram method: %s",method)
   }
@@ -40,7 +44,7 @@ func TestProductionGoWebhookCutoverKeepsPendingUpdates(t *testing.T){
  })}
  s:=&apiServer{botToken:"TEST_BOT_TOKEN",webhookSecret:"safe-secret",telegramClient:client}
  if err:=s.syncProductionTelegram(context.Background());err!=nil{t.Fatal(err)}
- if len(seen)!=5||webhookReads!=2{t.Fatalf("missing status verification: %v",seen)}
+ if len(seen)!=7||webhookReads!=2{t.Fatalf("missing status verification: %v",seen)}
 }
 
 func TestGoWebhookCutoverRequiresProductionAndSecret(t *testing.T){
