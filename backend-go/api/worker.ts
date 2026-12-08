@@ -5,6 +5,7 @@ import { handleCallback } from '@vercel/queue';
 // Do not spawn build-time Go binaries: they are not guaranteed to be bundled in
 // the separate Node function's runtime filesystem.
 export async function POST(request: Request): Promise<Response> {
+  const oidc = request.headers.get("x-vercel-oidc-token") || process.env.VERCEL_OIDC_TOKEN || "";
   const callback = handleCallback(async (_message: unknown, metadata) => {
     // Preview functions must never drain the production job collections.
     if (process.env.VERCEL_ENV !== 'production') {
@@ -21,7 +22,7 @@ export async function POST(request: Request): Promise<Response> {
     const endpoint = new URL('/internal/queue-batch', base);
     const response = await fetch(endpoint, {
       method: 'POST',
-      headers: { Authorization: 'Bearer ' + secret, Accept: 'application/json' },
+      headers: { Authorization: 'Bearer ' + secret, Accept: 'application/json', ...(oidc ? { 'X-Vercel-Oidc-Token': oidc } : {}) },
       cache: 'no-store',
       signal: AbortSignal.timeout(45000),
     });
