@@ -214,7 +214,13 @@ func(s *apiServer)handleStartInput(ctx context.Context,db *mongo.Database,m tgMe
   value:=strings.TrimSpace(m.Text);if !validButtonURL(value){return prompt("Send a valid http:// or https:// URL.")};if session.Button<1||session.Button>4||len(session.Names)!=1{return prompt("This input session is invalid. Reopen /setstart.")};k:="button"+strconv.Itoa(session.Button);fields=bson.M{k+"_text":session.Names[0],k+"_url":value}
  default:return false,nil
  }
- if err:=saveBotConfig(ctx,db,"start_message",bson.M{"$set":fields});err!=nil{return true,err};s.finishLegacyOwnerInput(ctx,db,m,session);return true,s.showStartSettings(ctx,db,m.Chat.ID,session.MessageID)
+ if err:=saveBotConfig(ctx,db,"start_message",bson.M{"$set":fields});err!=nil{return true,err}
+ s.finishLegacyOwnerInput(ctx,db,m,session)
+ if session.Stage=="start_button_url"{
+  cfg,err:=loadBotConfig(ctx,db,"start_message");if err!=nil{return true,err}
+  return true,s.editText(ctx,m.Chat.ID,session.MessageID,legacyStartButtonsText(cfg),legacyStartButtonsMarkup(cfg))
+ }
+ return true,s.showStartSettings(ctx,db,m.Chat.ID,session.MessageID)
 }
 
 // Telegram offsets are UTF-16 code units, not Go byte offsets. Preserve nesting
