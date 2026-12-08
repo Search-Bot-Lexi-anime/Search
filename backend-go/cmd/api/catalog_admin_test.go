@@ -16,9 +16,8 @@ func validFixedArtworkPayload() map[string]any {
 	}
 }
 
-func TestBuildAdminCatalogDocumentRequiresAllFixedArtworkAndSources(t *testing.T) {
+func TestBuildAdminCatalogDocumentRequiresBannerArtworkAndSources(t *testing.T) {
 	required := []string{
-		"poster_url", "poster_source",
 		"banner_url", "banner_source",
 		"mobile_banner_url", "mobile_banner_source",
 	}
@@ -34,6 +33,12 @@ func TestBuildAdminCatalogDocumentRequiresAllFixedArtworkAndSources(t *testing.T
 	if _, err := buildAdminCatalogDocument(validFixedArtworkPayload(), nil); err != nil {
 		t.Fatalf("complete fixed artwork payload should be accepted: %v", err)
 	}
+}
+
+func TestAdminPosterFieldsAreRepositoryOwned(t *testing.T) {
+ doc, err := buildAdminCatalogDocument(validFixedArtworkPayload(), nil)
+ if err != nil { t.Fatal(err) }
+ if doc["poster_url"] != "" || doc["poster_source"] != "Posters repository" { t.Fatalf("external poster URL should not be retained: %#v", doc) }
 }
 
 func TestAdminGalleryRequiresSourceAttribution(t *testing.T) {

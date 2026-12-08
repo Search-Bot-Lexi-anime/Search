@@ -1,68 +1,41 @@
-# Web artwork rules
+# Web artwork rules — Posters repository is the sole poster source
 
-This folder contains the web frontend. Artwork shown by the frontend comes from the fixed image URLs stored on each anime record in the `Search.web_anime_catalog` collection.
+The single website and Telegram Mini App frontend lives in `web/`. **Every anime poster must come from a real image stored inside [Search-Bot-Lexi-anime/Posters](https://github.com/Search-Bot-Lexi-anime/Posters), under `posters/`.** No external poster providers, MongoDB poster URL fields, TMDB, Netflix, Crunchyroll, image search, or image-proxy poster fallbacks are allowed.
 
-## Fixed catalogue assets
+## Poster rules (mandatory)
 
-Every anime record must keep all three of these fixed URLs populated. Store source attribution in `poster_source`, `mobile_banner_source`, and `banner_source`; gallery entries store `gallery[].source`.
+1. The canonical list of available poster files is `Posters/posters.json`; every entry must point to an existing `Posters/posters/<filename>` file. The frontend keeps a **checked-in static snapshot** in `web/src/lib/posterRepository.ts` and resolves images by exact `anime_id`. No runtime manifest API request, title guessing, URL fallback, or automatic image discovery is allowed.
+2. Poster images are delivered directly from the **same Posters GitHub repository**, using its raw file-serving endpoint; this transport URL identifies a stored repository file, **not** an alternative poster-image source. Only the known repository owner, repository name and `posters/` directory may appear in poster image sources. Do not load any poster image from other websites or use old `web_anime_catalog.poster_url` values.
+3. Posters on cards, home browsing, search results, saved lists, anime detail pages and owner management previews must all use `PosterImage` and the same repository-backed ID mapping. Maintain a 9:16 portrait frame. Do not mix providers for posters across screens.
+4. If a poster file is missing, show the neutral local `LEXI ANIME` placeholder, **never** show a different anime image, a banner, a gallery image, or an arbitrary external poster URL. First add the exact title-matched image to the Posters repository and update its `posters.json` entry, then update the checked-in web manifest and rerun tests/build.
+5. Poster uploads must be genuine, correctly attributed/authorized images for that anime. Do not invent a mismatched poster, scrape protected pages, or assume a catalogue `poster_url` is permission to redistribute a third-party image. No automatic poster crawler, replacement or refresh job.
+6. The owner manager **must not request or accept poster URLs**. Poster source is fixed as `Posters repository` in Go catalogue writes; legacy `poster_url` records in MongoDB are ignored by poster rendering. Do not delete existing MongoDB records as part of UI work.
 
-| Field | Purpose | Target frame |
-| --- | --- | --- |
-| `poster_url` | Poster used in cards and the anime profile | 9:16 portrait (or as close as the available original allows) |
-| `mobile_banner_url` | Phone hero and phone anime-page backdrop | 3:4 to 3:5 portrait |
-| `banner_url` | Desktop hero and desktop anime-page backdrop | 16:9 landscape |
+## Repository inventory (verified December 8, 2026)
 
-Do not substitute a poster for a landscape banner when a suitable banner exists. Keep the mobile and desktop banner URLs as separate fixed assets. The homepage hero and the anime detail backdrop must both use the same responsive rule: mobile source below 768 CSS pixels, desktop source at 768 CSS pixels and above.
+- Live catalogue: **141** non-hub anime records.
+- Posters repository: **140** correctly mapped image files, all present in the repository tree.
+- One unfilled poster: **Black Clover: Sword of the Wizard King**, ID `black-clover-sword-of-the-wizard-king`. Until its verified image has been committed to the Posters repository and both manifest mappings updated, render only the neutral placeholder for that anime.
 
-The display layer may crop with `object-fit: cover` to fit the intended frame; it must not change which artwork is assigned to the record. Posters should use a 9:16 frame. Gallery images should preserve the image's full content with `object-fit: contain`.
+## Banners and galleries — separate from posters
 
-## Source priority
+`mobile_banner_url` and `banner_url` remain **separate manually curated catalogue fields**, not poster sources:
 
-Choose each poster, banner and gallery image independently in this order:
+| Field | Purpose | Target frame | Source |
+| --- | --- | --- | --- |
+| Posters repository mapping | Anime cards and profile posters | 9:16 | Only `Search-Bot-Lexi-anime/Posters/posters/` |
+| `mobile_banner_url` | Phone hero and anime backdrop | 3:4 to 3:5 | Manually approved catalogue banner URL |
+| `banner_url` | Desktop hero and backdrop | 16:9 | Manually approved catalogue banner URL |
+| `gallery[].url` | Anime gallery and artwork collection | Original aspect ratio | Manually approved catalogue gallery URL |
 
-1. **Primary providers: Crunchyroll and Netflix** — both are the first-choice tier. Use whichever has the best publicly accessible, title-matched asset. If both are available, choose the one with the best match and image quality.
-2. **TMDB** — use only when no suitable Crunchyroll or Netflix asset is available.
-3. **Other platforms** — final fallback when neither the primary providers nor TMDB has a suitable asset.
+On screens below 768 CSS pixels use `mobile_banner_url`; on desktop use `banner_url`. Never replace a missing banner with a poster or use a banner as a missing poster. Image gallery entries should use `object-fit: contain`; poster frames should use 9:16.
 
-Do not label an image as Crunchyroll or Netflix solely because the anime streams there. The image itself must be attributable to that source (for example, an official provider asset or a provider-published key visual). Record source attribution and a useful label for every gallery entry using `gallery[].source` and `gallery[].label`. Use the corresponding `*_source` field for the poster and each banner. Never invent a provider attribution.
+For **banners and galleries only**, prioritize verified Crunchyroll/Netflix assets, then TMDB, then other authorized sources when appropriate. Preserve proper `banner_source`, `mobile_banner_source` and `gallery[].source` attributions, and manually inspect title, resolution, crop and availability before saving. These provider rules **do not apply to posters**.
 
-Only use publicly accessible, authorized image references. Do not scrape provider sites, call undocumented/private endpoints, reuse session cookies, or bypass access controls.
+## Validation and release
 
-## Source attribution fields
-
-The catalogue stores provenance separately for each fixed asset:
-
-- `poster_source` for `poster_url`.
-- `mobile_banner_source` for `mobile_banner_url`.
-- `banner_source` for `banner_url`.
-- `gallery[].source` for each gallery image.
-
-When an image is delivered through an image proxy such as `wsrv.nl`, attribute it to the underlying image URL in the proxy's `url` parameter, not to the proxy. Use a provider name only when the asset's origin is actually attributable to that provider. Otherwise record the actual third-party host as an `Other (...)` source. Streaming availability alone is never proof of image origin.
-
-The source fields record provenance; they do not certify that an image has passed the manual title, composition, ratio or quality review. Do not mark an asset as manually verified until the image itself has been inspected.
-
-
-## Manual curation only
-
-Artwork is fixed catalogue data, not a runtime discovery task.
-
-- Select and verify the image for the exact anime title before saving its URL.
-- Check the artwork itself, title match, image role, crop suitability and source attribution manually.
-- Save the final URL directly in the anime record. Keep all three required URL fields populated.
-- Do not add a scheduled refresh, automatic image search, provider crawler, runtime manifest lookup, automatic source fallback or fallback discovery process. The owner manager must only save URLs and source labels entered by a human.
-- A failed image URL must be corrected by manually replacing the stored URL; do not silently search for another asset at runtime.
-
-The `Search-Bot-Lexi-anime/Posters` repository is retired as an artwork source. Do not read its manifest or depend on it for posters. Posters are read from the anime record's `poster_url`, just like the two banner URLs. The `PosterImage` component does not fetch a manifest or contact the Posters repository.
-
-## Responsive rendering
-
-The homepage featured hero and both anime detail views use a `<picture>` source:
-
-- Phone layout: `mobile_banner_url` (3:4–3:5).
-- Desktop / high-width layout: `banner_url` (16:9).
-
-The same record URLs are used on the homepage and detail backdrop so the artwork does not switch to a different title-specific image between views.
-
-## Current catalogue note
-
-The catalogue currently contains 141 non-hub anime records. Before calling an artwork pass complete, verify all 141 records individually: 141 posters, 141 phone banners and 141 desktop banners (423 fixed image URLs total). A populated URL or a ratio-shaped delivery URL alone is not proof that its artwork was visually checked.
+- Confirm every poster-manifest filename corresponds to a real file committed to Posters, and its mapped anime ID belongs to the live catalogue.
+- Run `cd web && npm run typecheck && npm test && npm run build:cloudflare`.
+- Run Go backend tests before deploying any catalogue validation changes.
+- Update both repository manifests when adding a new poster; do not add a guessed URL or switch the UI to MongoDB `poster_url` when an image fails to load.
+- GitHub source history may contain old poster URL values; those are not active frontend poster sources.

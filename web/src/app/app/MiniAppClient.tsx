@@ -148,7 +148,7 @@ export default function MiniAppClient(){
  </div>}
  <WatchLinkModal target={watchTarget} onClose={()=>setWatchTarget(null)}/></main>
 }
-function Card({anime,open}:{anime:Anime;open:(x:Anime)=>void}){return <button className="mini-card" onClick={()=>open(anime)}><span className="mini-card-image"><PosterImage animeId={anime.anime_id} fallbackUrl={anime.poster_url} alt="" loading="lazy"/>{anime.rating?<i>★ {anime.rating}</i>:null}</span><b>{anime.title}</b><small>Hindi Dub</small></button>}
+function Card({anime,open}:{anime:Anime;open:(x:Anime)=>void}){return <button className="mini-card" onClick={()=>open(anime)}><span className="mini-card-image"><PosterImage animeId={anime.anime_id} alt="" loading="lazy"/>{anime.rating?<i>★ {anime.rating}</i>:null}</span><b>{anime.title}</b><small>Hindi Dub</small></button>}
 
 function BookmarkIcon({filled=false}:{filled?:boolean}){return <svg aria-hidden="true" viewBox="0 0 24 24" width="23" height="23" fill={filled?"currentColor":"none"} stroke="currentColor" strokeWidth="1.9" strokeLinejoin="round"><path d="M6 3h12v18l-6-4-6 4z"/></svg>}
 function TabIcon({name}:{name:string}){return <svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round">{name==="home"?<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>:name==="catalog"?<><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></>:name==="saved"?<path d="M6 3h12v18l-6-4-6 4z"/>:<><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></>}</svg>}

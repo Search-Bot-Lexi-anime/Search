@@ -126,7 +126,7 @@ export default async function AnimePage({ params }: PageProps) {
           <div className="anime-hero-shade" />
           <div className="anime-hero-content">
             <div className="anime-poster-frame">
-              <PosterImage className="anime-poster" animeId={anime.anime_id} fallbackUrl={anime.poster_url} alt={anime.title + " poster"} fetchPriority="high" />
+              <PosterImage className="anime-poster" animeId={anime.anime_id} alt={anime.title + " poster"} fetchPriority="high" />
             </div>
             <div className="anime-copy">
               <p className="anime-kicker">LEXI ANIME <span>•</span> TITLE PROFILE</p>
