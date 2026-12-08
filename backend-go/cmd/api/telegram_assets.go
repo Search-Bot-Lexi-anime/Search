@@ -95,7 +95,7 @@ func(s *apiServer)sendArchive(ctx context.Context,chatID int64,filename,caption 
  response,err:=client.Do(req);if err!=nil{return err};defer response.Body.Close();var result struct{OK bool `json:"ok"`};if json.NewDecoder(io.LimitReader(response.Body,1<<20)).Decode(&result)!=nil||!result.OK||response.StatusCode!=200{return errors.New("Telegram archive upload failed")};return nil
 }
 func(s *apiServer)enqueueAssetJob(ctx context.Context,db *mongo.Database,m tgMessage,kind string)error{
- if kind!="refreshassets"&&kind!="exportposters"&&kind!="exportassets"{return errors.New("unknown asset operation")}
+ if kind!="exportposters"&&kind!="exportassets"{return errors.New("unknown asset operation")}
  id:=deterministicJobID(kind,m.Chat.ID,m.MessageID)
  fields:=bson.M{"kind":kind,"owner_id":m.From.ID,"chat_id":m.Chat.ID,"status":"queued","created_at":time.Now().UTC(),"part":0,"processed":0,"skipped":0}
  if err:=insertDurableJob(ctx,db.Collection("telegram_asset_jobs"),id,fields);err!=nil{return err};return s.wakeJobs(ctx,id)
@@ -105,11 +105,6 @@ func(s *apiServer)processAssetJob(ctx context.Context,db *mongo.Database,job bso
  if active!=""{filter["anime_id"]=active}else if last!=""{filter["anime_id"]=bson.M{"$gt":last}}
  var anime bson.M;err:=db.Collection("web_anime_catalog").FindOne(ctx,filter,options.FindOne().SetSort(bson.D{{Key:"anime_id",Value:1}})).Decode(&anime)
  if errors.Is(err,mongo.ErrNoDocuments){return nil};if err!=nil{return err};id:=configText(anime,"anime_id")
- if kind=="refreshassets"{
-  _,refreshErr:=s.refreshAnimeVisuals(ctx,db,id);if refreshErr!=nil{var e *visualRefreshError;if !errors.As(refreshErr,&e)||e.Code>=500{return refreshErr}}
-  fields:=bson.M{"last_anime_id":id};inc:=bson.M{"processed":1};if refreshErr!=nil{inc["skipped"]=1}
-  if _,err:=db.Collection("telegram_asset_jobs").UpdateOne(ctx,bson.M{"_id":job["_id"]},bson.M{"$set":fields,"$inc":inc});err!=nil{return err};return errAssetMore
- }
  if kind!="exportposters"&&kind!="exportassets"{return errors.New("unknown asset job")}
  assets:=catalogueAssets(anime);if kind=="exportposters"{assets=[]exportAsset{{Label:"Poster",URL:configText(anime,"poster_url")}}}
  index:=int(jobInt64(job["asset_offset"]));if active==""{index=0};if index>len(assets){index=len(assets)}
