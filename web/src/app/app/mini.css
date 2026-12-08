@@ -316,3 +316,67 @@ html[data-telegram="true"] body{background:#000}
 /* Overlay consumes outside pointer/touch/wheel; scrolling inside the drawer is independent. */
 .lexi-classic .lx-drawer-shade{touch-action:none;overscroll-behavior:none}
 .lexi-classic .lx-drawer{touch-action:pan-y;overscroll-behavior:contain}
+
+
+/* Fixed artwork framing: 16:9 on desktop, 3:4 on phones, 9:16 posters. */
+.lx-featured{
+  height:auto;
+  min-height:0;
+  max-height:none;
+  aspect-ratio:16/9;
+}
+.lx-featured-art{
+  inset:0;
+  display:block;
+  overflow:hidden;
+  transform:none;
+  background:#090a10;
+}
+.lx-featured-art img{
+  display:block;
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  object-position:center;
+}
+.lx-detail-hero{
+  height:auto;
+  min-height:0;
+  aspect-ratio:16/9;
+  padding:clamp(24px,4vw,48px) 18px 30px;
+}
+.lx-detail-backdrop{
+  display:block;
+  overflow:hidden;
+  transform:none;
+}
+.lx-detail-backdrop img{
+  display:block;
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  object-position:center;
+}
+.mini-card-image{
+  aspect-ratio:9/16;
+  overflow:hidden;
+}
+.mini-card-image>img{
+  display:block;
+  width:100%;
+  height:100%;
+  object-fit:cover;
+}
+.mini-poster{
+  aspect-ratio:9/16;
+  object-fit:cover;
+}
+@media(max-width:767px){
+  .lx-featured{aspect-ratio:3/4}
+  .lx-featured-art img{object-position:center top}
+  .lx-detail-hero{
+    aspect-ratio:3/4;
+    padding:20px 14px 24px;
+  }
+  .lx-detail-backdrop img{object-position:center top}
+}
