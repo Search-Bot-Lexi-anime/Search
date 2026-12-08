@@ -149,11 +149,25 @@ func(s *apiServer)processBotMessage(ctx context.Context,db *mongo.Database,m tgM
     _,err:=db.Collection("bot_settings").UpdateOne(ctx,bson.M{"_id":"result_buttons"},bson.M{"$set":bson.M{"custom_enabled":true,"custom_button_text":label,"custom_button_url":text}},options.Update().SetUpsert(true));if err!=nil{return err};s.finishLegacyOwnerInput(ctx,db,m,session);return s.showResultSettings(ctx,db,m.Chat.ID,session.MessageID,false)
    case "add_names":
     names:=splitAliases(text);if len(names)==0{return s.sendLegacyOwnerPrompt(ctx,db,userID,session,"<i>Send at least one anime name.</i>")}
+    index,err:=s.loadBotSearchIndex(ctx,db);if err!=nil{return err}
+    duplicates:=[]string{};unique:=map[string]botSearchRecord{}
     for _,name:=range names{
-     pattern:="(^|,\\s*)"+regexp.QuoteMeta(name)+"(\\s*,|$)";var existing struct{ID string `bson:"id"`;Key string `bson:"key"`}
-     err:=db.Collection("anime").FindOne(ctx,bson.M{"key":bson.M{"$regex":pattern,"$options":"i"}}).Decode(&existing)
-     if err==nil{postID,_:=strconv.ParseInt(existing.ID,10,64);if postID>0{_=s.telegram(ctx,"copyMessage",map[string]any{"chat_id":m.Chat.ID,"from_chat_id":os.Getenv("DATA_CHANNEL"),"message_id":postID},nil)};return s.sendText(ctx,m.Chat.ID,"This anime is already saved: "+escapeHTML(existing.Key)+". The existing post has been sent to you.",nil)}
-     if !errors.Is(err,mongo.ErrNoDocuments){return err}
+     if row,ok:=matchCachedAnime(name,index);ok{
+      duplicates=append(duplicates,name)
+      unique[row.ID]=row
+     }
+    }
+    if len(unique)>0{
+     for _,matched:=range unique{
+      postID,e:=strconv.ParseInt(matched.ID,10,64);if e!=nil||postID<=0{continue}
+      payload:=bson.M{"chat_id":m.Chat.ID,"from_chat_id":os.Getenv("DATA_CHANNEL"),"message_id":postID,"protect_content":!s.botOwner(m.Chat.ID)}
+      if keyboard:=resultMarkupFromCache(index.Buttons,matched.Link);keyboard!=nil{payload["reply_markup"]=keyboard}
+      _=s.telegram(ctx,"copyMessage",payload,nil)
+     }
+     s.finishLegacyOwnerInput(ctx,db,m,session)
+     panel:="<b><u>ALREADY EXISTS</u></b>\n\n<i>This anime is already saved: "+escapeHTML(strings.Join(duplicates,", "))+"</i>\n"+
+      "<i>The existing saved post has been sent to you. No duplicate was added.</i>"
+     return s.editText(ctx,m.Chat.ID,session.MessageID,panel,nil)
     }
     session.Stage="add_post";session.Names=names;return s.sendLegacyOwnerPrompt(ctx,db,userID,session,"Now send the original anime post. The bot will add the Fixed Button automatically.")
    case "broadcast_wait":
