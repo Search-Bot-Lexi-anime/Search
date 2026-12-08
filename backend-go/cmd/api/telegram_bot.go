@@ -136,7 +136,12 @@ func(s *apiServer)processBotMessage(ctx context.Context,db *mongo.Database,m tgM
    panel,err:=s.sendLegacyOwnerPanel(ctx,db,userID,m.Chat.ID,message,nil,"")
    if err!=nil{return err}
    if err:=s.enqueueAssetJob(ctx,db,m,command,panel.MessageID);err!=nil{
-    _=s.editText(ctx,m.Chat.ID,panel.MessageID,legacyUI("Asset export could not be queued. Please try again."),nil)
+    if errors.Is(err,errAssetWakeDeferred){
+     // MongoDB already contains this export. The next command retries its
+     // queue trigger instead of creating duplicate ZIP work.
+     return s.editText(ctx,m.Chat.ID,panel.MessageID,legacyUI("Asset export saved. The worker could not be started right now. Send /exportassets again to resume this export."),nil)
+    }
+    _=s.editText(ctx,m.Chat.ID,panel.MessageID,legacyUI("Asset export could not be saved. Please try again."),nil)
     return err
    }
    return nil
