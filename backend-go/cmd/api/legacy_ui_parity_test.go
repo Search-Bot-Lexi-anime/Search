@@ -1,6 +1,7 @@
 package main
 import (
  "strings"
+ "os"
  "testing"
  "go.mongodb.org/mongo-driver/bson"
 )
@@ -39,4 +40,18 @@ func TestLegacySettingsScreensPreserveFormatting(t *testing.T){
 func TestLegacySavedAndAnimeDetailExactButtonCounts(t *testing.T){
  if !strings.Contains(legacySavedPageText(0,24,true),"<i>Page 1 of 3 · Showing 1–10</i>"){t.Fatal("saved list header")}
  if got:=legacyAnimeDetailText("One, Two",true);!strings.Contains(got,"<b><i>ANIME NAMES</i></b>")||!strings.Contains(got,"<i>Saved ✅</i>"){t.Fatal(got)}
+}
+
+// The original Python callback keeps the Settings message in place and sends
+// the Add Anime instructions separately. Replacing that panel breaks parity.
+func TestSettingsAddUsesSeparateOwnerPrompt(t *testing.T){
+ source,err:=os.ReadFile("telegram_bot.go");if err!=nil{t.Fatal(err)}
+ text:=string(source)
+ start:=strings.Index(text,"case \"add\":\n   // Python 9242119")
+ if start<0{t.Fatal("missing Python-compatible settings Add callback")}
+ end:=strings.Index(text[start:],"case \"show\":")
+ if end<0{t.Fatal("missing following settings action")}
+ body:=text[start:start+end]
+ if !strings.Contains(body,"sendLegacyOwnerPrompt("){t.Fatal("Add must send a separate prompt")}
+ if strings.Contains(body,"s.editText("){t.Fatal("Add must not overwrite Settings panel")}
 }
