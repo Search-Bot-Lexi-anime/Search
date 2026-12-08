@@ -90,7 +90,7 @@ func(s *apiServer)processBotMessage(ctx context.Context,db *mongo.Database,m tgM
    return s.sendText(ctx,m.Chat.ID,"Pending edit cancelled.",nil)
   case "help":
    guide:="<b>LEXI ANIME</b>\nSend an anime title to search.\n/start — welcome message\n/help — this guide"
-   if s.botOwner(userID){guide+="\n\n<b>Owner commands</b>\n/commands — settings\n/add — add anime\n/show — saved anime\n/broadcast — broadcast\n/pbroadcast — pinned broadcast\n/setstart — edit welcome\n/share &lt;chat_id&gt; — share catalogue\n/refreshassets — refresh artwork\n/exportposters — export posters\n/exportassets — export assets\n/cancel — cancel pending edit"}
+   if s.botOwner(userID){guide+="\n\n<b>Owner commands</b>\n/commands — settings\n/add — add anime\n/show — saved anime\n/broadcast — broadcast\n/pbroadcast — pinned broadcast\n/setstart — edit welcome\n/share &lt;chat_id&gt; — share catalogue\n/exportposters — export posters\n/exportassets — export assets\n/cancel — cancel pending edit"}
    return s.sendText(ctx,m.Chat.ID,guide,nil)
   case "commands","settings":if !s.botOwner(userID)||m.Chat.Type!="private"{return nil};s.clearSession(ctx,db,userID);return s.sendText(ctx,m.Chat.ID,"<b>LEXI ANIME SETTINGS</b>\nChoose an action:",settingsMarkup())
   case "add":
@@ -109,7 +109,7 @@ func(s *apiServer)processBotMessage(ctx context.Context,db *mongo.Database,m tgM
    if err!=nil||destination==0{return s.sendText(ctx,m.Chat.ID,"Usage: /share <destination_chat_id> (for example, -1001234567890).",nil)}
    if err:=s.enqueueShare(ctx,db,userID,destination,deterministicJobID("share",m.Chat.ID,m.MessageID));err!=nil{return s.sendText(ctx,m.Chat.ID,"Share could not be queued: "+escapeHTML(err.Error()),nil)}
    return s.sendText(ctx,m.Chat.ID,"Share export queued. Saved anime posts will be copied to the destination in batches.",nil)
-  case "refreshassets","exportposters","exportassets":
+  case "exportposters","exportassets":
    if !s.botOwner(userID)||m.Chat.Type!="private"{return s.sendText(ctx,m.Chat.ID,"Owner-only command.",nil)}
    if err:=s.enqueueAssetJob(ctx,db,m,command);err!=nil{return err};return s.sendText(ctx,m.Chat.ID,"Asset job queued. Progress is saved between batches; archives are sent in bounded parts.",nil)
   default:return nil
@@ -179,6 +179,13 @@ func(s *apiServer)deliverAnimeMatch(ctx context.Context,db *mongo.Database,chatI
 func cleanBotQuery(value string)string{
  value=norm.NFKC.String(strings.ToLower(value));var b strings.Builder;for _,r:=range value{if unicode.IsLetter(r)||unicode.IsNumber(r)||unicode.IsSpace(r){b.WriteRune(r)}else{b.WriteRune(' ')}};return strings.Join(strings.Fields(b.String())," ")
 }
+func minInt(values ...int) int {
+ if len(values)==0 { return 0 }
+ minimum:=values[0]
+ for _,value:=range values[1:] { if value<minimum { minimum=value } }
+ return minimum
+}
+
 func searchWords(value string)[]string{out:=[]string{};for _,word:=range strings.Fields(value){if len([]rune(word))>=3{out=append(out,word)}};return out}
 func editRatio(a,b string)float64{
  ar,br:=[]rune(a),[]rune(b);if len(ar)+len(br)==0{return 100};if len(ar)==0||len(br)==0{return 0};prev:=make([]int,len(br)+1);for j:=range prev{prev[j]=j}
