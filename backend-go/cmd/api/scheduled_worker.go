@@ -65,6 +65,7 @@ func(s *apiServer)processScheduledJobs(ctx context.Context)(jobBatchResult,error
     if e:=db.Collection(selected).FindOne(persistCtx,bson.M{"_id":candidate["_id"]}).Decode(&final);e==nil{
      notifyCtx,done:=context.WithTimeout(context.WithoutCancel(ctx),4*time.Second)
      _=s.editText(notifyCtx,panelChat,panelID,legacyAssetSummary(configText(final,"kind"),final),nil)
+     if configText(final,"kind")=="exportassets"{_=s.sendText(notifyCtx,panelChat,legacyAssetSummary("exportassets",final),nil)}
      done()
     }
    }

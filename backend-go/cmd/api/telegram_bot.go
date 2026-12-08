@@ -128,9 +128,10 @@ func(s *apiServer)processBotMessage(ctx context.Context,db *mongo.Database,m tgM
    if err!=nil||destination==0{return s.sendText(ctx,m.Chat.ID,"Usage: /share <destination_chat_id> (for example, -1001234567890).",nil)}
    if err:=s.enqueueShare(ctx,db,userID,destination,deterministicJobID("share",m.Chat.ID,m.MessageID));err!=nil{return s.sendText(ctx,m.Chat.ID,"Share could not be queued: "+escapeHTML(err.Error()),nil)}
    return s.sendText(ctx,m.Chat.ID,"Share export queued. Saved anime posts will be copied to the destination in batches.",nil)
-  case "exportposters","exportassets":
+  case "exportposters","exportassets","expostassets":
    if !s.botOwner(userID)||m.Chat.Type!="private"{return nil}
    message:="Poster export starting. Preparing separate ZIP parts (maximum 45 MiB each)."
+   if command=="expostassets"{command="exportassets"}
    if command=="exportassets"{message="Preparing original-quality anime assets. I’ll send one ZIP per anime."}
    panel,err:=s.sendLegacyOwnerPanel(ctx,db,userID,m.Chat.ID,message,nil,"")
    if err!=nil{return err}

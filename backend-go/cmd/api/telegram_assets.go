@@ -35,7 +35,7 @@ import (
 
 var errAssetMore=errors.New("asset job has more work")
 const maxAssetBytes=16<<20
-const maxArchiveBytes=24<<20
+const maxArchiveBytes=48<<20
 
 type exportAsset struct{Label,URL,Path string}
 func originalAssetURL(raw string)(string,error){
@@ -102,6 +102,7 @@ func(s *apiServer)enqueueAssetJob(ctx context.Context,db *mongo.Database,m tgMes
  if err:=insertDurableJob(ctx,db.Collection("telegram_asset_jobs"),id,fields);err!=nil{return err};return s.wakeJobs(ctx,id)
 }
 func(s *apiServer)processAssetJob(ctx context.Context,db *mongo.Database,job bson.M)error{
+ if configText(job,"kind")=="exportassets"{return s.processFullAssetArchiveJob(ctx,db,job)}
  kind:=configText(job,"kind");last:=configText(job,"last_anime_id");active:=configText(job,"active_anime_id");filter:=bson.M{"is_hub":bson.M{"$ne":true}}
  if active!=""{filter["anime_id"]=active}else if last!=""{filter["anime_id"]=bson.M{"$gt":last}}
  var anime bson.M;err:=db.Collection("web_anime_catalog").FindOne(ctx,filter,options.FindOne().SetSort(bson.D{{Key:"anime_id",Value:1}})).Decode(&anime)
@@ -143,6 +144,6 @@ func legacyAssetSummary(kind string,job bson.M)string{
   return fmt.Sprintf("Poster export finished. %d ZIP parts sent; %d posters processed; %d skipped.",
    jobInt64(job["part"]),jobInt64(job["processed"]),jobInt64(job["skipped"]))
  }
- return fmt.Sprintf("Asset export finished. Sent %d anime ZIP files. %d images skipped.",
+ return fmt.Sprintf("Finished. Asset export completed: %d anime ZIP files sent; %d images unavailable.",
   jobInt64(job["processed"]),jobInt64(job["skipped"]))
 }
