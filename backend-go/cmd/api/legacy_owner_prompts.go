@@ -41,3 +41,5 @@ func(s *apiServer)sendLegacyOwnerPanel(ctx context.Context,db *mongo.Database,us
  if stage!=""{if err:=s.saveSession(ctx,db,userID,session);err!=nil{return botSession{},fmt.Errorf("save owner panel session: %w",err)}}
  return session,nil
 }
+
+func legacyDeleteCommand(command string)bool{switch command{case "start","settings","commands","setstart","add","show","broadcast","pbroadcast","share":return true};return false}

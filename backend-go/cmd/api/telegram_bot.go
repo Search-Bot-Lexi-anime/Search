@@ -76,7 +76,7 @@ func splitBotCommand(text string)(string,string){
  fields:=strings.Fields(strings.TrimSpace(text));if len(fields)==0{return "",""};command:=strings.TrimPrefix(fields[0],"/");if i:=strings.Index(command,"@");i>=0{command=command[:i]}
  arg:="";if len(fields)>1{arg=strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(text),fields[0]))};return strings.ToLower(command),arg
 }
-func(s *apiServer)processBotMessage(ctx context.Context,db *mongo.Database,m tgMessage)error{
+func(s *apiServer)processBotMessage(ctx context.Context,db *mongo.Database,m tgMessage)(handlerErr error){
  if m.Chat.ID==0{return nil}
  if m.Chat.Type=="channel" {
   query:=strings.TrimSpace(m.Text);if query==""{query=strings.TrimSpace(m.Caption)}
@@ -88,29 +88,39 @@ func(s *apiServer)processBotMessage(ctx context.Context,db *mongo.Database,m tgM
  text:=strings.TrimSpace(m.Text);if text==""{text=strings.TrimSpace(m.Caption)}
  if strings.HasPrefix(text,"/"){
   command,arg:=splitBotCommand(text)
+  if s.botOwner(userID)&&m.Chat.Type=="private"&&m.MessageID>0&&legacyDeleteCommand(command){
+   defer func(){
+    if handlerErr!=nil{return}
+    cleanupCtx,cancel:=context.WithTimeout(context.WithoutCancel(ctx),950*time.Millisecond);defer cancel()
+    _=s.telegram(cleanupCtx,"deleteMessage",bson.M{"chat_id":m.Chat.ID,"message_id":m.MessageID},nil)
+   }()
+  }
   switch command{
   case "start":if m.Chat.Type!="private"{return nil}
    if _,err:=db.Collection("users").UpdateOne(ctx,bson.M{"_id":fmt.Sprintf("user:%d",userID)},bson.M{"$set":bson.M{"active":true},"$setOnInsert":bson.M{"created_at":time.Now().UTC()}},options.Update().SetUpsert(true));err!=nil{return err}
    if s.botOwner(userID){s.clearSession(ctx,db,userID)}
    return s.sendStartPage(ctx,db,m)
-  case "cancel":
-   if !s.botOwner(userID)||m.Chat.Type!="private"{return s.sendText(ctx,m.Chat.ID,"Owner-only command.",nil)}
-   s.clearSession(ctx,db,userID)
-   return s.sendText(ctx,m.Chat.ID,"Pending edit cancelled.",nil)
-  case "help":
-   guide:="<b>LEXI ANIME</b>\nSend an anime title to search.\n/start — welcome message\n/help — this guide"
-   if s.botOwner(userID){guide+="\n\n<b>Owner commands</b>\n/commands — settings\n/add — add anime\n/show — saved anime\n/broadcast — broadcast\n/pbroadcast — pinned broadcast\n/setstart — edit welcome\n/share &lt;chat_id&gt; — share catalogue\n/exportposters — export posters\n/exportassets — export assets\n/cancel — cancel pending edit"}
-   return s.sendText(ctx,m.Chat.ID,guide,nil)
   case "commands","settings":if !s.botOwner(userID)||m.Chat.Type!="private"{return nil};s.clearSession(ctx,db,userID);return s.sendSettingsHome(ctx,m.Chat.ID)
   case "add":
-   if !s.botOwner(userID)||m.Chat.Type!="private"{return s.sendText(ctx,m.Chat.ID,"Owner-only command.",nil)}
-   if err:=s.saveSession(ctx,db,userID,botSession{Stage:"add_names",ChatID:m.Chat.ID});err!=nil{return err};return s.sendText(ctx,m.Chat.ID,"<b>ADD ANIME</b>\nSend alternate anime names separated by commas or new lines.",nil)
-  case "show":if !s.botOwner(userID)||m.Chat.Type!="private"{return s.sendText(ctx,m.Chat.ID,"Owner-only command.",nil)};s.clearSession(ctx,db,userID);return s.showAnimePage(ctx,db,m.Chat.ID,0)
+   if !s.botOwner(userID)||m.Chat.Type!="private"{return s.sendText(ctx,m.Chat.ID,legacyUI("This command is available to owners only."),nil)}
+   _,err:=s.sendLegacyOwnerPanel(ctx,db,userID,m.Chat.ID,"<b><i>ADD ANIME</i></b>\n\n<i>Send all alternate anime names, separated by commas or new lines. Matching will connect every alias to the saved post.</i>",tgReplyMarkup{InlineKeyboard:[][]tgKeyboardButton{{legacyBack("back to settings","settings:home")}}},"add_names")
+   return err
+  case "show":if !s.botOwner(userID)||m.Chat.Type!="private"{return s.sendText(ctx,m.Chat.ID,legacyUI("This command is available to owners only."),nil)};s.clearSession(ctx,db,userID);return s.showAnimePage(ctx,db,m.Chat.ID,0)
   case "broadcast","pbroadcast":
-   if !s.botOwner(userID)||m.Chat.Type!="private"{return s.sendText(ctx,m.Chat.ID,"Owner-only command.",nil)};pin:=command=="pbroadcast"
-   if m.ReplyToMessage!=nil{if err:=s.enqueueBroadcast(ctx,db,m.ReplyToMessage.Chat.ID,m.ReplyToMessage.MessageID,pin,deterministicJobID(command,m.Chat.ID,m.MessageID));err!=nil{return err};return s.sendText(ctx,m.Chat.ID,"Broadcast queued. Delivery is running in the background.",nil)}
-   if err:=s.saveSession(ctx,db,userID,botSession{Stage:"broadcast_wait",ChatID:m.Chat.ID,MessageID:0,AnimeID:strconv.FormatBool(pin)});err!=nil{return err}
-   if pin{return s.sendText(ctx,m.Chat.ID,"Send the message to broadcast and pin. Its media and formatting will be copied.",nil)};return s.sendText(ctx,m.Chat.ID,"Send the message to broadcast. Its media and formatting will be copied.",nil)
+   if !s.botOwner(userID)||m.Chat.Type!="private"{return s.sendText(ctx,m.Chat.ID,legacyUI("This command is available to owners only."),nil)}
+   pin:=command=="pbroadcast"
+   title,body:="BROADCAST","Send the message to broadcast. Its media, formatting and inline buttons will be copied. You have 30 seconds."
+   if pin{title,body="PIN BROADCAST","Send the message to broadcast and pin. Its media, formatting and inline buttons will be copied. You have 30 seconds."}
+   if m.ReplyToMessage!=nil{if pin{body="Broadcasting and pinning replied message..."}else{body="Broadcasting replied message..."}}
+   session,err:=s.sendLegacyOwnerPanel(ctx,db,userID,m.Chat.ID,"<b><i>"+title+"</i></b>\n\n<i>"+body+"</i>",tgReplyMarkup{InlineKeyboard:[][]tgKeyboardButton{{legacyBack("back to settings","settings:home")}}},"broadcast_wait")
+   if err!=nil{return err}
+   if m.ReplyToMessage!=nil{
+    if err:=s.enqueueBroadcast(ctx,db,m.ReplyToMessage.Chat.ID,m.ReplyToMessage.MessageID,pin,deterministicJobID(command,m.Chat.ID,m.MessageID));err!=nil{return err}
+    s.clearSession(ctx,db,userID)
+    return s.editText(ctx,m.Chat.ID,session.MessageID,legacyUI("Broadcast queued. Delivery is running in the background."),tgReplyMarkup{InlineKeyboard:[][]tgKeyboardButton{{legacyBack("back to settings","settings:home")}}})
+   }
+   session.AnimeID=strconv.FormatBool(pin)
+   return s.saveSession(ctx,db,userID,session)
   case "setstart":if !s.botOwner(userID)||m.Chat.Type!="private"{return nil};s.clearSession(ctx,db,userID);return s.showStartSettings(ctx,db,m.Chat.ID,0)
   case "share":
    if !s.botOwner(userID)||m.Chat.Type!="private"{return s.sendText(ctx,m.Chat.ID,"Owner-only command.",nil)}
