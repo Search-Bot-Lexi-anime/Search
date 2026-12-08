@@ -39,7 +39,7 @@ Set the same `GO_API_URL` and `NEXT_PUBLIC_SITE_URL` under runtime Variables and
 
 The deploy preflight refuses missing target information and credential-bearing or non-HTTPS origins. A build without a Worker-name override is useful for local testing, but the deployment command requires the real existing name.
 
-Do **not** add `BOT_TOKEN`, `WEBHOOK_SECRET`, `MONGODB_URI`, `DATA_CHANNEL`, `OWNER_ID`, `CRON_SECRET`, or `TMDB_API` to this frontend. Do not prefix backend secrets with `NEXT_PUBLIC_`. Cloudflare's connected build system supplies its own deployment authentication; do not put a Cloudflare API token in client code or chat. `LEGACY_API_URL` remains only an explicit emergency rollback option and should not be configured during Go cutover.
+Do **not** add `BOT_TOKEN`, `WEBHOOK_SECRET`, `MONGODB_URI`, `DATA_CHANNEL`, `OWNER_ID`, `CRON_SECRET`, or `TMDB_API` to this frontend. Do not prefix backend secrets with `NEXT_PUBLIC_`. Cloudflare's connected build system supplies its own deployment authentication; do not put a Cloudflare API token in client code or chat. The frontend proxies all API requests to the Go backend.
 
 ## Validation
 
@@ -54,4 +54,4 @@ Cloudflare account deployment and actual Telegram WebView verification are separ
 The existing Worker is `search` at `https://search.sharebot33029.workers.dev`.
 Its Production dashboard currently exposes `GO_API_URL` and `WEB_APP_URL`, not `NEXT_PUBLIC_SITE_URL` or `CLOUDFLARE_WORKER_NAME`.
 The checked-in config therefore uses the existing Worker name `search` by default and accepts `WEB_APP_URL` as the canonical frontend origin when `NEXT_PUBLIC_SITE_URL` is absent. `GO_API_URL` must still point to the Go Vercel production alias. Both values are validated before deploy.
-Do not delete the Python rollback files until the Telegram webhook cutover and live bot replies have been verified.
+The retired Python application and its deployment configuration have been removed from this repository; Git history retains earlier revisions for audit or recovery.

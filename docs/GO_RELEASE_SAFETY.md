@@ -13,7 +13,7 @@ go vet ./...
 go build ./cmd/api
 ```
 
-The existing root Python deployment configuration and legacy implementations remain available. They have not been retired.
+The retired root Python application, Python queue handlers, and root Vercel configuration have been deleted from the current branch. Git history retains them; the live backend resides under `backend-go/`.
 
 ## Serverless safety
 

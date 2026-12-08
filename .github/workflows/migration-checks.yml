@@ -1,4 +1,4 @@
-name: Migration quality gates
+name: Go backend and Cloudflare frontend checks
 
 on:
   push:
@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: migration-checks-${{ github.ref }}
+  group: release-checks-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -31,16 +31,18 @@ jobs:
       - run: go vet ./...
       - run: go build -o /tmp/lexi-go-api ./cmd/api
 
-  typescript-services:
-    name: Shared frontend and TypeScript typecheck
+  frontend:
+    name: Cloudflare frontend checks
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 24.23.0
-      - name: Check shared Cloudflare frontend
-        working-directory: web
+      - name: Validate and build frontend
         env:
           GO_API_URL: https://search-searchbot0.vercel.app
           NEXT_TELEMETRY_DISABLED: '1'
@@ -49,19 +51,3 @@ jobs:
           npm run typecheck
           npm test
           npm run build:cloudflare
-      - name: Check retained TypeScript support API
-        working-directory: backend-ts
-        run: |
-          npm install --no-audit --no-fund
-          npm run typecheck
-          npm run build
-
-  legacy-python-syntax:
-    name: Legacy Python syntax compatibility
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - run: python -m compileall -q Root api main.py
