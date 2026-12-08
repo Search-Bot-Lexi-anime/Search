@@ -56,6 +56,6 @@ test("owner manager is manual-only and requires source labels for all three fixe
 });
 
 test("catalog poster frames use the requested 9:16 portrait ratio", () => {
-  assert.match(miniCss, /\.mini-card-image\s*\{[^}]*aspect-ratio:\s*9\/16/);
-  assert.match(miniCss, /\.mini-poster\s*\{[^}]*aspect-ratio:\s*9\/16/);
+  assert.match(miniCss, /\.mini-card-image\s*\{\s*aspect-ratio:\s*9\/16/);
+  assert.match(miniCss, /\.mini-poster\s*\{\s*aspect-ratio:\s*9\/16/);
 });
