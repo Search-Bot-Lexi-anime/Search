@@ -4,6 +4,7 @@ import (
  "bytes"
  "context"
  "crypto/hmac"
+ "crypto/rand"
  "crypto/sha256"
  "encoding/base64"
  "encoding/hex"
@@ -51,7 +52,11 @@ func(s *apiServer)publishWake(ctx context.Context,key,kind string,delay int)erro
  secret:=os.Getenv("CRON_SECRET");if secret==""{return errors.New("CRON_SECRET is required for signed queue messages")}
  w:=workerWake{Version:1,Kind:kind,Key:key,Issued:time.Now().Unix()};w.Signature=queueSignature(w,secret)
  body,err:=json.Marshal(w);if err!=nil{return err}
- headers:=map[string]string{"Vqs-Idempotency-Key":key,"Vqs-Retention-Seconds":"604800"};if delay>0{headers["Vqs-Delay-Seconds"]=fmt.Sprint(delay)}
+ // Fresh delivery IDs allow /exportassets to re-wake a persisted job even
+ // after a previous queue delivery exhausted its retries. The signed job key
+ // stays stable; the Vercel queue idempotency key must NOT stay stable.
+ nonce:=make([]byte,16);if _,err:=rand.Read(nonce);err!=nil{return errors.New("queue nonce unavailable")}
+ headers:=map[string]string{"Vqs-Idempotency-Key":hex.EncodeToString(nonce),"Vqs-Retention-Seconds":"604800"};if delay>0{headers["Vqs-Delay-Seconds"]=fmt.Sprint(delay)}
  _,_,err=s.queueRequest(ctx,http.MethodPost,"/api/v3/topic/"+workerQueueTopic,body,headers);return err
 }
 func(s *apiServer)wakeJobs(ctx context.Context,key string)error{
