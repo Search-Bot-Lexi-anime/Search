@@ -18,7 +18,7 @@ export default function PosterImage({ animeId, fallbackUrl, ...props }: Props) {
 
   useEffect(() => {
     setFailed(false);
-  }, [fallbackUrl]);
+  }, [animeId, fallbackUrl]);
 
   return (
     <img
