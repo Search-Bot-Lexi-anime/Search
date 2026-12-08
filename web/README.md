@@ -20,10 +20,9 @@ The display layer may crop with `object-fit: cover` to fit the intended frame; i
 
 Choose each poster, banner and gallery image independently in this order:
 
-1. **Crunchyroll** — first preference when a title-matched image is publicly available and permitted for use.
-2. **Netflix** — use when a suitable Crunchyroll image is unavailable.
-3. **TMDB** — use when neither of the first two sources has a suitable title-matched asset.
-4. **Other platforms** — final fallback when none of the above sources has a suitable asset.
+1. **Primary providers: Crunchyroll and Netflix** — both are the first-choice tier. Use whichever has the best publicly accessible, title-matched asset. If both are available, choose the one with the best match and image quality.
+2. **TMDB** — use only when no suitable Crunchyroll or Netflix asset is available.
+3. **Other platforms** — final fallback when neither the primary providers nor TMDB has a suitable asset.
 
 Do not label an image as Crunchyroll or Netflix solely because the anime streams there. The image itself must be attributable to that source (for example, an official provider asset or a provider-published key visual). Record the source and a useful label alongside gallery entries using `gallery[].source` and `gallery[].label`. Never invent a provider attribution.
 
