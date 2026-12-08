@@ -50,11 +50,12 @@ func (s *apiServer)syncProductionTelegram(ctx context.Context)error{
   webhook=struct{Result struct{URL string `json:"url"`} `json:"result"`}{}
   if err=s.telegram(ctx,"getWebhookInfo",map[string]any{},&webhook);err!=nil||webhook.Result.URL!=origin{return errors.New("Telegram webhook registration could not be verified")}
  }
- var menu struct{Result struct{Type string `json:"type"`;WebApp struct{URL string `json:"url"`} `json:"web_app"`} `json:"result"`}
+ var menu struct{Result struct{Type string `json:"type"`;Text string `json:"text"`;WebApp struct{URL string `json:"url"`} `json:"web_app"`} `json:"result"`}
  if err=s.telegram(ctx,"getChatMenuButton",map[string]any{},&menu);err!=nil{return errors.New("Telegram menu check failed")}
- if menu.Result.Type!="web_app"||menu.Result.WebApp.URL!=app{
-  if err=s.telegram(ctx,"setChatMenuButton",map[string]any{"menu_button":map[string]any{"type":"web_app","text":"Open Mini App","web_app":map[string]string{"url":app}}},nil);err!=nil{return errors.New("Telegram menu setup failed")}
+ if menu.Result.Type!="web_app"||menu.Result.Text!="Index"||menu.Result.WebApp.URL!=app{
+  if err=s.telegram(ctx,"setChatMenuButton",map[string]any{"menu_button":map[string]any{"type":"web_app","text":"Index","web_app":map[string]string{"url":app}}},nil);err!=nil{return errors.New("Telegram menu setup failed")}
  }
+ if err:=s.syncLegacyCommandMenus(ctx);err!=nil{return err}
  return nil
 }
 
