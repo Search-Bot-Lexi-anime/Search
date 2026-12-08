@@ -50,6 +50,7 @@ func newRouterWithWebhookDependencies(client *mongo.Client,dbName,botToken,webho
  r.POST("/telegram/webhook",s.telegramWebhook)
  r.POST("/internal/telegram/activate",s.activateTelegramWebhook)
  r.GET("/internal/worker",s.runScheduledWorker)
+ r.POST("/internal/queue-batch",s.runQueueBatch)
  r.GET("/api/animes",s.listAnimes)
  r.GET("/api/anime/:anime_id",s.getAnime)
  r.GET("/api/search",s.searchAnime)

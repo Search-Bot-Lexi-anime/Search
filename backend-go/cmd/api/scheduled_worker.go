@@ -90,3 +90,23 @@ func(s *apiServer)runScheduledWorker(c *gin.Context){
  if result.More&&queueEnabled(){if err:=s.wakeJobs(ctx,fmt.Sprintf("cron:%d",time.Now().Unix()/60));err!=nil{c.JSON(503,gin.H{"error":"Worker continuation unavailable"});return}}
  c.Header("Cache-Control","no-store");c.JSON(200,gin.H{"ok":true,"batch":result})
 }
+
+// The private Vercel Queue transport invokes a Go HTTP batch. Unlike the daily
+// maintenance cron, this endpoint processes only durable jobs and schedules a
+// uniquely identified continuation, never a once-per-minute cron wake.
+func(s *apiServer)runQueueBatch(c *gin.Context){
+ secret:=strings.TrimSpace(os.Getenv("CRON_SECRET"))
+ provided:=strings.TrimSpace(strings.TrimPrefix(c.GetHeader("Authorization"),"Bearer "))
+ if secret==""{c.JSON(http.StatusServiceUnavailable,gin.H{"error":"Worker authentication is not configured"});return}
+ if subtle.ConstantTimeCompare([]byte(secret),[]byte(provided))!=1{c.JSON(http.StatusForbidden,gin.H{"error":"Unauthorized"});return}
+ ctx,cancel:=context.WithTimeout(c.Request.Context(),40*time.Second);defer cancel()
+ result,err:=s.processScheduledJobs(ctx)
+ if err!=nil{c.JSON(http.StatusServiceUnavailable,gin.H{"error":"Go job batch failed; queue will retry"});return}
+ if result.More{
+  nonce:=make([]byte,12)
+  if _,err=rand.Read(nonce);err!=nil{c.JSON(http.StatusServiceUnavailable,gin.H{"error":"Continuation identifier unavailable"});return}
+  if err=s.publishWake(ctx,"continue:http:"+hex.EncodeToString(nonce),"worker",2);err!=nil{c.JSON(http.StatusServiceUnavailable,gin.H{"error":"Go job continuation failed"});return}
+ }
+ c.Header("Cache-Control","no-store")
+ c.JSON(http.StatusOK,gin.H{"ok":true,"more":result.More})
+}

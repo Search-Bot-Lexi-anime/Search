@@ -1,36 +1,32 @@
 import { handleCallback } from '@vercel/queue';
-import { spawn } from 'node:child_process';
-import { join } from 'node:path';
 
-// Platform transport only. All job, database, Telegram and authorization logic
-// runs in the same reviewed Go binary as the public API. The queue trigger makes
-// THIS function private; it must never be attached to the public Go API function.
+// Vercel Queue calls this private Node transport. All actual job processing,
+// Telegram calls, database updates and retries remain in the authenticated Go API.
+// Do not spawn build-time Go binaries: they are not guaranteed to be bundled in
+// the separate Node function's runtime filesystem.
 export async function POST(request: Request): Promise<Response> {
-  const token = request.headers.get('x-vercel-oidc-token') || process.env.VERCEL_OIDC_TOKEN;
-  const callback = handleCallback(async (message: unknown, metadata) => {
-    const input = JSON.stringify({ wake: message, message_id: metadata.messageId });
-    if (Buffer.byteLength(input) > 65536) throw new Error('Queue payload exceeds the worker limit');
-    await new Promise<void>((resolve, reject) => {
-      const child = spawn(join(process.cwd(), 'bin/queue-worker'), ['queue-worker'], {
-        env: { ...process.env, VERCEL_OIDC_TOKEN: token || '' },
-        stdio: ['pipe', 'pipe', 'pipe'],
-        timeout: 45000,
-        killSignal: 'SIGKILL',
-      });
-      let stdout = '';
-      // The Go entrypoint emits fixed, non-secret result labels only.
-      child.stdout.on('data', (data: Buffer) => { if (stdout.length < 4096) stdout += data.toString(); });
-      child.stderr.resume();
-      child.once('error', () => reject(new Error('Go worker could not start')));
-      child.stdin.on('error', () => { /* close/error reports the worker result */ });
-      child.once('close', (code) => {
-        if (code !== 0) { reject(new Error('Go worker batch failed; retry required')); return; }
-        if (stdout.includes('queue_probe_processed')) console.info('queue_probe_processed', metadata.messageId);
-        else console.info('go_worker_batch_processed', metadata.messageId);
-        resolve();
-      });
-      child.stdin.end(input);
+  const callback = handleCallback(async (_message: unknown, metadata) => {
+    // Preview functions must never drain the production job collections.
+    if (process.env.VERCEL_ENV !== 'production') {
+      console.info('queue_preview_noop', metadata.messageId);
+      return;
+    }
+    const secret = process.env.CRON_SECRET;
+    if (!secret) throw new Error('Go queue worker authentication is unavailable');
+    const base = new URL(process.env.GO_WEBHOOK_ORIGIN || 'https://search-searchbot0.vercel.app');
+    if (base.protocol !== 'https:' || base.username || base.password ||
+        base.pathname !== '/' || base.search || base.hash) {
+      throw new Error('Go queue worker origin is invalid');
+    }
+    const endpoint = new URL('/internal/queue-batch', base);
+    const response = await fetch(endpoint, {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + secret, Accept: 'application/json' },
+      cache: 'no-store',
+      signal: AbortSignal.timeout(45000),
     });
+    if (!response.ok) throw new Error('Go queue batch could not be processed');
+    console.info('go_worker_http_batch_processed', metadata.messageId);
   }, { visibilityTimeoutSeconds: 90 });
   return callback(request);
 }

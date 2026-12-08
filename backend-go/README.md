@@ -7,7 +7,7 @@ The active backend for the website, Telegram Mini App and Telegram bot is `backe
 - Gin API for catalogue, search, saved titles, owner management, artwork, invite links, and readiness checks.
 - Telegram webhook, command/callback handlers, owner settings and durable update deduplication.
 - MongoDB-backed broadcast, share, asset export and invite-cleanup jobs.
-- `api/worker.ts` is a **required Vercel queue transport**, not an old TypeScript backend. It launches the Go worker binary compiled from `cmd/api`.
+- `api/worker.ts` is a **required Vercel queue transport**, not an old TypeScript backend. It sends a signed, authenticated HTTPS request to the Go `/internal/queue-batch` endpoint so the Go backend processes durable jobs without depending on a binary in the Node function bundle.
 - `vercel.json` in this directory contains the Go build, queue trigger and maintenance cron.
 
 ## Development checks

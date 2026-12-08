@@ -1,7 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "installCommand": "npm install --ignore-scripts --no-audit --no-fund",
-  "buildCommand": "mkdir -p bin && go build -o bin/queue-worker ./cmd/api && go build -o \"$VERCEL_OUTPUT_FILE\" ./cmd/api",
+  "buildCommand": "go build -o \"$VERCEL_OUTPUT_FILE\" ./cmd/api",
   "crons": [
     {
       "path": "/internal/worker",
@@ -11,7 +11,6 @@
   "functions": {
     "api/worker.ts": {
       "maxDuration": 60,
-      "includeFiles": "bin/**",
       "experimentalTriggers": [
         {
           "type": "queue/v2beta",
