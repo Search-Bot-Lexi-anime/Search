@@ -13,7 +13,7 @@ export async function POST(request: Request): Promise<Response> {
     }
     const secret = process.env.CRON_SECRET;
     if (!secret) throw new Error('Go queue worker authentication is unavailable');
-    const base = new URL(process.env.GO_WEBHOOK_ORIGIN || 'https://search-searchbot0.vercel.app');
+    const base = new URL('https://search-searchbot0.vercel.app');
     if (base.protocol !== 'https:' || base.username || base.password ||
         base.pathname !== '/' || base.search || base.hash) {
       throw new Error('Go queue worker origin is invalid');
