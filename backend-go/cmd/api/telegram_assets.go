@@ -104,10 +104,11 @@ func(s *apiServer)enqueueAssetJob(ctx context.Context,db *mongo.Database,m tgMes
  lookupErr:=jobs.FindOne(ctx,pending,options.FindOne().SetSort(bson.D{{Key:"created_at",Value:1}})).Decode(&previous)
  if lookupErr==nil {
   if len(panelIDs)>0&&panelIDs[0]>0 {
-   _,err:=jobs.UpdateOne(ctx,bson.M{"_id":previous["_id"],"status":bson.M{"$in":bson.A{"queued","processing"}}},bson.M{"$set":bson.M{"panel_message_id":panelIDs[0],"panel_chat_id":m.Chat.ID}})
+   updated,err:=jobs.UpdateOne(ctx,bson.M{"_id":previous["_id"],"status":bson.M{"$in":bson.A{"queued","processing"}}},bson.M{"$set":bson.M{"panel_message_id":panelIDs[0],"panel_chat_id":m.Chat.ID}})
    if err!=nil{return err}
-  }
-  return s.wakeJobs(ctx,fmt.Sprint(previous["_id"]))
+   if updated.MatchedCount==1{return s.wakeJobs(ctx,fmt.Sprint(previous["_id"]))}
+   // The previous export finished between the lookup and update.
+  }else{return s.wakeJobs(ctx,fmt.Sprint(previous["_id"]))}
  }
  if !errors.Is(lookupErr,mongo.ErrNoDocuments){return lookupErr}
  id:=deterministicJobID(kind,m.Chat.ID,m.MessageID)
