@@ -242,7 +242,7 @@ func(s *apiServer)processBotCallback(ctx context.Context,db *mongo.Database,q tg
   case "add":if err:=s.saveSession(ctx,db,q.From.ID,botSession{Stage:"add_names",ChatID:q.Message.Chat.ID,MessageID:q.Message.MessageID});err!=nil{return err};_=s.answerCallback(ctx,q.ID,"",false);return s.editText(ctx,q.Message.Chat.ID,q.Message.MessageID,"<b><i>ADD ANIME</i></b>\n\n<i>Send all alternate anime names, separated by commas or new lines. Matching will connect every alias to the saved post.</i>",tgReplyMarkup{InlineKeyboard:[][]tgKeyboardButton{{legacyBack("back to settings","settings:home")}}})
   case "show":
    s.clearSession(ctx,db,q.From.ID);_=s.answerCallback(ctx,q.ID,"",false)
-   text,markup,err:=buildAnimePage(ctx,db,0);if err!=nil{return err}
+   _,markup,err:=buildAnimePage(ctx,db,0);if err!=nil{return err}
    total,err:=db.Collection("anime").CountDocuments(ctx,bson.M{});if err!=nil{return err}
    return s.editText(ctx,q.Message.Chat.ID,q.Message.MessageID,legacySavedPageText(0,int(total),true),markup)
   case "start":_=s.answerCallback(ctx,q.ID,"",false);s.clearSession(ctx,db,q.From.ID);return s.showStartSettings(ctx,db,q.Message.Chat.ID,q.Message.MessageID)
