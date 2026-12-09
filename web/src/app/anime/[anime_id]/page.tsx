@@ -133,8 +133,9 @@ export default async function AnimePage({ params }: PageProps) {
             <div className="anime-copy">
               <p className="anime-kicker">LEXI ANIME <span>•</span> TITLE PROFILE</p>
               <div className="anime-format-row">
-                {anime.format ? <span className="anime-format">{anime.format}</span> : null}
+                {anime.rating != null && anime.rating > 0 ? <span className="anime-meta-rating">★ {anime.rating.toFixed(1)}</span> : null}
                 {anime.year ? <span>{anime.year}</span> : null}
+                {anime.format ? <span>{anime.format}</span> : null}
                 {anime.status ? <span>{anime.status}</span> : null}
               </div>
               <h1 id="anime-title">{anime.title}</h1>
@@ -149,9 +150,6 @@ export default async function AnimePage({ params }: PageProps) {
                 ) : null}
               </div>
               <div className="anime-highlights" aria-label="Anime highlights">
-                {anime.rating != null && anime.rating > 0 ? (
-                  <span className="anime-highlight anime-rating"><span aria-hidden="true">★</span> {anime.rating.toFixed(1)} <small>/ 10</small></span>
-                ) : null}
                 {anime.audio ? <span className="anime-highlight"><span aria-hidden="true">♫</span> {anime.audio}</span> : null}
                 {anime.studio ? <span className="anime-highlight"><span aria-hidden="true">✦</span> {anime.studio}</span> : null}
               </div>
