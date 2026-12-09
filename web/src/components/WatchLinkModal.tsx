@@ -12,19 +12,42 @@ export default function WatchLinkModal({target,onClose}:{target:WatchTarget|null
  const [phase,setPhase]=useState<Phase>("loading");
  const [invite,setInvite]=useState("");
  const [message,setMessage]=useState("");
+ const [linkExpired,setLinkExpired]=useState(false);
  const [remaining,setRemaining]=useState(60);
  const [duration,setDuration]=useState(60);
  const [expiresAt,setExpiresAt]=useState(0);
  const [attempt,setAttempt]=useState(0);
  const [copied,setCopied]=useState(false);
  const controllerRef=useRef<AbortController|null>(null);
+
+ useEffect(()=>{
+  if(!target)return;
+  const root=document.documentElement,body=document.body;
+  const scrollY=window.scrollY,scrollX=window.scrollX;
+  const previous={rootOverflow:root.style.overflow,bodyOverflow:body.style.overflow,bodyPosition:body.style.position,bodyTop:body.style.top,bodyLeft:body.style.left,bodyWidth:body.style.width};
+  root.style.overflow="hidden";
+  body.style.overflow="hidden";
+  body.style.position="fixed";
+  body.style.top="-"+scrollY+"px";
+  body.style.left="-"+scrollX+"px";
+  body.style.width="100%";
+  return()=>{
+   root.style.overflow=previous.rootOverflow;
+   body.style.overflow=previous.bodyOverflow;
+   body.style.position=previous.bodyPosition;
+   body.style.top=previous.bodyTop;
+   body.style.left=previous.bodyLeft;
+   body.style.width=previous.bodyWidth;
+   window.scrollTo({top:scrollY,left:scrollX,behavior:"instant"});
+  };
+ },[Boolean(target)]);
  useEffect(()=>{
   if(!target){controllerRef.current?.abort();return;}
   let live=true;
   const controller=new AbortController();
   controllerRef.current=controller;
   const timeout=window.setTimeout(()=>controller.abort(),55000);
-  setPhase("loading");setInvite("");setMessage("");setCopied(false);setRemaining(60);
+  setPhase("loading");setInvite("");setMessage("");setLinkExpired(false);setCopied(false);setRemaining(60);
   void (async()=>{
    try{
     const response=await fetch("/api/get-channel-link",{
@@ -53,14 +76,15 @@ export default function WatchLinkModal({target,onClose}:{target:WatchTarget|null
    }catch(e){
     if(!live)return;
     setPhase("expired");
-    setMessage(controller.signal.aborted?"The request timed out. Tap Retry to generate a new link.":e instanceof Error?e.message:"Unable to generate a Telegram invite link.");
+    setLinkExpired(false);
+    setMessage("");
    }
   })();
   return()=>{live=false;window.clearTimeout(timeout);controller.abort();};
  },[target?.animeId,target?.seasonNo,target?.title,attempt]);
  useEffect(()=>{
   if(phase!=="active"||!expiresAt)return;
-  const tick=()=>{const left=Math.max(0,Math.ceil((expiresAt-Date.now())/1000));setRemaining(left);if(left===0){setPhase("expired");setInvite("");setMessage("The invite link has expired. Tap Retry to generate a new link.")}};
+  const tick=()=>{const left=Math.max(0,Math.ceil((expiresAt-Date.now())/1000));setRemaining(left);if(left===0){setPhase("expired");setInvite("");setLinkExpired(true);setMessage("Your invite link has expired.")}};
   tick();const interval=window.setInterval(tick,250);
   return()=>window.clearInterval(interval);
  },[phase,expiresAt]);
@@ -84,10 +108,10 @@ export default function WatchLinkModal({target,onClose}:{target:WatchTarget|null
     <h4 id="timerAnimeName">{target.title}</h4><p className="lx-link-sub">Open the channel to continue</p>
     <div className="lx-link-ring"><svg viewBox="0 0 120 120" width="128" height="128" aria-hidden="true"><circle cx="60" cy="60" r="54" fill="none" stroke="rgba(255,255,255,.08)" strokeWidth="7"/><circle className="lx-link-ring-progress" cx="60" cy="60" r="54" fill="none" stroke="#ff5e00" strokeWidth="7" strokeLinecap="round" strokeDasharray={RING} strokeDashoffset={RING*(1-remaining/duration)}/></svg><div className="lx-link-time"><strong id="timerText">{time}</strong><span>LEFT</span></div></div>
     <p className="lx-link-note">This invite link is valid for one user and Automatically Expired After 1 Min.</p>
-    <a id="telegramDeepLink" className="lx-link-join" href={invite} target="_blank" rel="noopener noreferrer" onClick={open}>Join Telegram Channel ↗</a>
+    <a id="telegramDeepLink" className="lx-link-join" href={invite} target="_blank" rel="noopener noreferrer" onClick={open}>Join Channel ↗</a>
     <button id="copyLinkBtn" type="button" className="lx-link-copy" onClick={()=>void copy()}>{copied?"Copied!":"Copy Invite Link"}</button>
    </div>}
-   {phase==="expired"&&<div id="timerExpired" className="lx-link-expired" role="alert"><div className="lx-link-expired-icon">⏱</div><h4>Link unavailable</h4><p id="timerErrorText">{message||"We couldn't create the invite link. Please try again."}</p><button id="retryLinkBtn" type="button" onClick={retry}>Retry</button></div>}
+   {phase==="expired"&&<div id="timerExpired" className="lx-link-expired" role="alert"><div className="lx-link-expired-icon">⏱</div><h4>{linkExpired?"Link Expired":"Unable to generate link"}</h4>{linkExpired&&<p id="timerErrorText">{message}</p>}<button id="retryLinkBtn" type="button" onClick={retry}>{linkExpired?"Get Again":"Retry"}</button></div>}
   </div>
  </div>;
 }
