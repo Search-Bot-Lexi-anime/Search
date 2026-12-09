@@ -336,8 +336,9 @@ html[data-telegram="true"] body{background:#000}
   display:block;
   width:100%;
   height:100%;
-  object-fit:cover;
-  object-position:center;
+  object-fit:contain;
+  object-position:right center;
+  background:#090a10;
 }
 .lx-detail-hero{
   height:auto;

@@ -21,9 +21,12 @@ test("banner manifest maps every catalogue entry to a unique WebP in Banners/ban
   assert.equal(repositoryBannerFilename("my-unique-skill-makes-me-op-even-at-level-1"), "Unique Skill makes me op.webp");
 });
 
-test("homepage, title details and social metadata use repository banners", () => {
+test("homepage hero carousel uses portrait repository posters, while title details keep repository banners", () => {
+  assert.ok(miniClient.includes("repositoryPosterSrc"));
+  assert.ok(miniClient.includes("src={heroPosterSrc||undefined}"));
+  assert.ok(miniClient.includes("const imageUrl=repositoryPosterSrc(next.anime_id)"));
+  assert.ok(!miniClient.includes("src={heroBannerSrc}"));
   assert.ok(miniClient.includes("repositoryBannerSrc"));
-  assert.ok(miniClient.includes("src={heroBannerSrc}"));
   assert.ok(miniClient.includes("src={selectedBannerSrc}"));
   assert.ok(animePage.includes("repositoryBannerSrc"));
   assert.ok(animePage.includes("src={bannerSrc}"));

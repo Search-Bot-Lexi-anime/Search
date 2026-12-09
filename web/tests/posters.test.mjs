@@ -20,7 +20,12 @@ test("poster manifest maps all 141 catalogue IDs to unique current repository fi
  }
  assert.equal(repositoryPosterFilename("black-clover-sword-of-the-wizard-king"),"Black Clover Sword of the Wizard King.webp");
  assert.equal(repositoryPosterFilename("lookism"),"Lookism.webp");
- assert.equal(repositoryPosterFilename("mushoku-tensei-jobless-reincarnation"),"Mushoku Tensei Jobless Reincarnation.webp");
+ assert.equal(repositoryPosterFilename("mushoku-tensei-jobless-reincarnation"),"mushoku Tensei.webp");
+ assert.equal(repositoryPosterFilename("demon-slayer-mugen-train"),"Demon Slayer - The Movie (Mugen Train).webp");
+ assert.equal(repositoryPosterFilename("even-given-the-worthless-appraiser-class-i-m-actually-the-strongest"),"Even Given the Worthless Appraiser Class.webp");
+ assert.equal(repositoryPosterFilename("even-though-i-m-a-super-timid-noble-girl-i-accepted-the-bet-from-my-cunning-fianc"),"Even Though I'm a Super Timid Noble Girl.webp");
+ assert.equal(repositoryPosterFilename("i-got-a-cheat-skill-in-another-world-and-became-unrivaled-in-the-real-world-too"),"I Got a Cheat Skill in Another World.webp");
+ assert.equal(repositoryPosterFilename("lookism"),"lookismm.webp");
 });
 
 test("poster rendering has no third-party source or MongoDB fallback", () => {
