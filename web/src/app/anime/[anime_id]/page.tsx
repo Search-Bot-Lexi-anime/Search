@@ -123,7 +123,7 @@ export default async function AnimePage({ params }: PageProps) {
       <article className="anime-article">
         <section className="anime-hero" aria-labelledby="anime-title">
           {bannerSrc ? (
-            <picture className="anime-backdrop-picture"><img className="anime-backdrop" src={bannerSrc} alt="" fetchPriority="high" draggable={false} /></picture>
+            <picture className="anime-backdrop-picture"><img className="anime-backdrop-blur" src={bannerSrc} alt="" aria-hidden="true" fetchPriority="high" draggable={false} /><img className="anime-backdrop" src={bannerSrc} alt="" fetchPriority="high" draggable={false} /></picture>
           ) : null}
           <div className="anime-hero-shade" />
           <div className="anime-hero-content">
