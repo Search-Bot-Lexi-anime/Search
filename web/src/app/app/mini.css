@@ -444,3 +444,7 @@ html[data-telegram="true"] body{background:#000}
   cursor:pointer;
 }
 .lexi-classic .lx-featured button{cursor:pointer}
+
+
+/* Hero artwork: anchor the lower crop at the progress-indicator line, centered horizontally. */
+.lexi-classic .lx-featured-art img{object-fit:cover;object-position:center bottom}
