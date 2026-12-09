@@ -155,6 +155,11 @@ export default async function AnimePage({ params }: PageProps) {
                 {anime.audio ? <span className="anime-highlight"><span aria-hidden="true">♫</span> {anime.audio}</span> : null}
                 {anime.studio ? <span className="anime-highlight"><span aria-hidden="true">✦</span> {anime.studio}</span> : null}
               </div>
+              {tags.length ? (
+                <ul className="anime-tags anime-hero-tags" aria-label="Genres">
+                  {tags.map((tag) => <li key={tag}>{tag}</li>)}
+                </ul>
+              ) : null}
             </div>
           </div>
           <div className="anime-hero-bottom" />
@@ -208,15 +213,6 @@ export default async function AnimePage({ params }: PageProps) {
               </section>
             ) : null}
 
-            {tags.length ? (
-              <section className="anime-panel anime-tags-section">
-                <div className="anime-section-heading">
-                  <span className="anime-section-index">04</span>
-                  <div><p className="anime-overline">EXPLORE THE VIBE</p><h2>Genres & categories</h2></div>
-                </div>
-                <ul className="anime-tags">{tags.map((tag) => <li key={tag}>{tag}</li>)}</ul>
-              </section>
-            ) : null}
           </div>
 
           <aside className="anime-sidebar">
