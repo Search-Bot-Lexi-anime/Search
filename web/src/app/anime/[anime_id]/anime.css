@@ -431,3 +431,40 @@
   .anime-page .anime-highlights{gap:6px;margin:0}
   .anime-page .anime-content{margin-top:15px}
 }
+
+
+/* Backdrop fill must be derived from the actual artwork, never a solid blue fallback. */
+.anime-page .anime-backdrop-picture{
+  background:transparent!important;
+}
+.anime-page .anime-backdrop-blur{
+  inset:-28px;
+  width:calc(100% + 56px);
+  height:calc(100% + 56px);
+  object-fit:cover;
+  object-position:top right;
+  filter:blur(30px) saturate(1.35);
+  opacity:1;
+  transform:scale(1.10);
+}
+.anime-page .anime-backdrop-picture .anime-backdrop{
+  object-fit:contain;
+  object-position:top right;
+}
+@media(max-width:767px){
+  .anime-page .anime-backdrop-picture{background:transparent!important}
+  .anime-page .anime-backdrop-blur{
+    inset:-28px;
+    width:calc(100% + 56px);
+    height:calc(100% + 56px);
+    object-fit:cover;
+    object-position:top right;
+    filter:blur(30px) saturate(1.35);
+    opacity:1;
+    transform:scale(1.10);
+  }
+  .anime-page .anime-backdrop-picture .anime-backdrop{
+    object-fit:contain;
+    object-position:top right;
+  }
+}
