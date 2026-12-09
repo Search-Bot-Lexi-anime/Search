@@ -569,3 +569,53 @@
     gap:20px;
   }
 }
+
+
+/* Final backdrop alignment and edge-only artwork/blue blending. */
+.anime-page .anime-backdrop-picture{
+  background:#102b55!important;
+  isolation:isolate;
+}
+.anime-page .anime-backdrop-blur{
+  inset:-30px;
+  width:calc(100% + 60px);
+  height:calc(100% + 60px);
+  object-fit:cover;
+  object-position:top center;
+  filter:blur(28px) saturate(1.9) brightness(.92);
+  opacity:.95;
+  transform:scale(1.12);
+  -webkit-mask-image:radial-gradient(ellipse 78% 72% at 50% 42%,transparent 48%,rgba(0,0,0,.22) 67%,#000 100%);
+  mask-image:radial-gradient(ellipse 78% 72% at 50% 42%,transparent 48%,rgba(0,0,0,.22) 67%,#000 100%);
+}
+.anime-page .anime-backdrop-picture .anime-backdrop{
+  object-fit:contain;
+  object-position:top center;
+}
+.anime-page .anime-poster-frame{
+  transform:translateY(2px);
+}
+@media(max-width:767px){
+  .anime-page .anime-backdrop-picture{
+    background:#102b55!important;
+  }
+  .anime-page .anime-backdrop-blur{
+    inset:-30px;
+    width:calc(100% + 60px);
+    height:calc(100% + 60px);
+    object-fit:cover;
+    object-position:top center;
+    filter:blur(28px) saturate(1.9) brightness(.92);
+    opacity:.95;
+    transform:scale(1.12);
+    -webkit-mask-image:radial-gradient(ellipse 78% 72% at 50% 42%,transparent 48%,rgba(0,0,0,.22) 67%,#000 100%);
+    mask-image:radial-gradient(ellipse 78% 72% at 50% 42%,transparent 48%,rgba(0,0,0,.22) 67%,#000 100%);
+  }
+  .anime-page .anime-backdrop-picture .anime-backdrop{
+    object-fit:contain;
+    object-position:top center;
+  }
+  .anime-page .anime-poster-frame{
+    transform:translateY(2px);
+  }
+}
