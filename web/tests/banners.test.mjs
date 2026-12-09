@@ -21,11 +21,11 @@ test("banner manifest maps every catalogue entry to a unique WebP in Banners/ban
   assert.equal(repositoryBannerFilename("my-unique-skill-makes-me-op-even-at-level-1"), "Unique Skill makes me op.webp");
 });
 
-test("homepage hero carousel uses portrait repository posters, while title details keep repository banners", () => {
+test("homepage hero uses posters in portrait and matching repository banners in landscape", () => {
   assert.ok(miniClient.includes("repositoryPosterSrc"));
   assert.ok(miniClient.includes("src={heroPosterSrc||undefined}"));
-  assert.ok(miniClient.includes("const imageUrl=repositoryPosterSrc(next.anime_id)"));
-  assert.ok(!miniClient.includes("src={heroBannerSrc}"));
+  assert.ok(miniClient.includes('media="(orientation: landscape)" srcSet={heroBannerSrc||heroPosterSrc||undefined}'));
+  assert.ok(miniClient.includes("const heroBannerSrc=heroAnime?repositoryBannerSrc(heroAnime.anime_id):undefined"));
   assert.ok(miniClient.includes("repositoryBannerSrc"));
   assert.ok(miniClient.includes("src={selectedBannerSrc}"));
   assert.ok(animePage.includes("repositoryBannerSrc"));
@@ -38,7 +38,8 @@ test("hero swipes update immediately and animate the incoming poster and content
   const showFeature = miniClient.slice(miniClient.indexOf("const showFeature="), miniClient.indexOf("const shown="));
   assert.ok(showFeature.includes("setFeatureIndex(normalized)"));
   assert.ok(!showFeature.includes("await image.decode"));
-  assert.ok(showFeature.includes("Warm the next two poster images"));
+  assert.ok(showFeature.includes("Warm both responsive hero assets"));
+  assert.ok(showFeature.includes("repositoryPosterSrc(anime.anime_id),repositoryBannerSrc(anime.anime_id)"));
   assert.ok(miniClient.includes('className="lx-hero-slide-image"'));
   assert.ok(miniClient.includes('className="lx-featured-content lx-hero-slide-content"'));
   assert.ok((miniClient.match(/onTouchEnd=/g) || []).length > 0);
