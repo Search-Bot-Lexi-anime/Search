@@ -468,3 +468,104 @@
     object-position:top right;
   }
 }
+
+
+/* Refined hero metadata, frosted genre chips and controlled Storyline spacing. */
+.anime-page .anime-hero{
+  isolation:isolate;
+}
+.anime-page .anime-hero::after{
+  content:"";
+  position:absolute;
+  z-index:1;
+  left:0;
+  right:0;
+  bottom:0;
+  height:80px;
+  pointer-events:none;
+  background:linear-gradient(180deg,rgba(8,9,13,0) 0%,rgba(8,9,13,.58) 55%,#08090d 100%);
+}
+.anime-page .anime-hero-content{
+  gap:20px;
+  padding-bottom:20px;
+}
+.anime-page .anime-format-row{
+  transform:translateY(-5px);
+}
+.anime-page .anime-meta-rating{
+  color:#ffd27b;
+  font-weight:800;
+}
+.anime-page .anime-format-row>span+span:before{
+  content:"•";
+  margin-right:10px;
+  color:rgba(255,255,255,.5);
+}
+.anime-page .anime-format-row .anime-format{
+  padding:0;
+  border:0;
+  border-radius:0;
+  background:transparent;
+  color:#c0c2cc;
+  font-size:inherit;
+  letter-spacing:0;
+}
+.anime-page .anime-hero-tags{
+  order:8;
+  transform:translateY(-10px);
+  display:flex;
+  flex-wrap:wrap;
+  gap:9px;
+  width:100%;
+  margin:0;
+  padding:0;
+  list-style:none;
+}
+.anime-page .anime-hero-tags li{
+  padding:8px 13px;
+  border:1px solid rgba(255,255,255,.22);
+  border-radius:999px;
+  background:rgba(235,242,255,.12);
+  color:rgba(255,255,255,.94);
+  font-size:11px;
+  font-weight:650;
+  line-height:1.2;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 5px 18px rgba(0,0,0,.12);
+  -webkit-backdrop-filter:blur(18px) saturate(1.65);
+  backdrop-filter:blur(18px) saturate(1.65);
+}
+.anime-page .anime-content{
+  margin-top:20px;
+}
+.anime-page .anime-content-main{
+  gap:20px;
+}
+.anime-page .anime-content-main>.anime-synopsis{
+  margin-top:0;
+}
+.anime-page .anime-panel{
+  margin-bottom:0;
+}
+@media(max-width:767px){
+  .anime-page .anime-hero-content{
+    gap:20px;
+    padding-bottom:20px;
+  }
+  .anime-page .anime-format-row{
+    transform:translateY(-5px);
+  }
+  .anime-page .anime-hero-tags{
+    gap:8px;
+    transform:translateY(-10px);
+  }
+  .anime-page .anime-hero-tags li{
+    padding:7px 11px;
+    font-size:10px;
+  }
+  .anime-page .anime-content{
+    margin-top:20px;
+  }
+  .anime-page .anime-content-main{
+    gap:20px;
+  }
+}
