@@ -4,6 +4,7 @@ import (
  "context"
  "errors"
  "fmt"
+ "log"
  "strconv"
  "strings"
  "time"
@@ -32,11 +33,29 @@ type broadcastJob struct {
  PanelChatID int64 `bson:"panel_chat_id"`
  PanelMessageID int64 `bson:"panel_message_id"`
 }
+func broadcastKeyboardStats(markup tgReplyMarkup)(buttons,urlButtons int){
+ for _,row:=range markup.InlineKeyboard{for _,button:=range row{buttons++;if strings.TrimSpace(button.URL)!=""{urlButtons++}}};return
+}
+func broadcastPinNoticeID(chatID,messageID int64)string{return fmt.Sprintf("%d:%d",chatID,messageID)}
+func(s *apiServer)cleanupBroadcastPinNotice(ctx context.Context,db *mongo.Database,serviceMessage tgMessage)error{
+ if serviceMessage.PinnedMessage==nil||serviceMessage.Chat.ID==0||serviceMessage.MessageID<=0||serviceMessage.PinnedMessage.MessageID<=0{return nil}
+ key:=broadcastPinNoticeID(serviceMessage.Chat.ID,serviceMessage.PinnedMessage.MessageID)
+ var notice struct{ChatID int64 `bson:"chat_id"`;PinnedMessageID int64 `bson:"pinned_message_id"`}
+ err:=db.Collection("telegram_broadcast_pin_notices").FindOne(ctx,bson.M{"_id":key}).Decode(&notice)
+ if errors.Is(err,mongo.ErrNoDocuments){return nil};if err!=nil{return fmt.Errorf("find broadcast pin notice: %w",err)}
+ if err:=s.telegram(ctx,"deleteMessage",bson.M{"chat_id":serviceMessage.Chat.ID,"message_id":serviceMessage.MessageID},nil);err!=nil{
+  log.Printf("telegram broadcast pin notice cleanup failed chat_id=%d pinned_message_id=%d service_message_id=%d: %v",serviceMessage.Chat.ID,serviceMessage.PinnedMessage.MessageID,serviceMessage.MessageID,err);return err
+ }
+ if _,err:=db.Collection("telegram_broadcast_pin_notices").DeleteOne(ctx,bson.M{"_id":key});err!=nil{return fmt.Errorf("remove broadcast pin notice marker: %w",err)}
+ log.Printf("telegram broadcast pin notice removed chat_id=%d pinned_message_id=%d service_message_id=%d",serviceMessage.Chat.ID,serviceMessage.PinnedMessage.MessageID,serviceMessage.MessageID)
+ return nil
+}
 func(s *apiServer)enqueueBroadcast(ctx context.Context,db *mongo.Database,sourceChatID,sourceMessageID int64,pin bool,replyMarkup tgReplyMarkup,requestKeys ...string)error{
  if sourceChatID==0||sourceMessageID==0{return errors.New("broadcast source message is missing")}
  kind:="broadcast";if pin{kind="pbroadcast"};id:=deterministicJobID(kind,sourceChatID,sourceMessageID);if len(requestKeys)>0&&requestKeys[0]!=""{id=requestKeys[0]}
  fields:=bson.M{"source_chat_id":sourceChatID,"source_message_id":sourceMessageID,"owner_id":sourceChatID,"pin":pin,"status":"queued","created_at":time.Now().UTC(),"attempts":0}
  if len(replyMarkup.InlineKeyboard)>0{fields["reply_markup"]=replyMarkup}
+ buttons,urlButtons:=broadcastKeyboardStats(replyMarkup);log.Printf("telegram %s queued source_chat_id=%d source_message_id=%d inline_buttons=%d url_buttons=%d",kind,sourceChatID,sourceMessageID,buttons,urlButtons)
  if len(requestKeys)>2{
   chat,err1:=strconv.ParseInt(requestKeys[1],10,64)
   panel,err2:=strconv.ParseInt(requestKeys[2],10,64)
@@ -72,8 +91,14 @@ func(s *apiServer)processBroadcastJob(ctx context.Context,db *mongo.Database,job
   delivered,failed,pinned,pinFailed:=int64(0),int64(0),int64(0),int64(0)
   if parseErr!=nil||userID<=0{failed=1}else{
    callCtx,cancel:=context.WithTimeout(ctx,8*time.Second);var sent struct{Result tgSentMessage `json:"result"`};payload:=broadcastCopyPayload(userID,job);sendErr:=s.telegram(callCtx,"copyMessage",payload,&sent);cancel()
-   if sendErr!=nil{if !broadcastRecipientPermanent(sendErr){return sendErr};failed=1;if _,err:=db.Collection("users").UpdateOne(ctx,bson.M{"_id":row.ID},bson.M{"$set":bson.M{"active":false}});err!=nil{return err}}else{
-    delivered=1;if job.Pin{pinCtx,pinCancel:=context.WithTimeout(ctx,4*time.Second);pinErr:=s.telegram(pinCtx,"pinChatMessage",bson.M{"chat_id":userID,"message_id":sent.Result.MessageID,"disable_notification":true},nil);pinCancel();if pinErr!=nil{pinFailed=1}else{pinned=1}}
+   if sendErr!=nil{log.Printf("telegram broadcast copyMessage failed source_chat_id=%d source_message_id=%d inline_buttons=%d url_buttons=%d: %v",job.SourceChatID,job.SourceMessageID,func()int{n,_:=broadcastKeyboardStats(job.ReplyMarkup);return n}(),func()int{_,n:=broadcastKeyboardStats(job.ReplyMarkup);return n}(),sendErr);if !broadcastRecipientPermanent(sendErr){return sendErr};failed=1;if _,err:=db.Collection("users").UpdateOne(ctx,bson.M{"_id":row.ID},bson.M{"$set":bson.M{"active":false}});err!=nil{return err}}else{
+    delivered=1;if job.Pin{
+     noticeKey:=broadcastPinNoticeID(userID,sent.Result.MessageID)
+     _,noticeErr:=db.Collection("telegram_broadcast_pin_notices").UpdateOne(ctx,bson.M{"_id":noticeKey},bson.M{"$setOnInsert":bson.M{"chat_id":userID,"pinned_message_id":sent.Result.MessageID,"created_at":time.Now().UTC()}},options.Update().SetUpsert(true))
+     if noticeErr!=nil{log.Printf("telegram broadcast pin notice marker failed chat_id=%d message_id=%d: %v",userID,sent.Result.MessageID,noticeErr)}
+     pinCtx,pinCancel:=context.WithTimeout(ctx,4*time.Second);pinErr:=s.telegram(pinCtx,"pinChatMessage",bson.M{"chat_id":userID,"message_id":sent.Result.MessageID,"disable_notification":true},nil);pinCancel()
+     if pinErr!=nil{pinFailed=1;_,_=db.Collection("telegram_broadcast_pin_notices").DeleteOne(context.WithoutCancel(ctx),bson.M{"_id":noticeKey});log.Printf("telegram broadcast pin failed chat_id=%d message_id=%d: %v",userID,sent.Result.MessageID,pinErr)}else{pinned=1}
+    }
    }
   }
   // Advance only after success or terminal recipient failure. A crash after
