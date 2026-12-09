@@ -6,16 +6,21 @@ import { posterFiles, repositoryPosterFilename, repositoryPosterSrc } from "../s
 
 const posterComponent = await readFile(new URL("../src/components/PosterImage.tsx", import.meta.url),"utf8");
 
-test("poster manifest has all 141 verified repository-only file paths", () => {
+test("poster manifest maps all 141 catalogue IDs to unique current repository files", () => {
  assert.equal(Object.keys(posterFiles).length,141);
+ const values = Object.values(posterFiles);
+ assert.equal(values.filter(name => name.endsWith(".webp")).length,140);
+ assert.equal(values.filter(name => name.endsWith(".png")).length,1);
+ assert.equal(new Set(values).size,141);
  for (const [id,filename] of Object.entries(posterFiles)) {
-  assert.ok(filename.endsWith(".jpg") || filename.endsWith(".png") || filename.endsWith(".webp"));
+  assert.ok(filename.endsWith(".webp") || filename.endsWith(".png"));
   assert.ok(!filename.includes("/") && !filename.includes(String.fromCharCode(92)));
   assert.equal(repositoryPosterFilename(id),filename);
   assert.equal(repositoryPosterSrc(id), "https://raw.githubusercontent.com/Search-Bot-Lexi-anime/Posters/main/posters/"+encodeURIComponent(filename));
  }
- assert.equal(repositoryPosterFilename("black-clover-sword-of-the-wizard-king"),"Black Clover Sword of the Wizard King Poster.jpg");
- assert.equal(repositoryPosterSrc("black-clover-sword-of-the-wizard-king"),"https://raw.githubusercontent.com/Search-Bot-Lexi-anime/Posters/main/posters/Black%20Clover%20Sword%20of%20the%20Wizard%20King%20Poster.jpg");
+ assert.equal(repositoryPosterFilename("black-clover-sword-of-the-wizard-king"),"Black Clover Sword of the Wizard King.webp");
+ assert.equal(repositoryPosterFilename("lookism"),"Lookism.webp");
+ assert.equal(repositoryPosterFilename("mushoku-tensei-jobless-reincarnation"),"Mushoku Tensei Jobless Reincarnation.webp");
 });
 
 test("poster rendering has no third-party source or MongoDB fallback", () => {
@@ -26,22 +31,10 @@ test("poster rendering has no third-party source or MongoDB fallback", () => {
  assert.ok(!posterComponent.includes("fetch("));
 });
 
-const miniClient = await readFile(
-  new URL("../src/app/app/MiniAppClient.tsx", import.meta.url),
-  "utf8",
-);
-const animePage = await readFile(
-  new URL("../src/app/anime/[anime_id]/page.tsx", import.meta.url),
-  "utf8",
-);
-const manager = await readFile(
-  new URL("../src/app/manage/ManageClient.tsx", import.meta.url),
-  "utf8",
-);
-const miniCss = await readFile(
-  new URL("../src/app/app/mini.css", import.meta.url),
-  "utf8",
-);
+const miniClient = await readFile(new URL("../src/app/app/MiniAppClient.tsx", import.meta.url),"utf8");
+const animePage = await readFile(new URL("../src/app/anime/[anime_id]/page.tsx", import.meta.url),"utf8");
+const manager = await readFile(new URL("../src/app/manage/ManageClient.tsx", import.meta.url),"utf8");
+const miniCss = await readFile(new URL("../src/app/app/mini.css", import.meta.url),"utf8");
 
 test("homepage hero and in-app detail use dedicated mobile and desktop banners", () => {
   assert.match(miniClient, /srcSet=\{heroAnime\.mobile_banner_url\}\/?>\s*<img src=\{heroAnime\.banner_url\}/);
