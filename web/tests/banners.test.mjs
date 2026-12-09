@@ -32,3 +32,15 @@ test("homepage hero carousel uses portrait repository posters, while title detai
   assert.ok(animePage.includes("src={bannerSrc}"));
   assert.ok(animePage.includes("const image = repositoryBannerSrc(anime.anime_id)"));
 });
+
+
+test("hero swipes update immediately and animate the incoming poster and content", () => {
+  const showFeature = miniClient.slice(miniClient.indexOf("const showFeature="), miniClient.indexOf("const shown="));
+  assert.ok(showFeature.includes("setFeatureIndex(normalized)"));
+  assert.ok(!showFeature.includes("await image.decode"));
+  assert.ok(showFeature.includes("Warm the next two poster images"));
+  assert.ok(miniClient.includes('className="lx-hero-slide-image"'));
+  assert.ok(miniClient.includes('className="lx-featured-content lx-hero-slide-content"'));
+  assert.ok((miniClient.match(/onTouchEnd=/g) || []).length > 0);
+  assert.ok((await readFile(new URL("../src/app/app/mini.css", import.meta.url), "utf8")).includes("@keyframes lxHeroPosterEnter"));
+});
