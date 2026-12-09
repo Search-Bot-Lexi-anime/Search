@@ -13,11 +13,12 @@ test("See All opens its own section instead of unfiltered Browse",()=>{
  assert.match(client,/setTab\("section"\)/);
  assert.match(client,/getSectionItems\(sectionKey\)\.map/);
 });
-test("responsive Hero uses portrait mobile and wide desktop banner, not poster always",()=>{
+test("homepage hero uses repository-backed landscape banners",()=>{
  const client=read("src/app/app/MiniAppClient.tsx");
- assert.match(client,/media="\(max-width:767px\)" srcSet=\{heroAnime\.mobile_banner_url/);
- assert.match(client,/src=\{heroAnime\.banner_url\}/);
- assert.doesNotMatch(client,/heroAnime\.banner_url\|\|heroAnime\.mobile_banner_url/);
+ assert.ok(client.includes("repositoryBannerSrc"));
+ assert.match(client,/src=\\{heroBannerSrc\\}/);
+ assert.doesNotMatch(client,/src=\\{heroAnime\\.banner_url\\}/);
+ assert.match(client,/const heroBannerSrc=heroAnime\\?\\(repositoryBannerSrc\\(heroAnime\\.anime_id\\)/);
 });
 test("drawer removes Explore Anime and outside gestures are consumed without clicking behind",()=>{
  const client=read("src/app/app/MiniAppClient.tsx");
