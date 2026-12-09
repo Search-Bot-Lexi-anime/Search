@@ -451,7 +451,7 @@ html[data-telegram="true"] body{background:#000}
 
 
 /* Homepage hero: lower the artwork by 25px and stagger each text/action row downward. */
-.lexi-classic .lx-featured-art img{translate:0 25px}
+.lexi-classic .lx-featured-art img{translate:0 -15px}
 .lexi-classic .lx-featured-content h1{translate:0 32px}
 .lexi-classic .lx-featured-content .lx-featured-genre{translate:0 24px}
 .lexi-classic .lx-featured-content .lx-featured-desc{translate:0 16px}
