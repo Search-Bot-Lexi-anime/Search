@@ -36,15 +36,18 @@ const animePage = await readFile(new URL("../src/app/anime/[anime_id]/page.tsx",
 const manager = await readFile(new URL("../src/app/manage/ManageClient.tsx", import.meta.url),"utf8");
 const miniCss = await readFile(new URL("../src/app/app/mini.css", import.meta.url),"utf8");
 
-test("homepage hero and in-app detail use dedicated mobile and desktop banners", () => {
-  assert.match(miniClient, /srcSet=\{heroAnime\.mobile_banner_url\}\/?>\s*<img src=\{heroAnime\.banner_url\}/);
-  assert.match(miniClient, /srcSet=\{selected\.mobile_banner_url\}\/?>\s*<img src=\{selected\.banner_url\}/);
-  assert.doesNotMatch(miniClient, /mobile_banner_url\s*\|\|\s*[^}]*poster_url/);
+test("homepage hero and in-app detail use repository-backed landscape banners", () => {
+  assert.ok(miniClient.includes("repositoryBannerSrc"));
+  assert.match(miniClient, /src=\\{heroBannerSrc\\}/);
+  assert.match(miniClient, /src=\\{selectedBannerSrc\\}/);
+  assert.doesNotMatch(miniClient, /src=\\{heroAnime\\.banner_url\\}/);
+  assert.doesNotMatch(miniClient, /src=\\{selected\\.banner_url\\}/);
 });
 
-test("standalone anime backdrop uses only the dedicated banner fields", () => {
-  assert.match(animePage, /srcSet=\{anime\.mobile_banner_url\}\/?>\s*<img className="anime-backdrop" src=\{anime\.banner_url\}/);
-  assert.doesNotMatch(animePage, /mobile_banner_url\s*\|\|\s*[^}]*poster_url/);
+test("standalone anime backdrop and social preview use repository banner mapping", () => {
+  assert.ok(animePage.includes("repositoryBannerSrc"));
+  assert.match(animePage, /src=\\{bannerSrc\\}/);
+  assert.match(animePage, /const image = repositoryBannerSrc\\(anime\\.anime_id\\)/);
 });
 
 test("owner manager is banner-only and uses repository poster mapping", () => {

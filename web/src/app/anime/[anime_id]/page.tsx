@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import "./anime.css";
 import PosterImage from "@/components/PosterImage";
+import { repositoryBannerSrc } from "@/lib/bannerRepository";
 import AnimeActions from "./AnimeActions";
 import { cleanSynopsis } from "@/lib/cleanSynopsis";
 
@@ -60,7 +61,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const canonical = process.env.NEXT_PUBLIC_SITE_URL
     ? new URL("/anime/" + encodeURIComponent(anime.anime_id), process.env.NEXT_PUBLIC_SITE_URL).toString()
     : undefined;
-  const image = anime.banner_url;
+  const image = repositoryBannerSrc(anime.anime_id) || anime.banner_url;
 
   return {
     title: anime.title,
@@ -91,6 +92,7 @@ export default async function AnimePage({ params }: PageProps) {
   const anime = await getAnime(anime_id);
   if (!anime) notFound();
 
+  const bannerSrc = repositoryBannerSrc(anime.anime_id) || anime.banner_url || anime.mobile_banner_url;
   const tags = Array.from(new Set([...(anime.genres || []), ...(anime.categories || [])]))
     .map((tag) => tag.trim())
     .filter(Boolean)
@@ -120,8 +122,8 @@ export default async function AnimePage({ params }: PageProps) {
 
       <article className="anime-article">
         <section className="anime-hero" aria-labelledby="anime-title">
-          {anime.banner_url && anime.mobile_banner_url ? (
-            <picture className="anime-backdrop-picture"><source media="(max-width: 767px)" srcSet={anime.mobile_banner_url}/><img className="anime-backdrop" src={anime.banner_url} alt="" fetchPriority="high" draggable={false} /></picture>
+          {bannerSrc ? (
+            <picture className="anime-backdrop-picture"><img className="anime-backdrop" src={bannerSrc} alt="" fetchPriority="high" draggable={false} /></picture>
           ) : null}
           <div className="anime-hero-shade" />
           <div className="anime-hero-content">
