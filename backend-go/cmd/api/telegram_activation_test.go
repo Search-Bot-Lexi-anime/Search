@@ -26,7 +26,7 @@ func TestProductionGoWebhookCutoverKeepsPendingUpdates(t *testing.T){
   switch method{
   case "getWebhookInfo":
    webhookReads++
-   if webhookReads==1{result=`{"ok":true,"result":{"url":"https://old.example/telegram/webhook"}}`}else{result=`{"ok":true,"result":{"url":"https://search-searchbot0.vercel.app/telegram/webhook"}}`}
+   if webhookReads==1{result=`{"ok":true,"result":{"url":"https://search-searchbot0.vercel.app/telegram/webhook","allowed_updates":["callback_query"]}}`}else{result=`{"ok":true,"result":{"url":"https://search-searchbot0.vercel.app/telegram/webhook","allowed_updates":["message","edited_message","channel_post","callback_query","chat_join_request","chat_member"]}}`}
   case "setWebhook":
    if body["url"]!="https://search-searchbot0.vercel.app/telegram/webhook"||body["secret_token"]!="safe-secret"||body["drop_pending_updates"]!=false{t.Fatalf("unsafe webhook registration: %#v",body)}
    values,ok:=body["allowed_updates"].([]any);if !ok||len(values)!=6{t.Fatalf("missing update coverage: %#v",body)}
