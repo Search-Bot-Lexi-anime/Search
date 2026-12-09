@@ -541,3 +541,7 @@ html[data-telegram="true"] body{background:#000}
   margin-bottom:27px;
 }
 .lexi-classic .lx-detail-body section:first-child h3{margin-top:0}
+
+
+/* Homepage hero artwork: move the image 10px lower without shifting its text or controls. */
+.lexi-classic .lx-featured-art img{translate:0 -5px}
