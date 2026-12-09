@@ -423,8 +423,9 @@ html[data-telegram="true"] body{background:#000}
 }
 
 
-/* Homepage hero spacing and portrait framing: keep the complete content stack together. */
-.lexi-classic .lx-featured-content{bottom:46px}
+/* Homepage hero spacing: bring the complete content stack down so the progress indicators
+   sit close to the card's lower edge, leaving only a small bottom inset. */
+.lexi-classic .lx-featured-content{bottom:8px}
 .lexi-classic .lx-featured-art img{object-position:center bottom}
 .lexi-classic .lx-featured-actions .lx-watch{
   box-sizing:border-box;height:45px;min-height:45px!important;padding-top:0;padding-bottom:0;
@@ -432,7 +433,7 @@ html[data-telegram="true"] body{background:#000}
 .lexi-classic .lx-featured-actions .lx-favorite{
   box-sizing:border-box;width:45px;height:45px;min-height:45px;flex:0 0 45px;
 }
-@media(min-width:700px){.lexi-classic .lx-featured-content{bottom:62px}}
+@media(min-width:700px){.lexi-classic .lx-featured-content{bottom:8px}}
 
 
 /* Hero interaction: vertical page scrolling stays native; horizontal swipes only change slides. */
