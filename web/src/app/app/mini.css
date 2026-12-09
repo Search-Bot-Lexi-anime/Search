@@ -474,3 +474,6 @@ html[data-telegram="true"] body{background:#000}
  .lexi-classic .lx-detail-backdrop .lx-detail-backdrop-fill{filter:blur(26px) brightness(.58) saturate(1.35)}
  .lexi-classic .lx-detail-backdrop .lx-detail-backdrop-main{object-fit:contain;object-position:right top}
 }
+/* Keep the poster and all anime metadata anchored to the top of the detail hero. */
+.lexi-classic .lx-detail-hero{align-items:flex-start!important}
+.lexi-classic .lx-detail-hero .mini-detail-main{align-self:flex-start}
