@@ -433,3 +433,13 @@ html[data-telegram="true"] body{background:#000}
   box-sizing:border-box;width:45px;height:45px;min-height:45px;flex:0 0 45px;
 }
 @media(min-width:700px){.lexi-classic .lx-featured-content{bottom:62px}}
+
+
+/* Hero interaction: vertical page scrolling stays native; horizontal swipes only change slides. */
+.lexi-classic .lx-featured{
+  touch-action:pan-y pinch-zoom;
+  overscroll-behavior-x:contain;
+  overscroll-behavior-y:auto;
+  cursor:pointer;
+}
+.lexi-classic .lx-featured button{cursor:pointer}
