@@ -386,20 +386,36 @@ html[data-telegram="true"] body{background:#000}
 .lx-featured{touch-action:pan-y;overscroll-behavior:contain}
 .lx-featured-art{overflow:hidden;isolation:isolate}
 .lx-featured-art .lx-hero-slide-image{
-  animation:lxHeroPosterEnter 420ms cubic-bezier(.2,.75,.25,1) both;
+  animation-duration:420ms;
+  animation-timing-function:cubic-bezier(.2,.75,.25,1);
+  animation-fill-mode:both;
   will-change:transform,opacity;
   backface-visibility:hidden;
 }
 .lx-hero-slide-content{
-  animation:lxHeroContentEnter 360ms cubic-bezier(.2,.75,.25,1) both;
+  animation-duration:360ms;
+  animation-timing-function:cubic-bezier(.2,.75,.25,1);
+  animation-fill-mode:both;
   will-change:transform,opacity;
 }
-@keyframes lxHeroPosterEnter{
-  from{opacity:.55;transform:translate3d(5%,0,0) scale(1.035)}
+.lx-hero-slide-next.lx-hero-slide-image{animation-name:lxHeroPosterFromRight}
+.lx-hero-slide-previous.lx-hero-slide-image{animation-name:lxHeroPosterFromLeft}
+.lx-hero-slide-next.lx-hero-slide-content{animation-name:lxHeroContentFromRight}
+.lx-hero-slide-previous.lx-hero-slide-content{animation-name:lxHeroContentFromLeft}
+@keyframes lxHeroPosterFromRight{
+  from{opacity:.55;transform:translate3d(8%,0,0) scale(1.025)}
   to{opacity:1;transform:translate3d(0,0,0) scale(1)}
 }
-@keyframes lxHeroContentEnter{
-  from{opacity:.65;transform:translate3d(0,12px,0)}
+@keyframes lxHeroPosterFromLeft{
+  from{opacity:.55;transform:translate3d(-8%,0,0) scale(1.025)}
+  to{opacity:1;transform:translate3d(0,0,0) scale(1)}
+}
+@keyframes lxHeroContentFromRight{
+  from{opacity:.65;transform:translate3d(22px,0,0)}
+  to{opacity:1;transform:translate3d(0,0,0)}
+}
+@keyframes lxHeroContentFromLeft{
+  from{opacity:.65;transform:translate3d(-22px,0,0)}
   to{opacity:1;transform:translate3d(0,0,0)}
 }
 @media(prefers-reduced-motion:reduce){

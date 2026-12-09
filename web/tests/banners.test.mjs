@@ -40,8 +40,14 @@ test("hero swipes update immediately and animate the incoming poster and content
   assert.ok(!showFeature.includes("await image.decode"));
   assert.ok(showFeature.includes("Warm both responsive hero assets"));
   assert.ok(showFeature.includes("repositoryPosterSrc(anime.anime_id),repositoryBannerSrc(anime.anime_id)"));
-  assert.ok(miniClient.includes('className="lx-hero-slide-image"'));
-  assert.ok(miniClient.includes('className="lx-featured-content lx-hero-slide-content"'));
+  assert.ok(miniClient.includes('className={"lx-hero-slide-image lx-hero-slide-"+heroSlideDirection}'));
+  assert.ok(miniClient.includes("setHeroSlideDirection(direction)"));
+  assert.ok(miniClient.includes('step>0?"next":"previous"'));
+  assert.ok(miniClient.includes('className={"lx-featured-content lx-hero-slide-content lx-hero-slide-"+heroSlideDirection}'));
   assert.ok((miniClient.match(/onTouchEnd=/g) || []).length > 0);
-  assert.ok((await readFile(new URL("../src/app/app/mini.css", import.meta.url), "utf8")).includes("@keyframes lxHeroPosterEnter"));
+  const heroCss = await readFile(new URL("../src/app/app/mini.css", import.meta.url), "utf8");
+  assert.ok(heroCss.includes("@keyframes lxHeroPosterFromRight"));
+  assert.ok(heroCss.includes("@keyframes lxHeroPosterFromLeft"));
+  assert.ok(heroCss.includes("@keyframes lxHeroContentFromRight"));
+  assert.ok(heroCss.includes("@keyframes lxHeroContentFromLeft"));
 });
