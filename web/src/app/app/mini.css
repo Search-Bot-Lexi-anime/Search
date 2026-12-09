@@ -421,3 +421,15 @@ html[data-telegram="true"] body{background:#000}
 @media(prefers-reduced-motion:reduce){
   .lx-featured-art .lx-hero-slide-image,.lx-hero-slide-content{animation:none;will-change:auto}
 }
+
+
+/* Homepage hero spacing and portrait framing: keep the complete content stack together. */
+.lexi-classic .lx-featured-content{bottom:46px}
+.lexi-classic .lx-featured-art img{object-position:center bottom}
+.lexi-classic .lx-featured-actions .lx-watch{
+  box-sizing:border-box;height:45px;min-height:45px!important;padding-top:0;padding-bottom:0;
+}
+.lexi-classic .lx-featured-actions .lx-favorite{
+  box-sizing:border-box;width:45px;height:45px;min-height:45px;flex:0 0 45px;
+}
+@media(min-width:700px){.lexi-classic .lx-featured-content{bottom:62px}}
