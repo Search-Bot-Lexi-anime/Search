@@ -73,7 +73,7 @@ func(s *apiServer)processBroadcastJob(ctx context.Context,db *mongo.Database,job
   if parseErr!=nil||userID<=0{failed=1}else{
    callCtx,cancel:=context.WithTimeout(ctx,8*time.Second);var sent struct{Result tgSentMessage `json:"result"`};payload:=broadcastCopyPayload(userID,job);sendErr:=s.telegram(callCtx,"copyMessage",payload,&sent);cancel()
    if sendErr!=nil{if !broadcastRecipientPermanent(sendErr){return sendErr};failed=1;if _,err:=db.Collection("users").UpdateOne(ctx,bson.M{"_id":row.ID},bson.M{"$set":bson.M{"active":false}});err!=nil{return err}}else{
-    delivered=1;if job.Pin{pinCtx,pinCancel:=context.WithTimeout(ctx,4*time.Second);var pinResult struct{Result tgSentMessage `json:"result"`};pinErr:=s.telegram(pinCtx,"pinChatMessage",bson.M{"chat_id":userID,"message_id":sent.Result.MessageID,"disable_notification":true},&pinResult);if pinErr==nil&&pinResult.Result.MessageID>0&&pinResult.Result.MessageID!=sent.Result.MessageID{deleteCtx,deleteCancel:=context.WithTimeout(pinCtx,2*time.Second);_ = s.telegram(deleteCtx,"deleteMessage",bson.M{"chat_id":userID,"message_id":pinResult.Result.MessageID},nil);deleteCancel()};pinCancel();if pinErr!=nil{pinFailed=1}else{pinned=1}}
+    delivered=1;if job.Pin{pinCtx,pinCancel:=context.WithTimeout(ctx,4*time.Second);pinErr:=s.telegram(pinCtx,"pinChatMessage",bson.M{"chat_id":userID,"message_id":sent.Result.MessageID,"disable_notification":true},nil);pinCancel();if pinErr!=nil{pinFailed=1}else{pinned=1}}
    }
   }
   // Advance only after success or terminal recipient failure. A crash after
