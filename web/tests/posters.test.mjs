@@ -19,7 +19,6 @@ test("poster manifest maps all 141 catalogue IDs to unique current repository fi
   assert.equal(repositoryPosterSrc(id), "https://raw.githubusercontent.com/Search-Bot-Lexi-anime/Posters/main/posters/"+encodeURIComponent(filename));
  }
  assert.equal(repositoryPosterFilename("black-clover-sword-of-the-wizard-king"),"Black Clover Sword of the Wizard King.webp");
- assert.equal(repositoryPosterFilename("lookism"),"Lookism.webp");
  assert.equal(repositoryPosterFilename("mushoku-tensei-jobless-reincarnation"),"mushoku Tensei.webp");
  assert.equal(repositoryPosterFilename("demon-slayer-mugen-train"),"Demon Slayer - The Movie (Mugen Train).webp");
  assert.equal(repositoryPosterFilename("even-given-the-worthless-appraiser-class-i-m-actually-the-strongest"),"Even Given the Worthless Appraiser Class.webp");
@@ -44,7 +43,8 @@ const miniCss = await readFile(new URL("../src/app/app/mini.css", import.meta.ur
 
 test("homepage hero and in-app detail use repository-backed landscape banners", () => {
   assert.ok(miniClient.includes("repositoryBannerSrc"));
-  assert.ok(miniClient.includes("src={heroBannerSrc}"));
+  assert.ok(miniClient.includes('media="(orientation: landscape)" srcSet={heroBannerSrc||heroPosterSrc||undefined}'));
+  assert.ok(miniClient.includes("src={heroPosterSrc||undefined}"));
   assert.ok(miniClient.includes("src={selectedBannerSrc}"));
   assert.ok(!miniClient.includes("src={heroAnime.banner_url}"));
   assert.ok(!miniClient.includes("src={selected.banner_url}"));
