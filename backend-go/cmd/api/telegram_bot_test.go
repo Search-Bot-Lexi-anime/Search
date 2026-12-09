@@ -3,6 +3,8 @@ package main
 import (
 	"reflect"
 	"testing"
+
+	"go.mongodb.org/mongo-driver/bson"
 )
 
 func TestSplitBotCommand(t *testing.T) {
@@ -30,4 +32,18 @@ func TestBroadcastCopyPreservesURLInlineKeyboard(t *testing.T) {
  if len(got.InlineKeyboard)!=1||len(got.InlineKeyboard[0])!=2||got.InlineKeyboard[0][0].URL!="https://example.com/watch"||got.InlineKeyboard[0][1].URL!="https://t.me/example" {
   t.Fatalf("inline URL buttons were not preserved: %#v",got)
  }
+}
+
+func TestBroadcastReplyMarkupSurvivesMongoPersistence(t *testing.T) {
+ original := broadcastJob{ReplyMarkup: tgReplyMarkup{InlineKeyboard: [][]tgKeyboardButton{{{Text:"Open", URL:"https://example.com/link"}}}}}
+ encoded, err := bson.Marshal(original)
+ if err != nil { t.Fatal(err) }
+ var decoded broadcastJob
+ if err := bson.Unmarshal(encoded, &decoded); err != nil { t.Fatal(err) }
+ if len(decoded.ReplyMarkup.InlineKeyboard) != 1 || decoded.ReplyMarkup.InlineKeyboard[0][0].URL != "https://example.com/link" {
+  t.Fatalf("URL inline keyboard lost after Mongo BSON round-trip: %#v", decoded.ReplyMarkup)
+ }
+}
+func TestBroadcastPinNoticeID(t *testing.T) {
+ if got:=broadcastPinNoticeID(-100123,456);got!="-100123:456"{t.Fatalf("unexpected pin notice key %q",got)}
 }
