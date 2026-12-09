@@ -19,6 +19,7 @@ type broadcastJob struct {
  SourceMessageID int64 `bson:"source_message_id"`
  OwnerID int64 `bson:"owner_id"`
  Pin bool `bson:"pin"`
+ ReplyMarkup tgReplyMarkup `bson:"reply_markup,omitempty"`
  Status string `bson:"status"`
  CreatedAt time.Time `bson:"created_at"`
  LastUserID string `bson:"last_user_id,omitempty"`
@@ -31,10 +32,11 @@ type broadcastJob struct {
  PanelChatID int64 `bson:"panel_chat_id"`
  PanelMessageID int64 `bson:"panel_message_id"`
 }
-func(s *apiServer)enqueueBroadcast(ctx context.Context,db *mongo.Database,sourceChatID,sourceMessageID int64,pin bool,requestKeys ...string)error{
+func(s *apiServer)enqueueBroadcast(ctx context.Context,db *mongo.Database,sourceChatID,sourceMessageID int64,pin bool,replyMarkup tgReplyMarkup,requestKeys ...string)error{
  if sourceChatID==0||sourceMessageID==0{return errors.New("broadcast source message is missing")}
  kind:="broadcast";if pin{kind="pbroadcast"};id:=deterministicJobID(kind,sourceChatID,sourceMessageID);if len(requestKeys)>0&&requestKeys[0]!=""{id=requestKeys[0]}
  fields:=bson.M{"source_chat_id":sourceChatID,"source_message_id":sourceMessageID,"owner_id":sourceChatID,"pin":pin,"status":"queued","created_at":time.Now().UTC(),"attempts":0}
+ if len(replyMarkup.InlineKeyboard)>0{fields["reply_markup"]=replyMarkup}
  if len(requestKeys)>2{
   chat,err1:=strconv.ParseInt(requestKeys[1],10,64)
   panel,err2:=strconv.ParseInt(requestKeys[2],10,64)
@@ -55,6 +57,11 @@ func(s *apiServer)prepareLegacyBroadcastUsers(ctx context.Context,db *mongo.Data
  job.LegacyOffset=end;job.LegacyReady=end>=len(values)
  _,err=db.Collection("telegram_broadcast_jobs").UpdateOne(ctx,bson.M{"_id":job.ID},bson.M{"$set":bson.M{"legacy_offset":end,"legacy_ready":job.LegacyReady}});if err!=nil{return err};if !job.LegacyReady{return errBroadcastMore};return nil
 }
+func broadcastCopyPayload(chatID int64,job broadcastJob)bson.M{
+ payload:=bson.M{"chat_id":chatID,"from_chat_id":job.SourceChatID,"message_id":job.SourceMessageID}
+ if len(job.ReplyMarkup.InlineKeyboard)>0{payload["reply_markup"]=job.ReplyMarkup}
+ return payload
+}
 func(s *apiServer)processBroadcastJob(ctx context.Context,db *mongo.Database,job broadcastJob)error{
  if err:=s.prepareLegacyBroadcastUsers(ctx,db,&job);err!=nil{return err}
  idFilter:=bson.M{"$regex":"^user:"};if job.LastUserID!=""{idFilter["$gt"]=job.LastUserID}
@@ -64,7 +71,7 @@ func(s *apiServer)processBroadcastJob(ctx context.Context,db *mongo.Database,job
   var row struct{ID string `bson:"_id"`};if err:=cur.Decode(&row);err!=nil{return err};userID,parseErr:=strconv.ParseInt(strings.TrimPrefix(row.ID,"user:"),10,64)
   delivered,failed,pinned,pinFailed:=int64(0),int64(0),int64(0),int64(0)
   if parseErr!=nil||userID<=0{failed=1}else{
-   callCtx,cancel:=context.WithTimeout(ctx,8*time.Second);var sent struct{Result tgSentMessage `json:"result"`};sendErr:=s.telegram(callCtx,"copyMessage",bson.M{"chat_id":userID,"from_chat_id":job.SourceChatID,"message_id":job.SourceMessageID},&sent);cancel()
+   callCtx,cancel:=context.WithTimeout(ctx,8*time.Second);var sent struct{Result tgSentMessage `json:"result"`};payload:=broadcastCopyPayload(userID,job);sendErr:=s.telegram(callCtx,"copyMessage",payload,&sent);cancel()
    if sendErr!=nil{if !broadcastRecipientPermanent(sendErr){return sendErr};failed=1;if _,err:=db.Collection("users").UpdateOne(ctx,bson.M{"_id":row.ID},bson.M{"$set":bson.M{"active":false}});err!=nil{return err}}else{
     delivered=1;if job.Pin{pinCtx,pinCancel:=context.WithTimeout(ctx,4*time.Second);pinErr:=s.telegram(pinCtx,"pinChatMessage",bson.M{"chat_id":userID,"message_id":sent.Result.MessageID,"disable_notification":true},nil);pinCancel();if pinErr!=nil{pinFailed=1}else{pinned=1}}
    }
