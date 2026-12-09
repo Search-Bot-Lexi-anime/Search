@@ -751,3 +751,31 @@
   .anime-page .anime-content-main,
   .anime-page .anime-sidebar{gap:20px}
 }
+
+
+/* Soften only the bottom edge of the hero artwork; keep the existing backdrop colors and fade. */
+.anime-page .anime-backdrop-picture::after{
+  content:"";
+  position:absolute;
+  z-index:2;
+  left:0;
+  right:0;
+  bottom:-15px;
+  height:30px;
+  pointer-events:none;
+  -webkit-backdrop-filter:blur(12px);
+  backdrop-filter:blur(12px);
+  -webkit-mask-image:linear-gradient(to bottom,transparent 0%,rgba(0,0,0,.55) 38%,#000 100%);
+  mask-image:linear-gradient(to bottom,transparent 0%,rgba(0,0,0,.55) 38%,#000 100%);
+}
+
+/* Match both fixed action controls at 45px without changing their backgrounds. */
+.anime-page .anime-fixed-actions button{
+  height:45px;
+}
+.anime-page .anime-fixed-save{
+  width:45px;
+  flex:0 0 45px;
+  height:45px;
+  border-radius:50%;
+}
