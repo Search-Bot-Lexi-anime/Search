@@ -34,7 +34,7 @@ test("homepage hero uses posters in portrait and matching repository banners in 
 });
 
 
-test("hero swipes update immediately and animate the incoming poster and content", () => {
+test("hero swipes update immediately and animate the incoming poster and content", async () => {
   const showFeature = miniClient.slice(miniClient.indexOf("const showFeature="), miniClient.indexOf("const shown="));
   assert.ok(showFeature.includes("setFeatureIndex(normalized)"));
   assert.ok(!showFeature.includes("await image.decode"));
