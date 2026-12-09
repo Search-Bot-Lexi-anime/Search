@@ -619,3 +619,135 @@
     transform:translateY(2px);
   }
 }
+
+
+/* Definitive anime hero geometry: backdrop runs through the last genre chip. */
+.anime-page .anime-hero{
+  position:relative;
+  display:block;
+  min-height:0;
+  height:auto;
+  aspect-ratio:auto;
+  padding:0 0 80px;
+  overflow:visible;
+  isolation:isolate;
+  background:transparent;
+}
+.anime-page .anime-backdrop-picture{
+  position:absolute;
+  z-index:-2;
+  inset:0;
+  width:100%;
+  height:100%;
+  aspect-ratio:auto;
+  overflow:hidden;
+  border-radius:0;
+  background:#123b70!important;
+}
+.anime-page .anime-backdrop-blur{
+  position:absolute;
+  inset:-34px;
+  width:calc(100% + 68px);
+  height:calc(100% + 68px);
+  object-fit:cover;
+  object-position:top center;
+  filter:blur(34px) saturate(2.1) brightness(.78);
+  opacity:1;
+  transform:scale(1.12);
+  -webkit-mask-image:radial-gradient(ellipse 82% 76% at 50% 38%,transparent 43%,rgba(0,0,0,.18) 59%,rgba(0,0,0,.72) 82%,#000 100%);
+  mask-image:radial-gradient(ellipse 82% 76% at 50% 38%,transparent 43%,rgba(0,0,0,.18) 59%,rgba(0,0,0,.72) 82%,#000 100%);
+}
+.anime-page .anime-backdrop-picture .anime-backdrop{
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  object-fit:contain;
+  object-position:top center;
+}
+.anime-page .anime-hero-shade{
+  position:absolute;
+  z-index:-1;
+  inset:0;
+  width:100%;
+  height:100%;
+  aspect-ratio:auto;
+  pointer-events:none;
+  background:linear-gradient(180deg,rgba(5,12,27,.04) 0%,rgba(5,12,27,.10) 45%,rgba(8,9,13,.20) 100%);
+}
+.anime-page .anime-hero::after{
+  content:"";
+  position:absolute;
+  z-index:1;
+  left:0;
+  right:0;
+  bottom:0;
+  height:80px;
+  pointer-events:none;
+  background:linear-gradient(180deg,rgba(8,9,13,0) 0%,rgba(8,9,13,.34) 38%,rgba(8,9,13,.76) 72%,#08090d 100%);
+}
+.anime-page .anime-hero-content{
+  position:relative;
+  z-index:2;
+  gap:20px;
+  padding:15px 15px 0;
+}
+.anime-page .anime-format-row{transform:translateY(-5px)}
+.anime-page .anime-hero-tags{
+  transform:translateY(-10px);
+  margin-bottom:0;
+}
+.anime-page .anime-poster-frame{transform:translateY(2px)}
+.anime-page .anime-content{
+  position:relative;
+  z-index:2;
+  margin-top:20px;
+}
+.anime-page .anime-content-main,
+.anime-page .anime-sidebar{
+  gap:20px;
+}
+.anime-page .anime-panel{margin:0}
+@media(max-width:767px){
+  .anime-page .anime-hero{
+    width:100%;
+    min-height:0;
+    height:auto;
+    aspect-ratio:auto;
+    padding:0 0 80px;
+    margin:0;
+  }
+  .anime-page .anime-backdrop-picture{
+    inset:0;
+    height:100%;
+    aspect-ratio:auto;
+    background:#123b70!important;
+  }
+  .anime-page .anime-backdrop-blur{
+    inset:-34px;
+    width:calc(100% + 68px);
+    height:calc(100% + 68px);
+    object-fit:cover;
+    object-position:top center;
+    filter:blur(34px) saturate(2.1) brightness(.78);
+    opacity:1;
+    transform:scale(1.12);
+    -webkit-mask-image:radial-gradient(ellipse 82% 76% at 50% 38%,transparent 43%,rgba(0,0,0,.18) 59%,rgba(0,0,0,.72) 82%,#000 100%);
+    mask-image:radial-gradient(ellipse 82% 76% at 50% 38%,transparent 43%,rgba(0,0,0,.18) 59%,rgba(0,0,0,.72) 82%,#000 100%);
+  }
+  .anime-page .anime-backdrop-picture .anime-backdrop{
+    object-fit:contain;
+    object-position:top center;
+  }
+  .anime-page .anime-hero-shade{height:100%;aspect-ratio:auto}
+  .anime-page .anime-hero-content{
+    gap:20px;
+    padding:15px 15px 0;
+  }
+  .anime-page .anime-format-row{transform:translateY(-5px)}
+  .anime-page .anime-hero-tags{transform:translateY(-10px)}
+  .anime-page .anime-poster-frame{transform:translateY(2px)}
+  .anime-page .anime-content{margin-top:20px}
+  .anime-page .anime-content-main,
+  .anime-page .anime-sidebar{gap:20px}
+}
