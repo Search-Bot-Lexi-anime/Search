@@ -21,6 +21,7 @@ type tgUser struct{ID int64 `json:"id"`;IsBot bool `json:"is_bot"`;FirstName str
 type tgChat struct{ID int64 `json:"id"`;Type string `json:"type"`}
 type tgMessage struct{
  MessageID int64 `json:"message_id"`
+ PinnedMessage *tgMessage `json:"pinned_message,omitempty"`
  From *tgUser `json:"from"`
  Chat tgChat `json:"chat"`
  Text string `json:"text"`
@@ -38,9 +39,9 @@ type tgMessage struct{
 }
 type tgCallback struct{ID string `json:"id"`;From tgUser `json:"from"`;Message *tgMessage `json:"message"`;Data string `json:"data"`}
 type tgSentMessage struct{MessageID int64 `json:"message_id"`}
-type tgWebAppInfo struct{URL string `json:"url"`}
-type tgKeyboardButton struct{Text string `json:"text"`;URL string `json:"url,omitempty"`;WebApp *tgWebAppInfo `json:"web_app,omitempty"`;CallbackData string `json:"callback_data,omitempty"`}
-type tgReplyMarkup struct{InlineKeyboard [][]tgKeyboardButton `json:"inline_keyboard"`}
+type tgWebAppInfo struct{URL string `json:"url" bson:"url"`}
+type tgKeyboardButton struct{Text string `json:"text" bson:"text"`;URL string `json:"url,omitempty" bson:"url,omitempty"`;WebApp *tgWebAppInfo `json:"web_app,omitempty" bson:"web_app,omitempty"`;CallbackData string `json:"callback_data,omitempty" bson:"callback_data,omitempty"`}
+type tgReplyMarkup struct{InlineKeyboard [][]tgKeyboardButton `json:"inline_keyboard" bson:"inline_keyboard"`}
 type botSession struct{
  Button int `bson:"button,omitempty" json:"button,omitempty"`
  Page int `bson:"page,omitempty" json:"page,omitempty"`
@@ -78,6 +79,7 @@ func splitBotCommand(text string)(string,string){
  arg:="";if len(fields)>1{arg=strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(text),fields[0]))};return strings.ToLower(command),arg
 }
 func(s *apiServer)processBotMessage(ctx context.Context,db *mongo.Database,m tgMessage)(handlerErr error){
+ if m.PinnedMessage!=nil { return s.cleanupBroadcastPinNotice(ctx,db,m) }
  if m.Chat.ID==0{return nil}
  if m.Chat.Type=="channel" {
   query:=strings.TrimSpace(m.Text);if query==""{query=strings.TrimSpace(m.Caption)}
