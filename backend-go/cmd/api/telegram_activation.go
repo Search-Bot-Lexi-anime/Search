@@ -42,13 +42,18 @@ func (s *apiServer)syncProductionTelegram(ctx context.Context)error{
  if s.botToken==""||s.webhookSecret==""{return errors.New("Telegram credentials are not configured")}
  origin,err:=goWebhookURL();if err!=nil{return err}
  app,err:=goTelegramWebAppURL();if err!=nil{return err}
- var webhook struct{Result struct{URL string `json:"url"`} `json:"result"`}
+ var webhook struct{Result struct{URL string `json:"url"`;AllowedUpdates []string `json:"allowed_updates"`} `json:"result"`}
  if err=s.telegram(ctx,"getWebhookInfo",map[string]any{},&webhook);err!=nil{return errors.New("Telegram webhook status check failed")}
- if webhook.Result.URL!=origin{
+ updatesMatch:=len(webhook.Result.AllowedUpdates)==len(telegramGoUpdateTypes)
+ if updatesMatch{for i,value:=range telegramGoUpdateTypes{if webhook.Result.AllowedUpdates[i]!=value{updatesMatch=false;break}}}
+ if webhook.Result.URL!=origin||!updatesMatch{
   payload:=map[string]any{"url":origin,"secret_token":s.webhookSecret,"allowed_updates":telegramGoUpdateTypes,"drop_pending_updates":false}
   if err=s.telegram(ctx,"setWebhook",payload,nil);err!=nil{return errors.New("Telegram setWebhook failed")}
-  webhook=struct{Result struct{URL string `json:"url"`} `json:"result"`}{}
+  webhook=struct{Result struct{URL string `json:"url"`;AllowedUpdates []string `json:"allowed_updates"`} `json:"result"`}{}
   if err=s.telegram(ctx,"getWebhookInfo",map[string]any{},&webhook);err!=nil||webhook.Result.URL!=origin{return errors.New("Telegram webhook registration could not be verified")}
+  verified:=len(webhook.Result.AllowedUpdates)==len(telegramGoUpdateTypes)
+  if verified{for i,value:=range telegramGoUpdateTypes{if webhook.Result.AllowedUpdates[i]!=value{verified=false;break}}}
+  if !verified{return errors.New("Telegram webhook update types could not be verified")}
  }
  var menu struct{Result struct{Type string `json:"type"`;Text string `json:"text"`;WebApp struct{URL string `json:"url"`} `json:"web_app"`} `json:"result"`}
  if err=s.telegram(ctx,"getChatMenuButton",map[string]any{},&menu);err!=nil{return errors.New("Telegram menu check failed")}
