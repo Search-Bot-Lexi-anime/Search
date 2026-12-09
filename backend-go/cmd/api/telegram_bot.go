@@ -30,7 +30,7 @@ type tgMessage struct{
  ChatShared *tgChatShared `json:"chat_shared,omitempty"`
  CaptionEntities []tgEntity `json:"caption_entities,omitempty"`
  ReplyToMessage *tgMessage `json:"reply_to_message"`
- ReplyMarkup struct{InlineKeyboard [][]struct{URL string `json:"url"`;Text string `json:"text"`} `json:"inline_keyboard"`} `json:"reply_markup"`
+ ReplyMarkup tgReplyMarkup `json:"reply_markup"`
  ForwardFromChat *tgChat `json:"forward_from_chat"`
  ForwardFromMessageID int64 `json:"forward_from_message_id"`
  ForwardOrigin struct{Type string `json:"type"`;Chat struct{ID int64 `json:"id"`} `json:"chat"`;MessageID int64 `json:"message_id"`} `json:"forward_origin"`
@@ -116,7 +116,7 @@ func(s *apiServer)processBotMessage(ctx context.Context,db *mongo.Database,m tgM
    session,err:=s.sendLegacyOwnerPanel(ctx,db,userID,m.Chat.ID,"<b><i>"+title+"</i></b>\n\n"+body,tgReplyMarkup{InlineKeyboard:[][]tgKeyboardButton{{legacyBack("back to settings","settings:home")}}},"broadcast_wait")
    if err!=nil{return err}
    if m.ReplyToMessage!=nil{
-    if err:=s.enqueueBroadcast(ctx,db,m.ReplyToMessage.Chat.ID,m.ReplyToMessage.MessageID,pin,deterministicJobID(command,m.Chat.ID,m.MessageID),strconv.FormatInt(m.Chat.ID,10),strconv.FormatInt(session.MessageID,10));err!=nil{return err}
+    if err:=s.enqueueBroadcast(ctx,db,m.ReplyToMessage.Chat.ID,m.ReplyToMessage.MessageID,pin,m.ReplyToMessage.ReplyMarkup,deterministicJobID(command,m.Chat.ID,m.MessageID),strconv.FormatInt(m.Chat.ID,10),strconv.FormatInt(session.MessageID,10));err!=nil{return err}
     s.clearSession(ctx,db,userID)
     return nil
    }
@@ -186,7 +186,7 @@ func(s *apiServer)processBotMessage(ctx context.Context,db *mongo.Database,m tgM
     session.Stage="add_post";session.Names=names;return s.sendLegacyOwnerPrompt(ctx,db,userID,session,"Now send the original anime post. The bot will add the Fixed Button automatically.")
    case "broadcast_wait":
     pin:=session.AnimeID=="true";kind:="broadcast";if pin{kind="pbroadcast"}
-    if err:=s.enqueueBroadcast(ctx,db,m.Chat.ID,m.MessageID,pin,deterministicJobID(kind,m.Chat.ID,m.MessageID),strconv.FormatInt(m.Chat.ID,10),strconv.FormatInt(session.MessageID,10));err!=nil{return err}
+    if err:=s.enqueueBroadcast(ctx,db,m.Chat.ID,m.MessageID,pin,m.ReplyMarkup,deterministicJobID(kind,m.Chat.ID,m.MessageID),strconv.FormatInt(m.Chat.ID,10),strconv.FormatInt(session.MessageID,10));err!=nil{return err}
     s.clearSession(ctx,db,userID);return nil
    case "add_post":
     var copied struct{Result struct{MessageID int64 `json:"message_id"`} `json:"result"`}
