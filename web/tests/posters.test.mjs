@@ -38,16 +38,16 @@ const miniCss = await readFile(new URL("../src/app/app/mini.css", import.meta.ur
 
 test("homepage hero and in-app detail use repository-backed landscape banners", () => {
   assert.ok(miniClient.includes("repositoryBannerSrc"));
-  assert.match(miniClient, /src=\\{heroBannerSrc\\}/);
-  assert.match(miniClient, /src=\\{selectedBannerSrc\\}/);
-  assert.doesNotMatch(miniClient, /src=\\{heroAnime\\.banner_url\\}/);
-  assert.doesNotMatch(miniClient, /src=\\{selected\\.banner_url\\}/);
+  assert.ok(miniClient.includes("src={heroBannerSrc}"));
+  assert.ok(miniClient.includes("src={selectedBannerSrc}"));
+  assert.ok(!miniClient.includes("src={heroAnime.banner_url}"));
+  assert.ok(!miniClient.includes("src={selected.banner_url}"));
 });
 
 test("standalone anime backdrop and social preview use repository banner mapping", () => {
   assert.ok(animePage.includes("repositoryBannerSrc"));
-  assert.match(animePage, /src=\\{bannerSrc\\}/);
-  assert.match(animePage, /const image = repositoryBannerSrc\\(anime\\.anime_id\\)/);
+  assert.ok(animePage.includes("src={bannerSrc}"));
+  assert.ok(animePage.includes("const image = repositoryBannerSrc(anime.anime_id)"));
 });
 
 test("owner manager is banner-only and uses repository poster mapping", () => {

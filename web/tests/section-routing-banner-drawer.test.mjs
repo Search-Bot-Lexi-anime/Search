@@ -16,9 +16,9 @@ test("See All opens its own section instead of unfiltered Browse",()=>{
 test("homepage hero uses repository-backed landscape banners",()=>{
  const client=read("src/app/app/MiniAppClient.tsx");
  assert.ok(client.includes("repositoryBannerSrc"));
- assert.match(client,/src=\\{heroBannerSrc\\}/);
- assert.doesNotMatch(client,/src=\\{heroAnime\\.banner_url\\}/);
- assert.match(client,/const heroBannerSrc=heroAnime\\?\\(repositoryBannerSrc\\(heroAnime\\.anime_id\\)/);
+ assert.ok(client.includes("src={heroBannerSrc}"));
+ assert.ok(!client.includes("src={heroAnime.banner_url}"));
+ assert.ok(client.includes("const heroBannerSrc=heroAnime?(repositoryBannerSrc(heroAnime.anime_id)"));
 });
 test("drawer removes Explore Anime and outside gestures are consumed without clicking behind",()=>{
  const client=read("src/app/app/MiniAppClient.tsx");
