@@ -3,7 +3,7 @@
 import { useEffect, useState, type ImgHTMLAttributes } from "react";
 import { repositoryPosterSrc } from "@/lib/posterRepository";
 
-const PLACEHOLDER = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='426' viewBox='0 0 240 426'%3E%3Crect width='240' height='426' fill='%23151b28'/%3E%3Ctext x='120' y='218' text-anchor='middle' fill='%23a9b4ca' font-size='20'%3ELEXI ANIME%3C/text%3E%3C/svg%3E";
+const PLACEHOLDER = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='426' viewBox='0 0 240 426'%3E%3Cdefs%3E%3ClinearGradient id='g' x2='0' y2='1'%3E%3Cstop stop-color='%23242b3a'/%3E%3Cstop offset='1' stop-color='%230d111a'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='240' height='426' fill='url(%23g)'/%3E%3Crect x='76' y='145' width='88' height='136' rx='9' fill='none' stroke='%23ff7a32' stroke-width='5'/%3E%3Cpath d='M96 190h48M96 210h48M96 230h30' stroke='%23a9b4ca' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E";
 
 type Props = Omit<ImgHTMLAttributes<HTMLImageElement>, "src" | "onError"> & { animeId: string };
 /** Only actual files in Search-Bot-Lexi-anime/Posters may be rendered as posters. */

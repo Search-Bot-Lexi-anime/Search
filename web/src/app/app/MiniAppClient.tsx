@@ -73,7 +73,6 @@ export default function MiniAppClient(){
   if(!next)return;
   heroChanging.current=true;
   try{
-   const mobile=window.matchMedia("(max-width:767px)").matches;
    const imageUrl=repositoryPosterSrc(next.anime_id);
    if(imageUrl){
     const image=new Image();

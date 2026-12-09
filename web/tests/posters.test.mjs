@@ -31,6 +31,7 @@ test("poster manifest maps all 141 catalogue IDs to unique current repository fi
 test("poster rendering has no third-party source or MongoDB fallback", () => {
  assert.ok(posterComponent.includes("repositoryPosterSrc(animeId)"));
  assert.ok(posterComponent.includes("PLACEHOLDER"));
+ assert.ok(!posterComponent.includes("LEXI%20ANIME"));
  assert.ok(!posterComponent.includes("fallbackUrl"));
  assert.ok(!posterComponent.includes("poster_url"));
  assert.ok(!posterComponent.includes("fetch("));
