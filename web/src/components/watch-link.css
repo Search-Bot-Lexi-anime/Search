@@ -17,3 +17,8 @@
 .lx-link-expired{display:grid;justify-items:center;gap:12px;padding:18px 0}.lx-link-expired-icon{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:#792c361f;color:#ff8190;font-size:27px}.lx-link-expired p{font-size:12px;line-height:1.55;color:#bbb;margin:0 0 6px}
 @keyframes lx-link-spin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.lx-link-spinner{animation:none}.lx-link-ring-progress{transition:none}}
+
+
+/* The timer dialog owns touch scrolling; the page behind it stays locked. */
+.lx-link-overlay{touch-action:none;overscroll-behavior:none}
+.lx-link-panel{touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
