@@ -15,6 +15,7 @@ func legacyOwnerCommands()[]legacyBotCommand{
   {"settings","Open bot settings"},
   {"add","Add anime record"},
   {"show","Show anime records"},
+  {"all_ids","List saved anime catalogue chat IDs"},
   {"broadcast","Broadcast a message"},
   {"pbroadcast","Broadcast and pin a message"},
   {"exportassets","Export all anime images as JPG archives"},

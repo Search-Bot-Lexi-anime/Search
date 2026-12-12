@@ -108,6 +108,7 @@ func(s *apiServer)processBotMessage(ctx context.Context,db *mongo.Database,m tgM
    if m.Chat.Type!="private"{return nil};if !s.botOwner(userID){return s.sendText(ctx,m.Chat.ID,legacyUI("This command is available to owners only."),nil)}
    _,err:=s.sendLegacyOwnerPanel(ctx,db,userID,m.Chat.ID,"<b><i>ADD ANIME</i></b>\n\n<i>Send all alternate anime names, separated by commas or new lines. Matching will connect every alias to the saved post.</i>",tgReplyMarkup{InlineKeyboard:[][]tgKeyboardButton{{legacyBack("back to settings","settings:home")}}},"add_names")
    return err
+  case "all_ids":if m.Chat.Type!="private"||!s.botOwner(userID){return nil};return s.sendAllCatalogueIDs(ctx,db,m.Chat.ID)
   case "show":if m.Chat.Type!="private"{return nil};if !s.botOwner(userID){return s.sendText(ctx,m.Chat.ID,legacyUI("This command is available to owners only."),nil)};s.clearSession(ctx,db,userID);return s.showAnimePage(ctx,db,m.Chat.ID,0)
   case "broadcast","pbroadcast":
    if m.Chat.Type!="private"{return nil};if !s.botOwner(userID){return s.sendText(ctx,m.Chat.ID,legacyUI("This command is available to owners only."),nil)}
