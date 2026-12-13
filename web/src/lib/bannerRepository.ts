@@ -82,6 +82,8 @@ export const bannerFiles: Readonly<Record<string, string>> = {
   "akudama-drive": "Akudama Drive.webp",
   "the-angel-next-door-spoils-me-rotten": "The Angel Next Door Spoils Me Rotten b.webp",
   "more-than-a-married-couple-but-not-lovers": "More than a Married Couple, but Not Lovers. B.webp",
+  "reborn-as-a-vending-machine-i-now-wander-the-dungeon": "Reborn as a Vending Machine, I Now Wander the Dungeon Banner.webp",
+  "ragna-crimson": "Ragna Crimson Banner.webp",
   "365-days-to-the-wedding": "365 Days to the Wedding.webp",
   "you-are-ms-servant": "You Are Ms. Servant b.webp",
   "too-many-losing-heroines": "Too Many Losing Heroines! b.webp",
