@@ -4,6 +4,8 @@
 export const POSTERS_REPOSITORY = "Search-Bot-Lexi-anime/Posters";
 export const POSTERS_BASE = "https://raw.githubusercontent.com/Search-Bot-Lexi-anime/Posters/main/posters/";
 export const posterFiles: Readonly<Record<string, string>> = {
+  "reborn-as-a-vending-machine-i-now-wander-the-dungeon": "Reborn as a Vending Machine, I Now Wander the Dungeon Poster 01.webp",
+  "ragna-crimson": "Ragna Crimson Poster.webp",
   "365-days-to-the-wedding": "365 Days to the Wedding.webp",
   "a-condition-called-love": "A Condition Called Love.webp",
   "a-couple-of-cuckoos": "A Couple of Cuckoos.webp",
