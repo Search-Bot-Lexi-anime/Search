@@ -178,7 +178,7 @@ func(s *apiServer)processBotMessage(ctx context.Context,db *mongo.Database,m tgM
      for _,matched:=range unique{
       postID,e:=strconv.ParseInt(matched.ID,10,64);if e!=nil||postID<=0{continue}
       payload:=bson.M{"chat_id":m.Chat.ID,"from_chat_id":os.Getenv("DATA_CHANNEL"),"message_id":postID,"protect_content":!s.botOwner(m.Chat.ID)}
-      if keyboard:=resultMarkupFromCache(index.Buttons,matched.Link);keyboard!=nil{payload["reply_markup"]=keyboard}
+      if keyboard:=resultMarkupFromCache(index.Buttons,matched.Link,matched.Key);keyboard!=nil{payload["reply_markup"]=keyboard}
       _=s.telegram(ctx,"copyMessage",payload,nil)
      }
      s.finishLegacyOwnerInput(ctx,db,m,session)
@@ -222,7 +222,7 @@ func(s *apiServer)deliverAnimeMatchForMessage(ctx context.Context,db *mongo.Data
  found,ok:=matchCachedAnime(query,index);if !ok{return nil}
  postID,err:=strconv.ParseInt(found.ID,10,64);if err!=nil||postID<=0{return nil}
  copyPayload:=map[string]any{"chat_id":m.Chat.ID,"from_chat_id":os.Getenv("DATA_CHANNEL"),"message_id":postID,"protect_content":!s.botOwner(m.Chat.ID)}
- if markup:=resultMarkupFromCache(index.Buttons,found.Link);markup!=nil{copyPayload["reply_markup"]=markup}
+ if markup:=resultMarkupFromCache(index.Buttons,found.Link,found.Key);markup!=nil{copyPayload["reply_markup"]=markup}
  if m.MessageID>0{copyPayload["reply_parameters"]=map[string]any{"message_id":m.MessageID,"allow_sending_without_reply":true}}
  if m.Chat.Type!="private"||m.From==nil||!s.botOwner(m.From.ID){
   return s.telegram(ctx,"copyMessage",copyPayload,nil)
