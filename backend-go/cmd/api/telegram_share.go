@@ -30,15 +30,15 @@ func(s *apiServer)enqueueShare(ctx context.Context,db *mongo.Database,ownerID,de
 func(s *apiServer)processShareJob(ctx context.Context,db *mongo.Database,job bson.M)error{
  destination:=jobInt64(job["destination_chat_id"]);if destination==0{return errors.New("share destination is missing")}
  last:=configText(job,"last_anime_id");filter:=bson.M{};if last!=""{filter["id"]=bson.M{"$gt":last}}
- cur,err:=db.Collection("anime").Find(ctx,filter,options.Find().SetProjection(bson.M{"_id":0,"id":1,"link":1}).SetSort(bson.D{{Key:"id",Value:1}}).SetLimit(26));if err!=nil{return err};defer cur.Close(ctx)
+ cur,err:=db.Collection("anime").Find(ctx,filter,options.Find().SetProjection(bson.M{"_id":0,"id":1,"key":1,"link":1}).SetSort(bson.D{{Key:"id",Value:1}}).SetLimit(26));if err!=nil{return err};defer cur.Close(ctx)
  cfg,err:=loadBotConfig(ctx,db,"result_buttons");if err!=nil{return err}
  processed:=0
  for cur.Next(ctx){
-  if processed>=25||!jobTimeRemaining(ctx,12*time.Second){return errShareMore};var row struct{ID string `bson:"id"`;Link string `bson:"link"`};if err:=cur.Decode(&row);err!=nil{return err}
+  if processed>=25||!jobTimeRemaining(ctx,12*time.Second){return errShareMore};var row struct{ID string `bson:"id"`;Key string `bson:"key"`;Link string `bson:"link"`};if err:=cur.Decode(&row);err!=nil{return err}
   postID,parseErr:=strconv.ParseInt(row.ID,10,64);if parseErr!=nil||postID<=0{return errors.New("invalid saved post ID; repair the record before retrying this export")}
   callCtx,cancel:=context.WithTimeout(ctx,8*time.Second)
   payload:=bson.M{"chat_id":destination,"from_chat_id":os.Getenv("DATA_CHANNEL"),"message_id":postID}
-  if markup:=resultMarkupFromCache(cfg,row.Link);markup!=nil{payload["reply_markup"]=markup}
+  if markup:=resultMarkupFromCache(cfg,row.Link,row.Key);markup!=nil{payload["reply_markup"]=markup}
   err:=s.telegram(callCtx,"copyMessage",payload,nil);cancel();if err!=nil{return err}
   persistCtx,done:=context.WithTimeout(context.WithoutCancel(ctx),3*time.Second)
   _,err=db.Collection("telegram_share_jobs").UpdateOne(persistCtx,bson.M{"_id":job["_id"]},bson.M{"$set":bson.M{"last_anime_id":row.ID},"$inc":bson.M{"delivered":1}});done();if err!=nil{return err};processed++
