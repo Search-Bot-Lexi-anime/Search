@@ -7,10 +7,10 @@ const miniClient = await readFile(new URL("../src/app/app/MiniAppClient.tsx", im
 const animePage = await readFile(new URL("../src/app/anime/[anime_id]/page.tsx", import.meta.url), "utf8");
 
 test("banner manifest maps every catalogue entry to a unique WebP in Banners/banners", () => {
-  assert.equal(Object.keys(bannerFiles).length, 141);
+  assert.equal(Object.keys(bannerFiles).length, 143);
   const values = Object.values(bannerFiles);
-  assert.equal(values.length, 141);
-  assert.equal(new Set(values).size, 141);
+  assert.equal(values.length, 143);
+  assert.equal(new Set(values).size, 143);
   for (const [id, filename] of Object.entries(bannerFiles)) {
     assert.ok(filename.endsWith(".webp"), filename);
     assert.ok(!filename.includes("/") && !filename.includes(String.fromCharCode(92)), filename);

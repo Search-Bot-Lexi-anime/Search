@@ -6,12 +6,12 @@ import { posterFiles, repositoryPosterFilename, repositoryPosterSrc } from "../s
 
 const posterComponent = await readFile(new URL("../src/components/PosterImage.tsx", import.meta.url),"utf8");
 
-test("poster manifest maps all 141 catalogue IDs to unique current repository files", () => {
- assert.equal(Object.keys(posterFiles).length,141);
+test("poster manifest maps all 143 catalogue IDs to unique current repository files", () => {
+ assert.equal(Object.keys(posterFiles).length,143);
  const values = Object.values(posterFiles);
- assert.equal(values.filter(name => name.endsWith(".webp")).length,140);
+ assert.equal(values.filter(name => name.endsWith(".webp")).length,142);
  assert.equal(values.filter(name => name.endsWith(".png")).length,1);
- assert.equal(new Set(values).size,141);
+ assert.equal(new Set(values).size,143);
  for (const [id,filename] of Object.entries(posterFiles)) {
   assert.ok(filename.endsWith(".webp") || filename.endsWith(".png"));
   assert.ok(!filename.includes("/") && !filename.includes(String.fromCharCode(92)));
