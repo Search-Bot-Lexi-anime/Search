@@ -27,10 +27,21 @@ func TestLegacySearchAliasesAndButtonRows9242119(t *testing.T){
  appendBotAlias(&row,seen,"Alternate Title")
  if len(row.Aliases)!=2{t.Fatalf("duplicate aliases: %#v",row.Aliases)}
  cfg:=bson.M{"custom_enabled":true,"custom_button_text":"Extras","custom_button_url":"https://example.org"}
- v:=resultMarkupFromCache(cfg,"https://t.me/+example").(tgReplyMarkup)
- if len(v.InlineKeyboard)!=2||len(v.InlineKeyboard[0])!=1||len(v.InlineKeyboard[1])!=1{
-  t.Fatalf("Python 9242119 used 1 fixed + 1 custom on separate rows: %#v",v)
+ v:=resultMarkupFromCache(cfg,"https://t.me/+example","One Piece, Wan Pisu").(tgReplyMarkup)
+ if len(v.InlineKeyboard)!=3||len(v.InlineKeyboard[0])!=1||len(v.InlineKeyboard[1])!=1||len(v.InlineKeyboard[2])!=1{
+  t.Fatalf("expected first saved title, original fixed button, custom button on separate rows: %#v",v)
  }
- if v.InlineKeyboard[0][0].Text!="· ᴡᴀᴛᴄʜ ɴᴏᴡ ·"{t.Fatalf("default label casing changed: %#v",v)}
+ if v.InlineKeyboard[0][0].Text!="One Piece"||v.InlineKeyboard[0][0].URL!="https://t.me/+example"{t.Fatalf("first saved title and its link changed: %#v",v)}
+ if v.InlineKeyboard[1][0].Text!="· ᴡᴀᴛᴄʜ ɴᴏᴡ ·"||v.InlineKeyboard[1][0].URL!=v.InlineKeyboard[0][0].URL{t.Fatalf("fixed label or shared URL changed: %#v",v)}
+ if v.InlineKeyboard[2][0].Text!="Extras"||v.InlineKeyboard[2][0].URL!="https://example.org"{t.Fatalf("custom button changed: %#v",v)}
 }
 func TestLegacySearchTTL(t *testing.T){if legacyBotSearchCacheTTL!=20*time.Second{t.Fatal("Python search TTL drift")}}
+
+func TestSearchTitleButtonUsesFirstSavedAliasOnly(t *testing.T){
+ cfg:=bson.M{"fixed_button_text":"Watch Anime"}
+ markup:=resultMarkupFromCache(cfg,"https://t.me/anime/101","  Attack on Titan  , Shingeki no Kyojin").(tgReplyMarkup)
+ if len(markup.InlineKeyboard)!=2{t.Fatalf("expected 2 separate rows: %#v",markup)}
+ if markup.InlineKeyboard[0][0].Text!="Attack on Titan"||markup.InlineKeyboard[0][0].URL!="https://t.me/anime/101"{t.Fatal(markup)}
+ if markup.InlineKeyboard[1][0].Text!="Watch Anime"||markup.InlineKeyboard[1][0].URL!="https://t.me/anime/101"{t.Fatal(markup)}
+ if resultMarkupFromCache(cfg,"javascript:bad","Attack on Titan")!=nil{t.Fatal("invalid anime link must not create a URL button")}
+}
