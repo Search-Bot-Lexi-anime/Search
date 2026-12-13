@@ -41,12 +41,22 @@ func(s *apiServer)processScheduledJobs(ctx context.Context)(jobBatchResult,error
  case "telegram_asset_jobs":err=s.processAssetJob(ctx,db,candidate)
  }
  more:=errors.Is(err,errBroadcastMore)||errors.Is(err,errShareMore)||errors.Is(err,errAssetMore)
+ shareCancelled:=selected=="telegram_share_jobs"&&errors.Is(err,errShareCancelled)
  update:=bson.M{"$set":bson.M{"status":"processed","processed_at":time.Now().UTC()},"$unset":bson.M{"lease_owner":"","lease_until":"","last_error":""}}
- if err!=nil{result.Status="queued";update=bson.M{"$set":bson.M{"status":"queued","created_at":time.Now().UTC()},"$unset":bson.M{"lease_owner":"","lease_until":""}};if !more{update["$set"].(bson.M)["last_error"]=truncateWebhookError(err.Error());update["$inc"]=bson.M{"failures":1}}}
+ if shareCancelled{result.Status="cancelled";update=bson.M{"$set":bson.M{"status":"cancelled","cancelled_at":time.Now().UTC()},"$unset":bson.M{"lease_owner":"","lease_until":""}}}else if err!=nil{result.Status="queued";update=bson.M{"$set":bson.M{"status":"queued","created_at":time.Now().UTC()},"$unset":bson.M{"lease_owner":"","lease_until":""}};if !more{update["$set"].(bson.M)["last_error"]=truncateWebhookError(err.Error());update["$inc"]=bson.M{"failures":1}}}
  persistCtx,cancel:=context.WithTimeout(context.WithoutCancel(ctx),4*time.Second);defer cancel()
- written,writeErr:=db.Collection(selected).UpdateOne(persistCtx,bson.M{"_id":candidate["_id"],"lease_owner":lease},update)
- if writeErr!=nil{return result,writeErr};if written.MatchedCount!=1{return result,errors.New("job lease changed before checkpoint")}
- if err!=nil&&!more{return result,err}
+ written,writeErr:=db.Collection(selected).UpdateOne(persistCtx,bson.M{"_id":candidate["_id"],"lease_owner":lease,"status":"processing"},update)
+ if writeErr!=nil{return result,writeErr}
+ if written.MatchedCount!=1{
+  // An owner can cancel a running share while its worker is inside a
+  // Telegram API call. Never overwrite the cancellation with "queued".
+  if selected=="telegram_share_jobs"{
+   var current struct{Status string `bson:"status"`}
+   if e:=db.Collection(selected).FindOne(persistCtx,bson.M{"_id":candidate["_id"]},options.FindOne().SetProjection(bson.M{"status":1})).Decode(&current);e==nil&&current.Status=="cancelled"{return jobBatchResult{Kind:"share",Status:"cancelled"},nil}
+  }
+  return result,errors.New("job lease changed before checkpoint")
+ }
+ if err!=nil&&!more&&!shareCancelled{return result,err}
  result.More=more
  for _,name:=range names{count,e:=db.Collection(name).CountDocuments(persistCtx,eligibleJobFilter(time.Now().UTC()),options.Count().SetLimit(1));if e!=nil{return result,e};if count>0{result.More=true;break}}
  if result.Status=="processed"{

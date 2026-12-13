@@ -109,6 +109,13 @@ func(s *apiServer)processBotMessage(ctx context.Context,db *mongo.Database,m tgM
    _,err:=s.sendLegacyOwnerPanel(ctx,db,userID,m.Chat.ID,"<b><i>ADD ANIME</i></b>\n\n<i>Send all alternate anime names, separated by commas or new lines. Matching will connect every alias to the saved post.</i>",tgReplyMarkup{InlineKeyboard:[][]tgKeyboardButton{{legacyBack("back to settings","settings:home")}}},"add_names")
    return err
   case "all_ids":if m.Chat.Type!="private"||!s.botOwner(userID){return nil};return s.sendAllCatalogueIDs(ctx,db,m.Chat.ID)
+  case "anime_list":if m.Chat.Type!="private"||!s.botOwner(userID){return nil};return s.sendAnimeCatalogueList(ctx,db,m.Chat.ID)
+  case "cancel":
+   if m.Chat.Type!="private"||!s.botOwner(userID){return nil}
+   cancelled,err:=s.cancelOwnerShare(ctx,db,userID);if err!=nil{return err}
+   s.clearSession(ctx,db,userID)
+   if cancelled==0{return s.sendText(ctx,m.Chat.ID,"No active /share export to cancel.",nil)}
+   return s.sendText(ctx,m.Chat.ID,fmt.Sprintf("Cancelled %d active /share export(s). No further saved anime posts will be queued for delivery.",cancelled),nil)
   case "show":if m.Chat.Type!="private"{return nil};if !s.botOwner(userID){return s.sendText(ctx,m.Chat.ID,legacyUI("This command is available to owners only."),nil)};s.clearSession(ctx,db,userID);return s.showAnimePage(ctx,db,m.Chat.ID,0)
   case "broadcast","pbroadcast":
    if m.Chat.Type!="private"{return nil};if !s.botOwner(userID){return s.sendText(ctx,m.Chat.ID,legacyUI("This command is available to owners only."),nil)}
