@@ -106,11 +106,17 @@ func matchCachedAnime(query string,index *botSearchIndex)(botSearchRecord,bool){
  if best<0{return botSearchRecord{},false}
  return index.Records[best],true
 }
-func resultMarkupFromCache(cfg bson.M,link string)any{
+func resultMarkupFromCache(cfg bson.M,link,savedNames string)any{
  rows:=[][]tgKeyboardButton{}
  fixed:=configText(cfg,"fixed_button_text")
  if fixed==""{fixed="· ᴡᴀᴛᴄʜ ɴᴏᴡ ·"}
- if fixed=legacyLabelText(fixed);fixed!=""&&validButtonURL(link){rows=append(rows,[]tgKeyboardButton{{Text:fixed,URL:link}})}
+ if validButtonURL(link){
+  // Saved aliases are comma-separated in anime.key. Show the first saved
+  // name above the original fixed button, with exactly the same anime link.
+  firstName:=legacyLabelText(strings.TrimSpace(strings.SplitN(savedNames,",",2)[0]))
+  if firstName!=""{rows=append(rows,[]tgKeyboardButton{{Text:firstName,URL:link}})}
+  if fixed=legacyLabelText(fixed);fixed!=""{rows=append(rows,[]tgKeyboardButton{{Text:fixed,URL:link}})}
+ }
  if cfg["custom_enabled"]==true{
   text:=legacyLabelText(configText(cfg,"custom_button_text"));url:=configText(cfg,"custom_button_url")
   if text!=""&&validButtonURL(url){rows=append(rows,[]tgKeyboardButton{{Text:text,URL:url}})}
