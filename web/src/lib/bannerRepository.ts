@@ -145,7 +145,16 @@ export const bannerFiles: Readonly<Record<string, string>> = {
   "demon-slayer-mugen-train": "Demon Slayer - The Movie (Mugen Train).webp",
   "jujutsu-kaisen-0": "Jujutsu Kaisen 0 b.webp",
   "chainsaw-man-reze-arc": "Chainsaw Man - The Movie Reze Arc.webp",
-  "haikyu-the-dumpster-battle": "HAIKYU!! The Dumpster Battle.webp"
+  "haikyu-the-dumpster-battle": "HAIKYU!! The Dumpster Battle.webp",
+  "a-wild-last-boss-appeared": "A Wild Last Boss Appeared.webp",
+  "akebi-s-sailor-uniform": "Akebi's Sailor Uniform.webp",
+  "bleach-thousand-year-blood-war": "Bleach Thousand-Year Blood War.webp",
+  "campfire-cooking-in-another-world-with-my-absurd-skill": "Campfire Cooking in Another World with My Absurd Skill.webp",
+  "dragon-ball-super-beerus": "Dragon Ball Super Beerus.webp",
+  "jojo-s-bizarre-adventure": "JoJo's Bizarre Adventure Diamond Is Unbreakable.webp",
+  "that-time-i-got-reincarnated-as-a-slime-the-movie-tears-of-the-azure-sea": "That Time I Got Reincarnated as a Slime the Movie Tears of the Azure Sea.webp",
+  "the-drops-of-god": "The Drops of God.webp",
+  "the-exiled-heavy-knight-knows-how-to-game-the-system": "The Exiled Heavy Knight Knows How to Game the System.webp"
 };
 
 export function repositoryBannerFilename(animeId: string): string | null {
