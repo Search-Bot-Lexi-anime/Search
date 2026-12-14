@@ -31,7 +31,7 @@ func(s *apiServer)importLegacySaved(ctx context.Context,db *mongo.Database,uid s
  events:=[]preferenceEvent{}
  for i:=len(legacy.IDs)-1;i>=0;i--{id:=legacy.IDs[i];if genres,ok:=lookup[id];ok{events=append(events,preferenceEvent{ID:id,Saved:true,Genres:genres})}}
  uidNum,_:=strconv.ParseInt(uid,10,64)
- _,err=db.Collection("users").UpdateOne(ctx,bson.M{"_id":"user:"+uid,"PR":bson.M{"$exists":false}},bson.M{"$set":bson.M{"UID":uidNum,"PR":encodePreference(events)}},options.Update().SetUpsert(true))
+ _,err=db.Collection("users").UpdateOne(ctx,bson.M{"_id":"user:"+uid,"$or":bson.A{bson.M{"PR":bson.M{"$exists":false}},bson.M{"PR":""}}},bson.M{"$set":bson.M{"UID":uidNum,"PR":encodePreference(events)}},options.Update().SetUpsert(true))
  if mongo.IsDuplicateKeyError(err){return nil} // Concurrent activity wrote PR first; preserve it.
  return err
 }
