@@ -20,7 +20,7 @@ func TestSingleStringPreferenceRoundTripAndTenUnique(t *testing.T){
  if !strings.Contains(raw,"romance:9")||!strings.Contains(raw,"action:9")||!strings.Contains(raw,"comedy:1"){t.Fatalf("wrong genre scores: %q",raw)}
  decoded:=parsePreference(raw)
  if len(decoded)!=10||decoded[1].ID!="a"||!decoded[1].Saved{t.Fatalf("PR history roundtrip failed: %#v",decoded)}
- if len(preferenceSaved(decoded))!=1{t.Fatal("saved flag lost")}
+ if len(preferenceSaved(decoded))!=2{t.Fatal("saved flags lost")}
 }
 func TestPreferenceRepeatDoesNotDoubleCount(t *testing.T){
  events:=touchPreference(nil,"my-anime",true,[]string{"Action","Action","Romance"})
