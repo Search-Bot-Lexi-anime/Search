@@ -13,10 +13,6 @@ import (
 	"go.mongodb.org/mongo-driver/mongo/options"
 )
 
-type savedTitlesRequest struct {
-	AnimeIDs []string `json:"anime_ids"`
-}
-
 func lookupPreferenceGenres(ctx context.Context, db *mongo.Database, ids []string) (map[string][]string, error) {
 	lookup := map[string][]string{}
 	if len(ids) == 0 {
@@ -74,91 +70,54 @@ func legacySavedEvents(ctx context.Context, db *mongo.Database, uid string) ([]p
 	}
 	return events, nil
 }
+
+// Read-only handoff for devices upgrading from the previous server-side PR.
+func (s *apiServer) legacyDevicePreference(ctx context.Context, db *mongo.Database, uid string) (string, error) {
+	raw, err := s.readUserPreference(ctx, db, uid)
+	if err != nil {
+		return "", err
+	}
+	if raw != "" {
+		return encodePreference(parsePreference(raw)), nil
+	}
+	events, err := legacySavedEvents(ctx, db, uid)
+	if err != nil {
+		return "", err
+	}
+	if len(events) == 0 {
+		return "", nil
+	}
+	return encodePreference(events), nil
+}
+
 func (s *apiServer) getSavedTitles(c *gin.Context) {
 	uid := telegramUserID(c.GetHeader("X-Telegram-Init-Data"), s.botToken)
 	if uid == "" {
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "Open Lexi Anime inside Telegram to sync saved titles"})
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "Telegram authentication required"})
 		return
 	}
 	db, ok := s.requireDatabase(c)
 	if !ok {
 		return
 	}
-	ctx, cancel := context.WithTimeout(c.Request.Context(), 7*time.Second)
+	ctx, cancel := context.WithTimeout(c.Request.Context(), 5*time.Second)
 	defer cancel()
-	// Register web-only Telegram users for broadcast, even before first activity.
-	// Existing users need only an indexed read unless one-time migration is needed.
-	raw, err := s.mutateUserPreference(ctx, db, uid, func(events []preferenceEvent) []preferenceEvent { return events })
+	raw, err := s.legacyDevicePreference(ctx, db, uid)
 	if err != nil {
-		c.JSON(503, gin.H{"error": "Saved titles are temporarily unavailable"})
+		c.JSON(http.StatusServiceUnavailable, gin.H{"error": "Legacy preferences are temporarily unavailable"})
 		return
 	}
 	c.Header("Cache-Control", "no-store")
-	c.JSON(200, preferenceResponse(raw))
+	c.JSON(http.StatusOK, preferenceResponse(raw))
 }
 
-// Legacy bulk-list endpoint retained for older clients. The current web UI
-// sends individual save/unsave/watch actions instead of resending a stale list.
-func (s *apiServer) putSavedTitles(c *gin.Context) {
-	uid := telegramUserID(c.GetHeader("X-Telegram-Init-Data"), s.botToken)
-	if uid == "" {
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "Open Lexi Anime inside Telegram to sync saved titles"})
-		return
-	}
-	var input savedTitlesRequest
-	if err := c.ShouldBindJSON(&input); err != nil {
-		c.JSON(400, gin.H{"error": "anime_ids must be a list"})
-		return
-	}
-	if len(input.AnimeIDs) > preferenceHistoryLimit {
-		c.JSON(400, gin.H{"error": "Maximum 10 saved anime in the preference history"})
-		return
-	}
-	ids := []string{}
-	seen := map[string]bool{}
-	for _, id := range input.AnimeIDs {
-		id = strings.TrimSpace(id)
-		if validPreferenceID(id) && !seen[id] {
-			seen[id] = true
-			ids = append(ids, id)
-		}
-	}
-	db, ok := s.requireDatabase(c)
-	if !ok {
-		return
-	}
-	ctx, cancel := context.WithTimeout(c.Request.Context(), 7*time.Second)
-	defer cancel()
-	genres, err := lookupPreferenceGenres(ctx, db, ids)
-	if err != nil {
-		c.JSON(503, gin.H{"error": "Could not validate saved titles"})
-		return
-	}
-	raw, err := s.mutateUserPreference(ctx, db, uid, func(events []preferenceEvent) []preferenceEvent {
-		next := []preferenceEvent{}
-		alreadySaved := map[string]bool{}
-		for _, e := range events {
-			if _, want := genres[e.ID]; !want {
-				e.Saved = false
-			}
-			if e.Saved {
-				alreadySaved[e.ID] = true
-			}
-			if e.Saved || e.Watched {
-				next = append(next, e)
-			}
-		}
-		for _, id := range ids {
-			if g, valid := genres[id]; valid && !alreadySaved[id] {
-				next = applyPreferenceAction(next, id, "save", g)
-			}
-		}
-		return next
-	})
-	if err != nil {
-		c.JSON(503, gin.H{"error": "Could not save titles"})
+// Reject writes from stale clients without touching MongoDB. Current clients
+// only make a one-time authenticated GET when the device has no local PR yet.
+func (s *apiServer) devicePreferenceOnly(c *gin.Context) {
+	if telegramUserID(c.GetHeader("X-Telegram-Init-Data"), s.botToken) == "" {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "Telegram authentication required"})
 		return
 	}
 	c.Header("Cache-Control", "no-store")
-	c.JSON(200, preferenceResponse(raw))
+	c.JSON(http.StatusGone, gin.H{"error": "Preferences are now stored on your device. Reopen the web app to update."})
 }

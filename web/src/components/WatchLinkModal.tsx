@@ -4,11 +4,11 @@ import "./watch-link.css";
 
 export type WatchTarget={animeId:string;title:string;seasonNo:number};
 type Phase="loading"|"active"|"expired";
-type InviteResponse={invite_link?:string;expires_in?:number;error?:string;detail?:string;PR?:string};
+type InviteResponse={invite_link?:string;expires_in?:number;error?:string;detail?:string};
 const RING=339.292;
 const VALID_INVITE=/^https:\/\/t\.me\/(?:\+[^\s/]+|joinchat\/[^\s/]+)$/i;
 
-export default function WatchLinkModal({target,onClose,onReady}:{target:WatchTarget|null;onClose:()=>void;onReady?:(id:string,pr?:string)=>void}){
+export default function WatchLinkModal({target,onClose,onReady}:{target:WatchTarget|null;onClose:()=>void;onReady?:(id:string)=>void}){
  const [phase,setPhase]=useState<Phase>("loading");
  const [invite,setInvite]=useState("");
  const [message,setMessage]=useState("");
@@ -62,7 +62,7 @@ export default function WatchLinkModal({target,onClose,onReady}:{target:WatchTar
     if(!live)return;
     const seconds=Math.max(1,Math.min(60,Math.floor(Number(result.expires_in)||60)));
     setInvite(url);setDuration(seconds);setRemaining(seconds);
-    setExpiresAt(Date.now()+seconds*1000);setPhase("active");onReady?.(target.animeId,result.PR);
+    setExpiresAt(Date.now()+seconds*1000);setPhase("active");onReady?.(target.animeId);
     // As in the original UI: hand off to Telegram automatically,
     // but leave a Join / Copy option if the platform does not switch.
     const telegram=window.Telegram?.WebApp;

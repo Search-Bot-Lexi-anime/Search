@@ -17,25 +17,26 @@ Frontend: `cd web && npm install --no-audit --no-fund && npm run typecheck && np
 
 Go `legacy_*` files are **active compatibility code and tests** preserving classic Telegram UI. Retired Python sources remain available in Git history if needed for comparison. Production release and live Telegram behavior checks are separate from passing CI.
 
-## Compact user preferences
+## Device-only preferences and users
 
-The bot and web use the same `users` document keyed by the Telegram UID
-(`_id: "user:<UID>"`, numeric `UID`, scalar string `PR`). No separate
-web-user or recommendation collection is written. For example,
-`action:2,romance:1|#a~b~0.1;b~w~0` has unique ranked genre names and a compact
-newest-first suffix of at most ten anime IDs; each suffix entry uses a saved /
-watched flag and references the genre positions rather than repeating names.
-The suffix is needed to remove the oldest title's contribution and deduplicate
-save/watch events. The empty initialized value is `|`. An empty string or
-missing PR imports legacy saved titles once. The prior PR encoding is readable
-and converted when accessed. The old `web_user_saved` and `all_users` data stay
-intact as migration sources; no production data is deleted by application
-requests. The existing optional `active:false` broadcast suppression marker
-is preserved for blocked recipients, not used for recommendations.
+Telegram registration uses the original `users` document format:
+`_id: "user:<Telegram ID>"`, `active` and `created_at`. Broadcast reads the
+ID from `_id`; old `all_users` recipients are imported as before. Documents
+from the compact-PR release with no `active` value remain eligible; explicitly
+blocked users stay excluded.
 
-Personalized picks are computed from the loaded catalogue on the client, using
-only genres; no personalized recommendation records are persisted. The watch
-event is recorded after successful watch-link generation (actual playback in
-Telegram cannot be observed). Anonymous browser preferences stay on-device
-until a signed Telegram account is used; unrelated anonymous data is not
-merged into an authenticated user's preferences.
+PR is stored as one scalar string in the browser's persistent localStorage,
+namespaced by Telegram UID (separate guest cache). For example,
+`action:2,romance:1|#a~b~0.1;b~w~0`. At most ten distinct recent Save/Watch
+records are used. The suffix allows correct eviction and duplicate detection;
+genre names appear only once. Picks are ranked from the loaded catalogue with
+no database requests for preference updates. Watch activity is saved locally
+before handing off a successfully generated invite link; actual Telegram
+playback cannot be observed.
+
+On a device without a local PR, signed Telegram users can import existing
+server PR or older saved titles through a one-time read-only request. Old data
+is retained for safe migration; no preference documents are written and no
+production data is deleted. Local preferences do not sync across devices and
+will reset if device storage is cleared. Existing drawer and poster cache
+behavior is unchanged.

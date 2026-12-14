@@ -2,96 +2,43 @@ package main
 
 import (
 	"context"
-	"go.mongodb.org/mongo-driver/bson"
-	"go.mongodb.org/mongo-driver/mongo/integration/mtest"
+	"crypto/hmac"
+	"crypto/sha256"
+	"encoding/hex"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"strconv"
 	"strings"
 	"testing"
+	"time"
+
+	"github.com/gin-gonic/gin"
+	"go.mongodb.org/mongo-driver/bson"
+	"go.mongodb.org/mongo-driver/mongo/integration/mtest"
 )
 
-func TestSingleStringPreferenceRoundTripAndTenUnique(t *testing.T) {
+func TestPreferenceCodecBoundsAndDeduplicatesLegacy(t *testing.T) {
 	events := []preferenceEvent{}
-	for _, id := range []string{"a", "b", "c", "d", "e", "f", "g", "h", "i", "j"} {
-		events = touchPreference(events, id, id == "j", []string{"Romance", "Action"})
-	}
-	events = touchPreference(events, "a", true, []string{"Romance", "Action"})
-	if len(events) != 10 || events[0].ID != "a" {
-		t.Fatalf("repeat must move to top without duplicate: %#v", events)
-	}
-	events = touchPreference(events, "k", false, []string{"Comedy"})
-	if len(events) != 10 || events[0].ID != "k" {
-		t.Fatalf("must cap at ten events: %#v", events)
-	}
-	for _, e := range events {
-		if e.ID == "b" {
-			t.Fatal("oldest entry was not evicted")
+	for i := 0; i < 12; i++ {
+		events = append(events, preferenceEvent{ID: strconv.Itoa(i), Saved: true, Watched: i == 0, Genres: []string{"Action", "Action", "Romance"}})
+		if i == 0 {
+			events = append(events, events[0])
 		}
 	}
 	raw := encodePreference(events)
-	if strings.Contains(raw, "[") || strings.Contains(raw, "{") {
-		t.Fatal("PR must remain one scalar string")
-	}
-	if !strings.Contains(raw, "romance:9") || !strings.Contains(raw, "action:9") || !strings.Contains(raw, "comedy:1") {
-		t.Fatalf("wrong genre scores: %q", raw)
-	}
 	decoded := parsePreference(raw)
-	if len(decoded) != 10 || decoded[1].ID != "a" || !decoded[1].Saved {
-		t.Fatalf("PR history roundtrip failed: %#v", decoded)
+	if len(decoded) != 10 || len(preferenceSaved(decoded)) != 10 || !decoded[0].Watched || !strings.HasPrefix(raw, "action:10,romance:10|#") || strings.ContainsAny(raw, "[{") {
+		t.Fatal(raw, decoded)
 	}
-	if len(preferenceSaved(decoded)) != 2 {
-		t.Fatal("saved flags lost")
-	}
-}
-func TestPreferenceRepeatDoesNotDoubleCount(t *testing.T) {
-	events := touchPreference(nil, "my-anime", true, []string{"Action", "Action", "Romance"})
-	events = touchPreference(events, "my-anime", true, []string{"Action", "Romance"})
-	raw := encodePreference(events)
-	if len(events) != 1 || !strings.HasPrefix(raw, "action:1,romance:1|") {
-		t.Fatalf("duplicate counts in %q", raw)
-	}
-}
-func TestPreferenceIDsAreBoundedAndSafe(t *testing.T) {
-	events := []preferenceEvent{{ID: "hi|bad", Saved: true, Genres: []string{"Action"}}}
-	if strings.Contains(encodePreference(events), "hi|bad") {
+	if strings.Contains(encodePreference([]preferenceEvent{{ID: "hi|bad", Saved: true, Genres: []string{"Action"}}}), "hi|bad") {
 		t.Fatal("unsafe delimiter accepted")
 	}
 }
-
-func TestWatchThenSavePreservesOnePreferenceRecord(t *testing.T) {
-	events := touchPreference(nil, "one-piece", false, []string{"Adventure"})
-	events = touchPreference(events, "one-piece", true, []string{"Adventure"})
-	raw := encodePreference(events)
-	if len(events) != 1 || !strings.Contains(raw, "adventure:1|#one-piece~b~0") {
-		t.Fatal(raw)
-	}
-	decoded := parsePreference(raw)
-	if len(decoded) != 1 || !decoded[0].Saved || !decoded[0].Watched {
-		t.Fatalf("watched and saved flag lost: %#v", decoded)
-	}
-	decoded[0].Saved = false
-	if got := encodePreference(decoded); !strings.Contains(got, "adventure:1|#one-piece~w~0") {
-		t.Fatal("Unsave erased watch history: " + got)
-	}
-}
-
-func TestPreferenceCompactMigrationAndWatchSaveUnsave(t *testing.T) {
+func TestPreferenceCompactMigration(t *testing.T) {
 	old := "action:2,romance:1|a~s~action.romance;b~w~action"
-	events := parsePreference(old)
-	raw := encodePreference(events)
-	if raw != "action:2,romance:1|#a~s~0.1;b~w~0" {
+	if raw := encodePreference(parsePreference(old)); raw != "action:2,romance:1|#a~s~0.1;b~w~0" {
 		t.Fatal(raw)
-	}
-	events = applyPreferenceAction(parsePreference(raw), "a", "watch", []string{"Action", "Romance"})
-	if raw = encodePreference(events); raw != "action:2,romance:1|#a~b~0.1;b~w~0" {
-		t.Fatal(raw)
-	}
-	events = applyPreferenceAction(events, "a", "unsave", nil)
-	if raw = encodePreference(events); raw != "action:2,romance:1|#a~w~0.1;b~w~0" {
-		t.Fatal(raw)
-	}
-	events = applyPreferenceAction(events, "c", "save", []string{"Comedy"})
-	events = applyPreferenceAction(events, "c", "unsave", nil)
-	if got := encodePreference(events); got != raw {
-		t.Fatal(got)
 	}
 }
 func TestPreferenceScoresIgnoreNonGenreCatalogueCategories(t *testing.T) {
@@ -103,42 +50,84 @@ func TestPreferenceScoresIgnoreNonGenreCatalogueCategories(t *testing.T) {
 		t.Fatal("non-genre data entered PR")
 	}
 }
-func TestPreferenceCASPreservesConcurrentSave(t *testing.T) {
+func TestLegacyDevicePreferenceReadOnly(t *testing.T) {
 	mt := mtest.New(t, mtest.NewOptions().ClientType(mtest.Mock))
-	mt.Run("concurrent save before watch", func(mt *mtest.T) {
-		ns := mt.DB.Name() + ".users"
-		mt.AddMockResponses(
-			mtest.CreateCursorResponse(0, ns, mtest.FirstBatch, bson.D{{Key: "PR", Value: "|"}}),
-			mtest.CreateSuccessResponse(bson.E{Key: "n", Value: 0}, bson.E{Key: "nModified", Value: 0}),
-			mtest.CreateCursorResponse(0, ns, mtest.FirstBatch, bson.D{{Key: "PR", Value: "action:1|#a~s~0"}}),
-			mtest.CreateSuccessResponse(bson.E{Key: "n", Value: 1}, bson.E{Key: "nModified", Value: 1}),
-		)
-		s := &apiServer{}
-		raw, err := s.mutateUserPreference(context.Background(), mt.DB, "123", func(events []preferenceEvent) []preferenceEvent {
-			return applyPreferenceAction(events, "a", "watch", []string{"Action"})
+	for _, tc := range []struct{ name, stored, want string }{
+		{"existing", "action:2,romance:1|a~s~action.romance;b~w~action", "action:2,romance:1|#a~s~0.1;b~w~0"},
+		{"intentionally_empty", "|", "|"},
+	} {
+		mt.Run(tc.name, func(mt *mtest.T) {
+			mt.AddMockResponses(mtest.CreateCursorResponse(0, mt.DB.Name()+".users", mtest.FirstBatch, bson.D{{Key: "PR", Value: tc.stored}}))
+			raw, err := (&apiServer{}).legacyDevicePreference(context.Background(), mt.DB, "123")
+			if err != nil || raw != tc.want {
+				mt.Fatal(raw, err)
+			}
+			events := mt.GetAllStartedEvents()
+			if len(events) != 1 || events[0].CommandName != "find" {
+				mt.Fatal("migration must only read user PR", events)
+			}
 		})
-		if err != nil || raw != "action:1|#a~b~0" {
+	}
+	mt.Run("legacy_saved", func(mt *mtest.T) {
+		ns := mt.DB.Name()
+		mt.AddMockResponses(
+			mtest.CreateCursorResponse(0, ns+".users", mtest.FirstBatch),
+			mtest.CreateCursorResponse(0, ns+".web_user_saved", mtest.FirstBatch, bson.D{{Key: "anime_ids", Value: bson.A{"a", "a", "b"}}}),
+			mtest.CreateCursorResponse(0, ns+".web_anime_catalog", mtest.FirstBatch, bson.D{{Key: "anime_id", Value: "a"}, {Key: "genres", Value: bson.A{"Action"}}}, bson.D{{Key: "anime_id", Value: "b"}, {Key: "genres", Value: bson.A{"Romance"}}}),
+		)
+		raw, err := (&apiServer{}).legacyDevicePreference(context.Background(), mt.DB, "123")
+		if err != nil || raw != "action:1,romance:1|#b~s~1;a~s~0" {
 			mt.Fatal(raw, err)
 		}
+		events := mt.GetAllStartedEvents()
+		if len(events) != 3 {
+			mt.Fatal(events)
+		}
+		for _, event := range events {
+			if event.CommandName != "find" {
+				mt.Fatal("unexpected write", event.CommandName)
+			}
+		}
 	})
-}
-func TestPreferenceEmptyIsInitializedAndNoWriteForUnchanged(t *testing.T) {
-	mt := mtest.New(t, mtest.NewOptions().ClientType(mtest.Mock))
-	mt.Run("existing user", func(mt *mtest.T) {
-		mt.AddMockResponses(mtest.CreateCursorResponse(0, mt.DB.Name()+".users", mtest.FirstBatch, bson.D{{Key: "PR", Value: "|"}}))
-		s := &apiServer{}
-		raw, err := s.mutateUserPreference(context.Background(), mt.DB, "123", func(events []preferenceEvent) []preferenceEvent { return events })
-		if err != nil || raw != "|" {
+	mt.Run("new_user", func(mt *mtest.T) {
+		ns := mt.DB.Name()
+		mt.AddMockResponses(mtest.CreateCursorResponse(0, ns+".users", mtest.FirstBatch), mtest.CreateCursorResponse(0, ns+".web_user_saved", mtest.FirstBatch))
+		raw, err := (&apiServer{}).legacyDevicePreference(context.Background(), mt.DB, "123")
+		if err != nil || raw != "" {
 			mt.Fatal(raw, err)
 		}
 		for _, event := range mt.GetAllStartedEvents() {
-			if event.CommandName == "update" {
-				mt.Fatal("read-only preference caused unnecessary write")
+			if event.CommandName != "find" {
+				mt.Fatal(event.CommandName)
 			}
 		}
-		result := preferenceResponse(raw)
-		if result["PR"] != "|" || len(result["anime_ids"].([]string)) != 0 {
-			mt.Fatal(result)
-		}
 	})
+}
+func TestStalePreferenceWritesDoNotRequireDatabase(t *testing.T) {
+	token := "test-bot-token"
+	values := url.Values{"auth_date": {strconv.FormatInt(time.Now().Unix(), 10)}, "user": {`{"id":123456789}`}}
+	secretMAC := hmac.New(sha256.New, []byte("WebAppData"))
+	secretMAC.Write([]byte(token))
+	checkMAC := hmac.New(sha256.New, secretMAC.Sum(nil))
+	checkMAC.Write([]byte("auth_date=" + values.Get("auth_date") + "\nuser=" + values.Get("user")))
+	values.Set("hash", hex.EncodeToString(checkMAC.Sum(nil)))
+	s := &apiServer{botToken: token}
+	router := gin.New()
+	router.PUT("/api/saved", s.devicePreferenceOnly)
+	router.POST("/api/activity", s.devicePreferenceOnly)
+	for _, ep := range []struct{ method, path string }{{"PUT", "/api/saved"}, {"POST", "/api/activity"}} {
+		req := httptest.NewRequest(ep.method, ep.path, strings.NewReader("{}"))
+		w := httptest.NewRecorder()
+		router.ServeHTTP(w, req)
+		if w.Code != http.StatusUnauthorized {
+			t.Fatal(w.Code)
+		}
+		req = httptest.NewRequest(ep.method, ep.path, strings.NewReader("{}"))
+		req.Header.Set("X-Telegram-Init-Data", values.Encode())
+		w = httptest.NewRecorder()
+		router.ServeHTTP(w, req)
+		if w.Code != http.StatusGone {
+			t.Fatal(w.Code, w.Body.String())
+		}
+	}
 }

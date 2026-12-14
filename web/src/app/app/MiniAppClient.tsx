@@ -89,7 +89,7 @@ export default function MiniAppClient(){
  const recommendations=useMemo(()=>{if(!selected)return [];const genres=new Set((selected.genres||[]).map(g=>g.toLowerCase()));const cats=new Set((selected.categories||[]).map(g=>g.toLowerCase()));return items.filter(a=>a.anime_id!==selected.anime_id).map(a=>({a,score:(a.genres||[]).filter(g=>genres.has(g.toLowerCase())).length*3+(a.categories||[]).filter(g=>cats.has(g.toLowerCase())).length*2+(a.format===selected.format?1:0)})).filter(x=>x.score>0).sort((a,b)=>b.score-a.score||(b.a.rating||0)-(a.a.rating||0)).slice(0,12).map(x=>x.a)},[items,selected]);
  const toggle=(id:string)=>{const anime=byId.get(id)||(selected?.anime_id===id?selected:searchResults.find(a=>a.anime_id===id));if(anime)togglePreference(anime)};
  const watch=(a:Anime,n:number)=>{setWatchError("");setWatchTarget({animeId:a.anime_id,title:a.title,seasonNo:n})};
- const recordWatch=(id:string,serverPR?:string)=>{const anime=byId.get(id)||(selected?.anime_id===id?selected:searchResults.find(a=>a.anime_id===id));if(anime)record(anime,"watch",serverPR)};
+ const recordWatch=(id:string)=>{const anime=byId.get(id)||(selected?.anime_id===id?selected:searchResults.find(a=>a.anime_id===id));if(anime)record(anime,"watch")};
  const topPicks=useMemo(()=>preferencesReady?personalizedPicks(items,preferenceScores(pr),saved,sections.top_pick_ids||[]):[],[items,pr,saved,sections.top_pick_ids,preferencesReady]);
  const sectionDefs=[
   {key:"ongoing",title:"Ongoing",ids:sections.ongoing_ids},

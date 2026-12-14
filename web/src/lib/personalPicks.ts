@@ -12,7 +12,7 @@ export function preferenceScores(raw:string):Record<string,number>{
  }
  return scores;
 }
-// Same scalar format as the Go API, including legacy PR decoding.
+// Compact device-cache scalar format, including legacy PR decoding.
 export function preferenceEvents(raw:string):PreferenceEvent[]{
  const delimiter=raw.indexOf("|");
  if(delimiter<0)return [];

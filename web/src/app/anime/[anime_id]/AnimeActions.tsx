@@ -16,6 +16,6 @@ export default function AnimeActions({ animeId, title, firstSeason, genres }: Pr
       <button className="anime-fixed-watch" onClick={watch}>▷ Start Watching</button>
       <button className={"anime-fixed-save" + (saved ? " is-saved" : "")} onClick={()=>toggle(anime)} aria-label={saved ? "Remove saved anime" : "Save anime"}>{saved ? "♥" : "♡"}</button>
     </div>
-    <WatchLinkModal target={watchTarget} onReady={(_,pr)=>record(anime,"watch",pr)} onClose={()=>setWatchTarget(null)}/>
+    <WatchLinkModal target={watchTarget} onReady={()=>record(anime,"watch")} onClose={()=>setWatchTarget(null)}/>
   </>;
 }

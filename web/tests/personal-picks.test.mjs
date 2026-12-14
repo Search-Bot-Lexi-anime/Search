@@ -73,12 +73,12 @@ test("different preferences return different matching recommendations, with no u
  assert.deepEqual(personalizedPicks(items,{romance:5},[],[]).map(x=>x.anime_id),["romance"]);
  assert.deepEqual(personalizedPicks(items,{action:5},[],[]).map(x=>x.anime_id),["action"]);
 });
-test("direct detail and home share individual activity sync; watch link returns server PR",()=>{
+test("direct detail and home share device-only preferences; watch link reports anime ID",()=>{
  const home=source("src/app/app/MiniAppClient.tsx"),detail=source("src/app/anime/[anime_id]/AnimeActions.tsx"),hook=source("src/lib/useUserPreferences.ts");
  for(const page of [home,detail])assert.match(page,/useUserPreferences\(\)/);
- assert.match(hook,/method:"POST"/);
- assert.match(hook,/keepalive:!!activity/);
- assert.doesNotMatch(hook,/method:"PUT"/);
+ assert.match(hook,/createDevicePreferenceCache/);
+ assert.match(hook,/fetch\("\/api\/saved"/);
+ assert.doesNotMatch(hook,/method:\s*"(POST|PUT)"|\/api\/activity/);
  assert.doesNotMatch(hook,/getItem\("lexi-anime:saved"\)/);
- assert.match(source("src/components/WatchLinkModal.tsx"),/onReady\?\.\(target.animeId,result.PR\)/);
+ assert.match(source("src/components/WatchLinkModal.tsx"),/onReady\?\.\(target.animeId\)/);
 });
