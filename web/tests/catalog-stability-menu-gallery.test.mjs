@@ -22,7 +22,7 @@ test("drawer is independently scrollable, outside gestures close, and legacy ico
  const mini=src("src/app/app/MiniAppClient.tsx"),css=src("src/app/app/mini.css");
  assert.match(mini,/body\.style\.position="fixed"/);
  assert.match(mini,/root\.style\.overflow="hidden"/);
- assert.ok(mini.includes("onTouchMove={e=>{if(e.target===e.currentTarget){e.preventDefault();e.stopPropagation();setDrawer(false)"),"outside touch must be consumed");
+ assert.ok(mini.includes("onTouchMove={e=>{if(e.target===e.currentTarget){e.preventDefault();e.stopPropagation();dismissDrawer()"),"outside touch must be consumed");
  assert.ok(mini.includes("onWheel={e=>{if(e.target===e.currentTarget){e.preventDefault();e.stopPropagation();setDrawer(false)"),"outside wheel must be consumed");
  const sideMenu=mini.slice(mini.indexOf("{drawer&&"),mini.indexOf("{searchOpen"));
  assert.doesNotMatch(sideMenu,/\["profile","Profile"\]/);
