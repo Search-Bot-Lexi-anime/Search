@@ -25,7 +25,7 @@ test("homepage hero uses posters in portrait and matching repository banners in 
   assert.ok(miniClient.includes("repositoryPosterSrc"));
   assert.ok(miniClient.includes("src={heroPosterSrc||undefined}"));
   assert.ok(miniClient.includes('media="(orientation: landscape)" srcSet={heroBannerSrc||heroPosterSrc||undefined}'));
-  assert.ok(miniClient.includes("const heroBannerSrc=heroAnime?repositoryBannerSrc(heroAnime.anime_id):undefined"));
+  assert.ok(miniClient.includes("const heroBannerSrc=heroAnime?resolveRepositoryAsset(heroAnime.anime_id,\"banners\",repositoryBannerSrc(heroAnime.anime_id),assets):undefined"));
   assert.ok(miniClient.includes("repositoryBannerSrc"));
   assert.ok(miniClient.includes("src={selectedBannerSrc}"));
   assert.ok(animePage.includes("repositoryBannerSrc"));
@@ -39,7 +39,7 @@ test("hero swipes update immediately and animate the incoming poster and content
   assert.ok(showFeature.includes("setFeatureIndex(normalized)"));
   assert.ok(!showFeature.includes("await image.decode"));
   assert.ok(showFeature.includes("Warm both responsive hero assets"));
-  assert.ok(showFeature.includes("repositoryPosterSrc(anime.anime_id),repositoryBannerSrc(anime.anime_id)"));
+  assert.ok(showFeature.includes("repositoryPosterSrc(anime.anime_id)],[\"banners\",repositoryBannerSrc(anime.anime_id)"));
   assert.ok(miniClient.includes('className={"lx-hero-slide-image lx-hero-slide-"+heroSlideDirection}'));
   assert.ok(miniClient.includes("setHeroSlideDirection(direction)"));
   assert.ok(miniClient.includes('step>0?"next":"previous"'));

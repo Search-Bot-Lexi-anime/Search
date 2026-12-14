@@ -50,3 +50,15 @@ test("poster cache remains independently bounded",async()=>{
  await f.load(req(prefix+"181.webp"));
  assert.equal(f.network.length,182);
 });
+test("changed poster and banner revisions replace prior entries while unchanged images reuse cache",async()=>{
+ const f=fixture(),v1="?v="+"a".repeat(40),v2="?v="+"b".repeat(40);
+ const poster=prefix+"Example.webp",banner="https://raw.githubusercontent.com/Search-Bot-Lexi-anime/Banners/main/banners/Example.webp";
+ await f.load(req(poster+v1));await f.load(req(banner+v1));await f.load(req(poster+v1));
+ assert.equal(f.network.length,2);
+ await f.load(req(poster+v2));await f.load(req(banner+v2));await f.load(req(poster+v2));
+ assert.equal(f.network.length,4);
+ assert.equal(f.stores.get("lexi-posters-v1").has(poster+v1),false);
+ assert.equal(f.stores.get("lexi-anime-images-v1").has(banner+v1),false);
+ assert.equal(f.stores.get("lexi-posters-v1").has(poster+v2),true);
+ assert.equal(await f.load(req(poster+"?v=invalid",{credentials:"omit"})),false);
+});

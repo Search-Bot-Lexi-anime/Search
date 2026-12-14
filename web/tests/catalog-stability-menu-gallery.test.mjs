@@ -11,7 +11,7 @@ test("automatic catalogue fetch collects every page before one render",async()=>
  });
  assert.deepEqual(pages,[1,2]);assert.deepEqual(list.map(x=>x.anime_id),["one","two","three"]);
  const mini=src("src/app/app/MiniAppClient.tsx");
- assert.match(mini,/collectAllPages\(catalogPage\)/);
+ assert.match(mini,/verifyHome\(base,fetch,controller.signal\)/);
  assert.doesNotMatch(mini,/Load more anime|titles shown|setHasMore|setPage\(/);
  assert.match(mini,/anime available/);
 });
@@ -43,7 +43,7 @@ test("retired Python backend is gone and active Go bot plus web UI remain",()=>{
  assert.equal(existsSync(new URL("../../Root/main.py",import.meta.url)),false);
  const go=src("../backend-go/cmd/api/telegram_bot.go");
  assert.match(go,/processBotCallback/);
- assert.match(src("src/app/app/MiniAppClient.tsx"),/collectAllPages/);
+ assert.match(src("src/app/app/MiniAppClient.tsx"),/verifyHome/);
 });
 
 test("secondary header menu also has no Profile and freezes underlying scroll",()=>{

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import "./anime.css";
 import PosterImage from "@/components/PosterImage";
+import VersionedImage from "@/components/VersionedImage";
 import { repositoryBannerSrc } from "@/lib/bannerRepository";
 import AnimeActions from "./AnimeActions";
 import { cleanSynopsis } from "@/lib/cleanSynopsis";
@@ -123,7 +124,7 @@ export default async function AnimePage({ params }: PageProps) {
       <article className="anime-article">
         <section className="anime-hero" aria-labelledby="anime-title">
           {bannerSrc ? (
-            <picture className="anime-backdrop-picture"><img className="anime-backdrop-blur" src={bannerSrc} alt="" aria-hidden="true" fetchPriority="high" draggable={false} /><img className="anime-backdrop" src={bannerSrc} alt="" fetchPriority="high" draggable={false} /></picture>
+            <picture className="anime-backdrop-picture"><VersionedImage className="anime-backdrop-blur" src={bannerSrc} alt="" aria-hidden="true" fetchPriority="high" draggable={false} /><VersionedImage className="anime-backdrop" src={bannerSrc} alt="" fetchPriority="high" draggable={false} /></picture>
           ) : null}
           <div className="anime-hero-shade" />
           <div className="anime-hero-content">

@@ -29,6 +29,7 @@ type apiServer struct {
  profileMu sync.Mutex
  profileData tgUser
  profileExpiresAt time.Time
+ home homeCache
  botIndexMu sync.Mutex
  botIndex *botSearchIndex
  queueClient *http.Client
@@ -51,6 +52,7 @@ func newRouterWithWebhookDependencies(client *mongo.Client,dbName,botToken,webho
  r.POST("/internal/telegram/activate",s.activateTelegramWebhook)
  r.GET("/internal/worker",s.runScheduledWorker)
  r.POST("/internal/queue-batch",s.runQueueBatch)
+ r.GET("/api/home-sync",s.syncHome)
  r.GET("/api/animes",s.listAnimes)
  r.GET("/api/anime/:anime_id",s.getAnime)
  r.GET("/api/search",s.searchAnime)
@@ -61,11 +63,11 @@ func newRouterWithWebhookDependencies(client *mongo.Client,dbName,botToken,webho
  r.POST("/api/activity",s.devicePreferenceOnly)
  r.GET("/api/admin/access",s.adminAccess)
  r.GET("/api/admin/catalog",s.adminCatalog)
- r.POST("/api/admin/catalog",s.createCatalog)
- r.PUT("/api/admin/catalog/:anime_id",s.updateCatalog)
- r.PUT("/api/admin/catalog/:anime_id/visuals",s.updateCatalogVisuals)
- r.DELETE("/api/admin/catalog/:anime_id",s.deleteCatalog)
- r.PUT("/api/admin/catalog-selections",s.updateCatalogSelections)
+ r.POST("/api/admin/catalog",s.invalidateHomeAfter(s.createCatalog))
+ r.PUT("/api/admin/catalog/:anime_id",s.invalidateHomeAfter(s.updateCatalog))
+ r.PUT("/api/admin/catalog/:anime_id/visuals",s.invalidateHomeAfter(s.updateCatalogVisuals))
+ r.DELETE("/api/admin/catalog/:anime_id",s.invalidateHomeAfter(s.deleteCatalog))
+ r.PUT("/api/admin/catalog-selections",s.invalidateHomeAfter(s.updateCatalogSelections))
  return r
 }
 func(s *apiServer)database()*mongo.Database{if s.client==nil{return nil};return s.client.Database(s.dbName)}

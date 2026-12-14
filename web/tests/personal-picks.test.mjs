@@ -22,9 +22,10 @@ test("new users receive top rated fallback with maximum 25 items",()=>{
 test("drawer and loader do not rely on artificial catalogue delays",()=>{
  const src=source("src/app/app/MiniAppClient.tsx");
  assert.match(src,/<DrawerOverlay className="lx-drawer-shade"/);
- assert.ok(src.includes("finally{setLoading(false)}"));
+ assert.match(src,/finally\{.*setLoading\(false\)/);
  assert.ok(!src.includes("setTimeout(()=>setLoading(false)"));
- assert.ok(src.includes("limit=100&total=0"));
+ assert.match(src,/verifyHome\(base,fetch,controller.signal\)/);
+ assert.doesNotMatch(src,/limit=100&total=0/);
 });
 test("one root worker caches public repository posters with a separate limit",()=>{
  const script=source("public/sw.js");

@@ -19,7 +19,7 @@ test("homepage hero uses repository-backed landscape banners",()=>{
  assert.ok(client.includes('media="(orientation: landscape)" srcSet={heroBannerSrc||heroPosterSrc||undefined}'));
  assert.ok(client.includes("src={heroPosterSrc||undefined}"));
  assert.ok(!client.includes("src={heroAnime.banner_url}"));
- assert.ok(client.includes("const heroBannerSrc=heroAnime?repositoryBannerSrc(heroAnime.anime_id):undefined"));
+ assert.ok(client.includes("const heroBannerSrc=heroAnime?resolveRepositoryAsset(heroAnime.anime_id,\"banners\",repositoryBannerSrc(heroAnime.anime_id),assets):undefined"));
 });
 test("drawer removes Explore Anime and outside gestures are consumed without clicking behind",()=>{
  const client=read("src/app/app/MiniAppClient.tsx");

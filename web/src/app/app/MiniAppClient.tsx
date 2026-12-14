@@ -8,7 +8,8 @@ import { repositoryPosterSrc } from "@/lib/posterRepository";
 import LexiHeader from "@/components/LexiHeader";
 import DrawerOverlay from "@/components/DrawerOverlay";
 import { cleanSynopsis } from "@/lib/cleanSynopsis";
-import { collectAllPages } from "@/lib/catalog";
+import {readHomeCache,writeHomeCache,verifyHome,resolveRepositoryAsset,type HomeSnapshot} from "@/lib/homeCache";
+import {AssetRevisionContext} from "@/lib/assetRevisions";
 import { personalizedPicks, preferenceScores } from "@/lib/personalPicks";
 import { useUserPreferences } from "@/lib/useUserPreferences";
 type Season={season_no:number;label?:string};
@@ -17,10 +18,13 @@ type Sections={hero_ids?:string[];trending_ids?:string[];ongoing_ids?:string[];t
 type SearchResult={results:Anime[]};
 const API="";
 const headers=()=>({"Accept":"application/json","Content-Type":"application/json","X-Telegram-Init-Data":typeof window!=="undefined"?(window.Telegram?.WebApp?.initData||""):""});
-async function catalogPage(page:number){const r=await fetch(API+"/api/animes?page="+page+"&limit=100&total=0",{cache:"no-store",headers:headers()});const data=await r.json();if(!r.ok)throw new Error(data.error||"Catalogue request failed");return {rows:Array.isArray(data)?data as Anime[]:[],hasMore:r.headers.get("X-Has-More")==="true"};}
 async function api<T>(path:string,init:RequestInit={}):Promise<T>{const r=await fetch(API+path,{...init,cache:"no-store",headers:{...headers(),...(init.headers||{})}});const data=await r.json().catch(()=>({}));if(!r.ok)throw new Error(data.error||"Request failed ("+r.status+")");return data as T}
+const EMPTY_ITEMS:Anime[]=[];const EMPTY_SECTIONS:Sections={};const EMPTY_ASSETS={};
 export default function MiniAppClient(){
- const [items,setItems]=useState<Anime[]>([]),[searchResults,setSearchResults]=useState<Anime[]>([]),[sections,setSections]=useState<Sections>({}),[query,setQuery]=useState(""),[category,setCategory]=useState("all"),[tab,setTab]=useState("home"),[sectionKey,setSectionKey]=useState("all"),[drawer,setDrawer]=useState(false),[featureIndex,setFeatureIndex]=useState(0),[heroSlideDirection,setHeroSlideDirection]=useState<"next"|"previous">("next"),[selected,setSelected]=useState<Anime|null>(null),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState(""),[watchError,setWatchError]=useState(""),[isOwner,setIsOwner]=useState(false),[watchTarget,setWatchTarget]=useState<WatchTarget|null>(null);
+ const [home,setHome]=useState<HomeSnapshot<Anime>|null>(null);
+ const homeRef=useRef<HomeSnapshot<Anime>|null>(null),inFlight=useRef<AbortController|null>(null);
+ const items=home?.rows||EMPTY_ITEMS,sections:Sections=home?.sections||EMPTY_SECTIONS,assets=home?.assets||EMPTY_ASSETS;
+ const [searchResults,setSearchResults]=useState<Anime[]>([]),[query,setQuery]=useState(""),[category,setCategory]=useState("all"),[tab,setTab]=useState("home"),[sectionKey,setSectionKey]=useState("all"),[drawer,setDrawer]=useState(false),[featureIndex,setFeatureIndex]=useState(0),[heroSlideDirection,setHeroSlideDirection]=useState<"next"|"previous">("next"),[selected,setSelected]=useState<Anime|null>(null),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState(""),[watchError,setWatchError]=useState(""),[isOwner,setIsOwner]=useState(false),[watchTarget,setWatchTarget]=useState<WatchTarget|null>(null);
  const abort=useRef<AbortController|null>(null);
  const {pr,saved,ready:preferencesReady,syncError,toggle:togglePreference,record,hydrateGuestGenres}=useUserPreferences();
  const detailScrollRef=useRef<HTMLDivElement|null>(null);
@@ -50,14 +54,47 @@ export default function MiniAppClient(){
  const heroSwipeRef=useRef(false);
  useEffect(()=>{hydrateGuestGenres(items)},[items,hydrateGuestGenres]);
  useEffect(()=>{const tg=window.Telegram?.WebApp;tg?.ready();tg?.expand();const back=()=>{if(selected){setSelected(null);setWatchError("")}else setTab("home")};tg?.BackButton?.onClick(back);if(selected)tg?.BackButton?.show();else tg?.BackButton?.hide();return()=>{tg?.BackButton?.offClick?.(back);tg?.BackButton?.hide()}},[selected]);
- const load=useCallback(async()=>{setLoading(true);setError("");try{const [allAnime,selections]=await Promise.all([collectAllPages(catalogPage),api<Sections>("/api/catalog-selections")]);setItems(allAnime);setSections(selections||{})}catch(e){setError(e instanceof Error?e.message:"Catalogue could not be loaded")}finally{setLoading(false)}},[]);
- useEffect(()=>{void load()},[load]);
+ const load=useCallback(async()=>{
+  if(inFlight.current)return;
+  const base=homeRef.current,controller=new AbortController();inFlight.current=controller;
+  if(!base){setLoading(true);setError("")}
+  const timeout=window.setTimeout(()=>controller.abort(),15000);
+  try{
+   const next=await verifyHome(base,fetch,controller.signal);
+   if(controller.signal.aborted)return;
+   if(next!==base){
+    // Persist the complete snapshot atomically; retain the old one on quota
+    // errors. Never overwrite a newer update written by another open tab.
+    let chosen=next;
+    try{
+     const other=readHomeCache<Anime>(window.localStorage);
+     if(other&&other.revision!==base?.revision&&other.revision!==next.revision)chosen=other;
+     else writeHomeCache(window.localStorage,next);
+    }catch{}
+    homeRef.current=chosen;setHome(chosen);
+    setSelected(previous=>previous?chosen.rows.find(a=>a.anime_id===previous.anime_id)||previous:null);
+   }
+  }catch(e){if(inFlight.current===controller&&!base)setError(controller.signal.aborted?"Catalogue request timed out":e instanceof Error?e.message:"Catalogue could not be loaded")}
+  finally{window.clearTimeout(timeout);if(inFlight.current===controller){inFlight.current=null;setLoading(false)}}
+ },[]);
+ useLayoutEffect(()=>{
+  let alive=true,first=0,second=0;
+  try{
+   const cached=readHomeCache<Anime>(window.localStorage);
+   if(cached){homeRef.current=cached;setHome(cached);setLoading(false)}
+  }catch{}
+  if(homeRef.current){
+   // Let the restored UI paint before starting the single verification.
+   first=requestAnimationFrame(()=>{second=requestAnimationFrame(()=>{if(alive)void load()})});
+  }else queueMicrotask(()=>{if(alive)void load()});
+  return()=>{alive=false;cancelAnimationFrame(first);cancelAnimationFrame(second);const active=inFlight.current;inFlight.current=null;active?.abort()};
+ },[load]);
  useEffect(()=>{const q=query.trim();if(q.length<2){abort.current?.abort();setBusy(false);setSearchResults([]);return}const controller=new AbortController();abort.current?.abort();abort.current=controller;const timer=window.setTimeout(async()=>{setBusy(true);try{const result=await api<SearchResult>("/api/search?q="+encodeURIComponent(q)+"&limit=40&category="+encodeURIComponent(category),{signal:controller.signal});setSearchResults(result.results||[])}catch(e){if(!controller.signal.aborted)setError(e instanceof Error?e.message:"Search failed")}finally{if(!controller.signal.aborted)setBusy(false)}},250);return()=>{window.clearTimeout(timer);controller.abort()}},[query,category]);
  const featuredAnimes=useMemo(()=>{const list=(sections.hero_ids||[]).map(id=>items.find(a=>a.anime_id===id)).filter((a):a is Anime=>Boolean(a));return list.length?list:items.slice(0,10)},[items,sections.hero_ids]);
  const heroAnime=featuredAnimes.length?featuredAnimes[((featureIndex%featuredAnimes.length)+featuredAnimes.length)%featuredAnimes.length]:undefined;
- const heroPosterSrc=heroAnime?repositoryPosterSrc(heroAnime.anime_id):undefined;
- const heroBannerSrc=heroAnime?repositoryBannerSrc(heroAnime.anime_id):undefined;
- const selectedBannerSrc=selected?(repositoryBannerSrc(selected.anime_id)||selected.banner_url||selected.mobile_banner_url):undefined;
+ const heroPosterSrc=heroAnime?resolveRepositoryAsset(heroAnime.anime_id,"posters",repositoryPosterSrc(heroAnime.anime_id),assets):undefined;
+ const heroBannerSrc=heroAnime?resolveRepositoryAsset(heroAnime.anime_id,"banners",repositoryBannerSrc(heroAnime.anime_id),assets):undefined;
+ const selectedBannerSrc=selected?(resolveRepositoryAsset(selected.anime_id,"banners",repositoryBannerSrc(selected.anime_id),assets)||selected.banner_url||selected.mobile_banner_url):undefined;
  const showFeature=useCallback((nextIndex:number,direction:"next"|"previous"="next")=>{
   const count=featuredAnimes.length;
   if(count<2)return;
@@ -74,7 +111,8 @@ export default function MiniAppClient(){
   for(const offset of [1,2]){
    const anime=featuredAnimes[(featureIndex+offset)%count];
    if(!anime)continue;
-   for(const src of [repositoryPosterSrc(anime.anime_id),repositoryBannerSrc(anime.anime_id)]){
+   for(const [kind,raw] of [["posters",repositoryPosterSrc(anime.anime_id)],["banners",repositoryBannerSrc(anime.anime_id)]] as const){
+    const src=resolveRepositoryAsset(anime.anime_id,kind,raw,assets);
     if(!src)continue;
     const image=new Image();
     image.decoding="async";
@@ -82,7 +120,7 @@ export default function MiniAppClient(){
     if(typeof image.decode==="function")void image.decode().catch(()=>{});
    }
   }
- },[featuredAnimes,featureIndex,selected,tab]);
+ },[featuredAnimes,featureIndex,selected,tab,assets]);
  useEffect(()=>{const count=featuredAnimes.length;if(count<2||selected||tab!=="home")return;const timer=window.setInterval(()=>{void showFeature(featureIndex+1)},10000);return()=>window.clearInterval(timer)},[featuredAnimes.length,selected,tab,featureIndex,showFeature]);
  const shown=useMemo(()=>{let a=query.trim().length>=2?searchResults:items;if(category!=="all"&&query.trim().length<2)a=a.filter(x=>(x.categories||[]).includes(category)||(category==="ongoing"&&x.status==="RELEASING"));if(tab==="saved")a=a.filter(x=>saved.includes(x.anime_id));return a},[items,searchResults,query,category,tab,saved]);
  const byId=useMemo(()=>new Map(items.map(x=>[x.anime_id,x])),[items]);
@@ -125,7 +163,7 @@ export default function MiniAppClient(){
  const profile=typeof window!=="undefined"?window.Telegram?.WebApp?.initDataUnsafe?.user:undefined;
  useEffect(()=>{const view=new URLSearchParams(window.location.search).get("view");if(view&&["home","catalog","saved","profile","search"].includes(view))setTab(view)},[]);
  const searchOpen=tab==="search"; const setSearchOpen=(open:boolean)=>navigate(open?"search":"home");
- return <main className={"mini-shell lexi-classic"+(loading?" lx-loading":"")}>
+ return <AssetRevisionContext.Provider value={assets}><main className={"mini-shell lexi-classic"+(loading?" lx-loading":"")}>
  {!selected&&tab!=="saved"&&tab!=="search"&&tab!=="profile"&&<LexiHeader onMenu={()=>setDrawer(true)} onHome={()=>navigate("home")} onSearch={()=>navigate("search")}/>}
  {drawer&&<DrawerOverlay className="lx-drawer-shade" onDismiss={()=>setDrawer(false)}>
   <aside className="lx-drawer" onClick={e=>e.stopPropagation()} role="dialog" aria-modal="true" aria-label="Browse categories">
@@ -169,7 +207,7 @@ export default function MiniAppClient(){
   </article>
   <div className="lx-fixed-detail-actions" role="group" aria-label={"Actions for "+selected.title}><button disabled={busy} className="lx-fixed-start" onClick={()=>void watch(selected,selected.seasons?.[0]?.season_no??1)}>▷ {busy?"Creating link…":"Start Watching"}</button><button className={"lx-fixed-save"+(saved.includes(selected.anime_id)?" is-saved":"")} onClick={()=>toggle(selected.anime_id)} aria-label={saved.includes(selected.anime_id)?"Remove saved anime":"Save anime"}><BookmarkIcon filled={saved.includes(selected.anime_id)}/></button></div>
  </div>}
- <WatchLinkModal target={watchTarget} onReady={recordWatch} onClose={()=>setWatchTarget(null)}/></main>
+ <WatchLinkModal target={watchTarget} onReady={recordWatch} onClose={()=>setWatchTarget(null)}/></main></AssetRevisionContext.Provider>
 }
 function Card({anime,open}:{anime:Anime;open:(x:Anime)=>void}){return <button className="mini-card" onClick={()=>open(anime)}><span className="mini-card-image"><PosterImage animeId={anime.anime_id} alt="" loading="lazy"/>{anime.rating?<i>★ {anime.rating}</i>:null}</span><b>{anime.title}</b><small>Hindi Dub</small></button>}
 
