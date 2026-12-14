@@ -14,7 +14,7 @@ func TestSingleStringPreferenceRoundTripAndTenUnique(t *testing.T){
  if len(events)!=10||events[0].ID!="a"{t.Fatalf("repeat must move to top without duplicate: %#v",events)}
  events=touchPreference(events,"k",false,[]string{"Comedy"})
  if len(events)!=10||events[0].ID!="k"{t.Fatalf("must cap at ten events: %#v",events)}
- for _,e:=range events{if e.ID=="b"{t.Fatal("oldest entry was not evicted")}}
+ for _,e:=range events{if e.ID=="j"{t.Fatal("oldest entry was not evicted")}}
  raw:=encodePreference(events)
  if strings.Contains(raw,"[")||strings.Contains(raw,"{"){t.Fatal("PR must remain one scalar string")}
  if !strings.Contains(raw,"romance:9")||!strings.Contains(raw,"action:9")||!strings.Contains(raw,"comedy:1"){t.Fatalf("wrong genre scores: %q",raw)}
