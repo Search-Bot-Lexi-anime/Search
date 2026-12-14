@@ -260,7 +260,7 @@ export default async function AnimePage({ params }: PageProps) {
           </section>
         ) : null}
       </article>
-      <AnimeActions animeId={anime.anime_id} title={anime.title} firstSeason={seasons[0]?.season_no ?? 1} />
+      <AnimeActions animeId={anime.anime_id} title={anime.title} firstSeason={seasons[0]?.season_no ?? 1} genres={anime.genres} />
 
       <footer className="anime-footer">
         <a className="anime-brand" href="/">LEXI <span>ANIME</span></a>

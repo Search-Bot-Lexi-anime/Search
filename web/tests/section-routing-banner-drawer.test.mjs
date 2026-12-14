@@ -25,6 +25,8 @@ test("drawer removes Explore Anime and outside gestures are consumed without cli
  const client=read("src/app/app/MiniAppClient.tsx");
  const menu=client.slice(client.indexOf("{drawer&&"),client.indexOf("{searchOpen"));
  assert.doesNotMatch(menu,/Explore Anime/);
- assert.ok(menu.includes('onClick={e=>{e.preventDefault();e.stopPropagation();if(e.target===e.currentTarget)dismissDrawer()}'),"overlay click must be swallowed");
- assert.ok(menu.includes('onWheel={e=>{if(e.target===e.currentTarget){e.preventDefault();e.stopPropagation();dismissDrawer()}'),"outside wheel closes safely");
+ assert.match(menu,/<DrawerOverlay className="lx-drawer-shade" onDismiss=\{\(\)=>setDrawer\(false\)\}/);
+ const overlay=read("src/components/DrawerOverlay.tsx");
+ assert.match(overlay,/installDrawerGestures\(shield,window/);
+ assert.match(overlay,/className="lx-drawer-guard"/);
 });

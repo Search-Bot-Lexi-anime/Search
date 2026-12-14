@@ -98,13 +98,14 @@ func(s *apiServer)listAnimes(c *gin.Context){
  page,validPage:=parseBoundedInt(c.Query("page"),1,1,10000);limit,validLimit:=parseBoundedInt(c.Query("limit"),100,1,100)
  if !validPage||!validLimit{c.JSON(400,gin.H{"error":"page and limit must be valid positive integers"});return}
  collection:=db.Collection("web_anime_catalog");ctx,cancel:=context.WithTimeout(c.Request.Context(),8*time.Second);defer cancel()
- total,err:=collection.CountDocuments(ctx,filter);if err!=nil{c.JSON(503,gin.H{"error":"Catalogue query failed"});return}
+ // The web app only needs the limit+1 continuation flag, not an expensive full count on every page.
+ if c.Query("total")!="0"{total,err:=collection.CountDocuments(ctx,filter);if err!=nil{c.JSON(503,gin.H{"error":"Catalogue query failed"});return};c.Header("X-Total-Count",strconv.FormatInt(total,10))}
  opts:=options.Find().SetProjection(publicProjection()).SetSort(bson.D{{Key:"title",Value:1},{Key:"anime_id",Value:1}}).SetSkip(int64((page-1)*limit)).SetLimit(int64(limit+1))
  cursor,err:=collection.Find(ctx,filter,opts);if err!=nil{c.JSON(503,gin.H{"error":"Catalogue query failed"});return};defer cursor.Close(ctx)
  rows:=make([]bson.M,0,limit+1)
  for cursor.Next(ctx){var row bson.M;if cursor.Decode(&row)!=nil{c.JSON(500,gin.H{"error":"Catalogue decode failed"});return};rows=append(rows,row)}
  if cursor.Err()!=nil{c.JSON(503,gin.H{"error":"Catalogue query failed"});return};hasMore:=len(rows)>limit;if hasMore{rows=rows[:limit]}
- c.Header("Cache-Control","no-store");c.Header("X-Total-Count",strconv.FormatInt(total,10));c.Header("X-Page",strconv.Itoa(page));c.Header("X-Page-Size",strconv.Itoa(limit));c.Header("X-Has-More",strconv.FormatBool(hasMore));if hasMore{c.Header("X-Next-Page",strconv.Itoa(page+1))};c.JSON(200,rows)
+ c.Header("Cache-Control","no-store");c.Header("X-Page",strconv.Itoa(page));c.Header("X-Page-Size",strconv.Itoa(limit));c.Header("X-Has-More",strconv.FormatBool(hasMore));if hasMore{c.Header("X-Next-Page",strconv.Itoa(page+1))};c.JSON(200,rows)
 }
 func(s *apiServer)getAnime(c *gin.Context){
  db,ok:=s.requireDatabase(c);if !ok{return};id:=strings.TrimSpace(c.Param("anime_id"));if id==""||len(id)>100{c.JSON(400,gin.H{"error":"Invalid anime ID"});return}

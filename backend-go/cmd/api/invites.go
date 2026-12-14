@@ -110,7 +110,8 @@ func (s *apiServer) createChannelLink(c *gin.Context) {
 	if len(input.AnimeID) > 100 || input.AnimeID == "" { c.JSON(http.StatusBadRequest, gin.H{"error":"Anime ID is required"}); return }
 	if input.SeasonNo == 0 { input.SeasonNo = 1 }
 	if input.SeasonNo < 1 || input.SeasonNo > 30 { c.JSON(http.StatusBadRequest, gin.H{"error":"Season number must be between 1 and 30"}); return }
-	identity := "telegram:"+telegramUserID(c.GetHeader("X-Telegram-Init-Data"), s.botToken)
+	uid := telegramUserID(c.GetHeader("X-Telegram-Init-Data"), s.botToken)
+	identity := "telegram:"+uid
 	if strings.HasSuffix(identity, ":") {
 		ip := strings.TrimSpace(c.ClientIP()); if ip == "" { ip = "unknown" }
 		if parsed := net.ParseIP(ip); parsed == nil { ip = "unknown" }
@@ -121,8 +122,8 @@ func (s *apiServer) createChannelLink(c *gin.Context) {
 	if err != nil { c.JSON(http.StatusServiceUnavailable, gin.H{"error":"Invite service is temporarily unavailable"}); return }
 	if !allowed { c.Header("Retry-After", strconv.Itoa(retry)); c.JSON(http.StatusTooManyRequests, gin.H{"error":"Too many invite requests. Please wait before trying again.","retry_after":retry}); return }
 
-	var anime struct { AnimeID string `bson:"anime_id"`; Seasons []inviteSeason `bson:"seasons"` }
-	err = db.Collection("web_anime_catalog").FindOne(ctx, bson.M{"anime_id":input.AnimeID}, options.FindOne().SetProjection(bson.M{"seasons":1,"anime_id":1})).Decode(&anime)
+	var anime struct { AnimeID string `bson:"anime_id"`; Seasons []inviteSeason `bson:"seasons"`; Genres any `bson:"genres"` }
+	err = db.Collection("web_anime_catalog").FindOne(ctx, bson.M{"anime_id":input.AnimeID}, options.FindOne().SetProjection(bson.M{"seasons":1,"anime_id":1,"genres":1})).Decode(&anime)
 	if errors.Is(err, mongo.ErrNoDocuments) { c.JSON(http.StatusNotFound, gin.H{"error":"Anime not found"}); return }
 	if err != nil { c.JSON(http.StatusServiceUnavailable, gin.H{"error":"Catalogue lookup failed"}); return }
 	var channelID int64
@@ -142,7 +143,18 @@ func (s *apiServer) createChannelLink(c *gin.Context) {
 		c.JSON(http.StatusServiceUnavailable, gin.H{"error":"Invite could not be stored safely. Please retry."}); return
 	}
 	c.Header("Cache-Control","no-store")
-	c.JSON(http.StatusOK, gin.H{"invite_link":link,"expires_in":60,"revoke_after":65})
+	result := gin.H{"invite_link":link,"expires_in":60,"revoke_after":65}
+	// Record successful watch-link generation on the server before Telegram
+	// switches away from the WebView. Reuse the catalogue lookup above.
+	// Preference failures must never invalidate a successfully generated link.
+	if uid != "" && validPreferenceID(input.AnimeID) {
+		pr, prefErr := s.mutateUserPreference(ctx, db, uid, func(events []preferenceEvent) []preferenceEvent {
+			return applyPreferenceAction(events,input.AnimeID,"watch",genresFromAnime(bson.M{"genres":anime.Genres}))
+		})
+		if prefErr == nil { result["PR"] = pr }
+	}
+	result["expires_in"] = max(1, int(math.Ceil(time.Until(now.Add(60*time.Second)).Seconds())))
+	c.JSON(http.StatusOK, result)
 }
 
 func (s *apiServer) revokeDueInvites(ctx context.Context) {

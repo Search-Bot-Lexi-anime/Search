@@ -71,7 +71,7 @@ func jobTimeRemaining(ctx context.Context,minimum time.Duration)bool{deadline,ok
 func(s *apiServer)prepareLegacyBroadcastUsers(ctx context.Context,db *mongo.Database,job *broadcastJob)error{
  if job.LegacyReady{return nil};var legacy struct{IDs string `bson:"id"`};err:=db.Collection("users").FindOne(ctx,bson.M{"_id":"all_users"}).Decode(&legacy)
  if err!=nil&&!errors.Is(err,mongo.ErrNoDocuments){return err};values:=strings.Split(legacy.IDs,",");end:=job.LegacyOffset+250;if end>len(values){end=len(values)}
- writes:=[]mongo.WriteModel{};for i:=job.LegacyOffset;i<end;i++{id,err:=strconv.ParseInt(strings.TrimSpace(values[i]),10,64);if err!=nil||id<=0{continue};writes=append(writes,mongo.NewUpdateOneModel().SetFilter(bson.M{"_id":fmt.Sprintf("user:%d",id)}).SetUpdate(bson.M{"$setOnInsert":bson.M{"UID":id,"PR":"|"}}).SetUpsert(true))}
+ writes:=[]mongo.WriteModel{};for i:=job.LegacyOffset;i<end;i++{id,err:=strconv.ParseInt(strings.TrimSpace(values[i]),10,64);if err!=nil||id<=0{continue};writes=append(writes,mongo.NewUpdateOneModel().SetFilter(bson.M{"_id":fmt.Sprintf("user:%d",id)}).SetUpdate(bson.M{"$setOnInsert":bson.M{"UID":id,"PR":""}}).SetUpsert(true))}
  if len(writes)>0{if _,err:=db.Collection("users").BulkWrite(ctx,writes,options.BulkWrite().SetOrdered(false));err!=nil{return err}}
  job.LegacyOffset=end;job.LegacyReady=end>=len(values)
  _,err=db.Collection("telegram_broadcast_jobs").UpdateOne(ctx,bson.M{"_id":job.ID},bson.M{"$set":bson.M{"legacy_offset":end,"legacy_ready":job.LegacyReady}});if err!=nil{return err};if !job.LegacyReady{return errBroadcastMore};return nil
@@ -84,10 +84,10 @@ func broadcastCopyPayload(chatID int64,job broadcastJob)bson.M{
 func(s *apiServer)processBroadcastJob(ctx context.Context,db *mongo.Database,job broadcastJob)error{
  if err:=s.prepareLegacyBroadcastUsers(ctx,db,&job);err!=nil{return err}
  idFilter:=bson.M{"$regex":"^user:"};if job.LastUserID!=""{idFilter["$gt"]=job.LastUserID}
- cur,err:=db.Collection("users").Find(ctx,bson.M{"_id":idFilter,"active":bson.M{"$ne":false}},options.Find().SetProjection(bson.M{"_id":1}).SetSort(bson.D{{Key:"_id",Value:1}}).SetLimit(26));if err!=nil{return err};defer cur.Close(ctx);processed:=0
+ cur,err:=db.Collection("users").Find(ctx,bson.M{"_id":idFilter,"active":bson.M{"$ne":false}},options.Find().SetProjection(bson.M{"_id":1,"UID":1}).SetSort(bson.D{{Key:"_id",Value:1}}).SetLimit(26));if err!=nil{return err};defer cur.Close(ctx);processed:=0
  for cur.Next(ctx){
   if processed>=25||!jobTimeRemaining(ctx,14*time.Second){return errBroadcastMore}
-  var row struct{ID string `bson:"_id"`};if err:=cur.Decode(&row);err!=nil{return err};userID,parseErr:=strconv.ParseInt(strings.TrimPrefix(row.ID,"user:"),10,64)
+  var row struct{ID string `bson:"_id"`;UID int64 `bson:"UID"`};if err:=cur.Decode(&row);err!=nil{return err};userID:=row.UID;var parseErr error;if userID<=0{userID,parseErr=strconv.ParseInt(strings.TrimPrefix(row.ID,"user:"),10,64)}
   delivered,failed,pinned,pinFailed:=int64(0),int64(0),int64(0),int64(0)
   if parseErr!=nil||userID<=0{failed=1}else{
    callCtx,cancel:=context.WithTimeout(ctx,8*time.Second);var sent struct{Result tgSentMessage `json:"result"`};payload:=broadcastCopyPayload(userID,job);sendErr:=s.telegram(callCtx,"copyMessage",payload,&sent);cancel()
