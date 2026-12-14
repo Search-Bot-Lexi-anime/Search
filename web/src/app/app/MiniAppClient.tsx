@@ -8,6 +8,7 @@ import { repositoryPosterSrc } from "@/lib/posterRepository";
 import LexiHeader from "@/components/LexiHeader";
 import { cleanSynopsis } from "@/lib/cleanSynopsis";
 import { collectAllPages } from "@/lib/catalog";
+import { personalizedPicks, preferenceScores } from "@/lib/personalPicks";
 type Season={season_no:number;label?:string};
 type Anime={anime_id:string;title:string;alt_titles?:string[];poster_url?:string;banner_url?:string;mobile_banner_url?:string;synopsis?:string;year?:number;status?:string;format?:string;rating?:number;categories?:string[];genres?:string[];seasons?:Season[];audio?:string;trailer_url?:string;details?:{label:string;value:string}[];gallery?:{url?:string;label?:string}[];studio?:string};
 type Sections={hero_ids?:string[];trending_ids?:string[];ongoing_ids?:string[];top_pick_ids?:string[];new_anime_ids?:string[];movie_ids?:string[]};
@@ -17,8 +18,9 @@ const headers=()=>({"Accept":"application/json","Content-Type":"application/json
 async function catalogPage(page:number){const r=await fetch(API+"/api/animes?page="+page+"&limit=100",{cache:"no-store",headers:headers()});const data=await r.json();if(!r.ok)throw new Error(data.error||"Catalogue request failed");return {rows:Array.isArray(data)?data as Anime[]:[],hasMore:r.headers.get("X-Has-More")==="true"};}
 async function api<T>(path:string,init:RequestInit={}):Promise<T>{const r=await fetch(API+path,{...init,cache:"no-store",headers:{...headers(),...(init.headers||{})}});const data=await r.json().catch(()=>({}));if(!r.ok)throw new Error(data.error||"Request failed ("+r.status+")");return data as T}
 export default function MiniAppClient(){
- const [items,setItems]=useState<Anime[]>([]),[searchResults,setSearchResults]=useState<Anime[]>([]),[sections,setSections]=useState<Sections>({}),[query,setQuery]=useState(""),[category,setCategory]=useState("all"),[tab,setTab]=useState("home"),[sectionKey,setSectionKey]=useState("all"),[drawer,setDrawer]=useState(false),[featureIndex,setFeatureIndex]=useState(0),[heroSlideDirection,setHeroSlideDirection]=useState<"next"|"previous">("next"),[selected,setSelected]=useState<Anime|null>(null),[saved,setSaved]=useState<string[]>([]),[loading,setLoading]=useState(true),[cloudReady,setCloudReady]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(""),[watchError,setWatchError]=useState(""),[isOwner,setIsOwner]=useState(false),[watchTarget,setWatchTarget]=useState<WatchTarget|null>(null);
+ const [items,setItems]=useState<Anime[]>([]),[searchResults,setSearchResults]=useState<Anime[]>([]),[sections,setSections]=useState<Sections>({}),[query,setQuery]=useState(""),[category,setCategory]=useState("all"),[tab,setTab]=useState("home"),[sectionKey,setSectionKey]=useState("all"),[drawer,setDrawer]=useState(false),[featureIndex,setFeatureIndex]=useState(0),[heroSlideDirection,setHeroSlideDirection]=useState<"next"|"previous">("next"),[selected,setSelected]=useState<Anime|null>(null),[saved,setSaved]=useState<string[]>([]),[pr,setPr]=useState(""),[drawerGuard,setDrawerGuard]=useState(false),[loading,setLoading]=useState(true),[cloudReady,setCloudReady]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(""),[watchError,setWatchError]=useState(""),[isOwner,setIsOwner]=useState(false),[watchTarget,setWatchTarget]=useState<WatchTarget|null>(null);
  const abort=useRef<AbortController|null>(null);
+ const drawerGuardTimer=useRef<number|null>(null);
  const detailScrollRef=useRef<HTMLDivElement|null>(null);
  const detailIsOpen=Boolean(selected);
  useLayoutEffect(()=>{
@@ -43,7 +45,7 @@ export default function MiniAppClient(){
 
  useEffect(()=>{const initData=window.Telegram?.WebApp?.initData;if(!initData){setIsOwner(false);return}let active=true;void api<{is_owner:boolean}>("/api/admin/access").then(r=>{if(active)setIsOwner(r.is_owner===true)}).catch(()=>{if(active)setIsOwner(false)});return()=>{active=false}},[]);
  useEffect(()=>{
-  if(!drawer)return;
+  if(!drawer&&!drawerGuard)return;
   const body=document.body,root=document.documentElement;
   const scrollPosition=window.scrollY;
   const previous={bodyPosition:body.style.position,bodyTop:body.style.top,bodyWidth:body.style.width,bodyOverflow:body.style.overflow,rootOverflow:root.style.overflow};
@@ -52,12 +54,15 @@ export default function MiniAppClient(){
    root.style.overflow=previous.rootOverflow;body.style.overflow=previous.bodyOverflow;body.style.position=previous.bodyPosition;body.style.top=previous.bodyTop;body.style.width=previous.bodyWidth;
    window.scrollTo({top:scrollPosition,left:0,behavior:"instant"});
   };
- },[drawer]);
+ },[drawer,drawerGuard]);
+ useEffect(()=>()=>{if(drawerGuardTimer.current!==null)window.clearTimeout(drawerGuardTimer.current)},[]);
+ const dismissDrawer=()=>{setDrawer(false);setDrawerGuard(true);if(drawerGuardTimer.current!==null)window.clearTimeout(drawerGuardTimer.current);drawerGuardTimer.current=window.setTimeout(()=>setDrawerGuard(false),400)};
  const heroTouchStart=useRef<{x:number;y:number}|null>(null);
  const heroSwipeRef=useRef(false);
- useEffect(()=>{let local:string[]=[];for(const key of ["lexi-anime:saved","lexi_saved_"+(window.Telegram?.WebApp?.initDataUnsafe?.user?.id||"browser")]){try{const v=JSON.parse(localStorage.getItem(key)||"[]");if(Array.isArray(v))local=Array.from(new Set([...local,...v.filter((x):x is string=>typeof x==="string")]))}catch{}}setSaved(local);const initData=window.Telegram?.WebApp?.initData||"";if(!initData){setCloudReady(true);return}let active=true;void api<{anime_ids:string[]}>("/api/saved").then(remote=>{if(!active)return;const merged=Array.from(new Set([...local,...(Array.isArray(remote.anime_ids)?remote.anime_ids:[])]));setSaved(merged)}).catch(()=>{}).finally(()=>{if(active)setCloudReady(true)});return()=>{active=false}},[]);
- useEffect(()=>{localStorage.setItem("lexi-anime:saved",JSON.stringify(saved));const legacy="lexi_saved_"+(window.Telegram?.WebApp?.initDataUnsafe?.user?.id||"browser");localStorage.setItem(legacy,JSON.stringify(saved))},[saved]);
- useEffect(()=>{if(!cloudReady||!window.Telegram?.WebApp?.initData)return;void api("/api/saved",{method:"PUT",body:JSON.stringify({anime_ids:saved})}).catch(()=>{})},[saved,cloudReady]);
+ useEffect(()=>{let local:string[]=[];for(const key of ["lexi-anime:saved","lexi_saved_"+(window.Telegram?.WebApp?.initDataUnsafe?.user?.id||"browser")]){try{const v=JSON.parse(localStorage.getItem(key)||"[]");if(Array.isArray(v))local=Array.from(new Set([...local,...v.filter((x):x is string=>typeof x==="string")]))}catch{}}setSaved(local.slice(-10));const initData=window.Telegram?.WebApp?.initData||"";if(!initData){setCloudReady(true);return}let active=true;void api<{anime_ids:string[];PR?:string}>("/api/saved").then(remote=>{if(!active)return;setPr(typeof remote.PR==="string"?remote.PR:"");const merged=Array.from(new Set([...(Array.isArray(remote.anime_ids)?remote.anime_ids:[]),...local])).slice(-10);setSaved(merged)}).catch(()=>{}).finally(()=>{if(active)setCloudReady(true)});return()=>{active=false}},[]);
+ useEffect(()=>{localStorage.setItem("lexi-anime:saved",JSON.stringify(saved.slice(-10)));const legacy="lexi_saved_"+(window.Telegram?.WebApp?.initDataUnsafe?.user?.id||"browser");localStorage.setItem(legacy,JSON.stringify(saved.slice(-10)))},[saved]);
+ useEffect(()=>{if(!cloudReady||!window.Telegram?.WebApp?.initData)return;void api<{PR:string;anime_ids:string[]}>("/api/saved",{method:"PUT",body:JSON.stringify({anime_ids:saved.slice(-10)})}).then(result=>{if(result.PR)setPr(result.PR)}).catch(()=>{})},[saved,cloudReady]);
+ useEffect(()=>{if("serviceWorker" in navigator)void navigator.serviceWorker.register("/poster-sw.js").catch(()=>{})},[]);
  useEffect(()=>{const tg=window.Telegram?.WebApp;tg?.ready();tg?.expand();const back=()=>{if(selected){setSelected(null);setWatchError("")}else setTab("home")};tg?.BackButton?.onClick(back);if(selected)tg?.BackButton?.show();else tg?.BackButton?.hide();return()=>{tg?.BackButton?.offClick?.(back);tg?.BackButton?.hide()}},[selected]);
  const load=useCallback(async()=>{setLoading(true);setError("");try{const [allAnime,selections]=await Promise.all([collectAllPages(catalogPage),api<Sections>("/api/catalog-selections")]);setItems(allAnime);setSections(selections||{})}catch(e){setError(e instanceof Error?e.message:"Catalogue could not be loaded")}finally{setLoading(false)}},[]);
  useEffect(()=>{void load()},[load]);
@@ -96,13 +101,15 @@ export default function MiniAppClient(){
  const shown=useMemo(()=>{let a=query.trim().length>=2?searchResults:items;if(category!=="all"&&query.trim().length<2)a=a.filter(x=>(x.categories||[]).includes(category)||(category==="ongoing"&&x.status==="RELEASING"));if(tab==="saved")a=a.filter(x=>saved.includes(x.anime_id));return a},[items,searchResults,query,category,tab,saved]);
  const byId=useMemo(()=>new Map(items.map(x=>[x.anime_id,x])),[items]);
  const recommendations=useMemo(()=>{if(!selected)return [];const genres=new Set((selected.genres||[]).map(g=>g.toLowerCase()));const cats=new Set((selected.categories||[]).map(g=>g.toLowerCase()));return items.filter(a=>a.anime_id!==selected.anime_id).map(a=>({a,score:(a.genres||[]).filter(g=>genres.has(g.toLowerCase())).length*3+(a.categories||[]).filter(g=>cats.has(g.toLowerCase())).length*2+(a.format===selected.format?1:0)})).filter(x=>x.score>0).sort((a,b)=>b.score-a.score||(b.a.rating||0)-(a.a.rating||0)).slice(0,12).map(x=>x.a)},[items,selected]);
- const toggle=(id:string)=>setSaved(a=>a.includes(id)?a.filter(x=>x!==id):a.concat(id));
+ const toggle=(id:string)=>setSaved(a=>a.includes(id)?a.filter(x=>x!==id):a.concat(id).slice(-10));
  const watch=(a:Anime,n:number)=>{setWatchError("");setWatchTarget({animeId:a.anime_id,title:a.title,seasonNo:n})};
+ const recordWatch=(id:string)=>{if(!window.Telegram?.WebApp?.initData)return;void api<{PR:string}>("/api/activity",{method:"POST",body:JSON.stringify({anime_id:id,action:"watch"})}).then(result=>{if(result.PR)setPr(result.PR)}).catch(()=>{})};
+ const topPicks=useMemo(()=>personalizedPicks(items,preferenceScores(pr),saved,sections.top_pick_ids||[]),[items,pr,saved,sections.top_pick_ids]);
  const sectionDefs=[
   {key:"ongoing",title:"Ongoing",ids:sections.ongoing_ids},
   {key:"popular",title:"Most Popular",ids:sections.trending_ids},
   {key:"new",title:"New Animes",ids:sections.new_anime_ids},
-  {key:"picks",title:"Top Picks For You",ids:sections.top_pick_ids},
+  {key:"picks",title:"Top Picks For You"},
   {key:"movies",title:"Anime Movies",ids:sections.movie_ids},
   {key:"action",title:"Action",category:"action"},
   {key:"isekai",title:"Isekai",category:"isekai"},
@@ -114,6 +121,7 @@ export default function MiniAppClient(){
  const getSectionItems=(key:string):Anime[]=>{
   const spec=sectionDefs.find(s=>s.key===key);
   if(!spec)return [];
+  if(key==="picks")return topPicks;
   if(spec.ids){
    const list=spec.ids.map(id=>byId.get(id)).filter((x):x is Anime=>Boolean(x));
    if(list.length)return list;
@@ -123,18 +131,18 @@ export default function MiniAppClient(){
   if(key==="movies")return items.filter(a=>String(a.format||"").toLowerCase()==="movie");
   if(key==="popular")return items.filter(a=>a.rating!=null).sort((a,b)=>(b.rating||0)-(a.rating||0));
   if(key==="new")return [...items].sort((a,b)=>(b.year||0)-(a.year||0));
-  if(key==="picks")return [...items].sort((a,b)=>(b.rating||0)-(a.rating||0));
   return items;
  };
  const openSection=(key:string)=>{setSectionKey(key);setTab("section");setQuery("");setCategory("all");setDrawer(false);setSelected(null);window.scrollTo({top:0,left:0,behavior:"instant"})};
- const collection=(title:string,key:string)=>{const a=getSectionItems(key).slice(0,12);if(!a.length)return null;return <section className="mini-section lx-row" key={key}><div className="mini-head"><h2>{title}</h2><button onClick={()=>openSection(key)}>See All <span aria-hidden="true">›</span></button></div><div className="mini-row lx-track">{a.map(x=><Card key={x.anime_id} anime={x} open={setSelected}/>)}</div></section>};
+ const collection=(title:string,key:string)=>{const a=getSectionItems(key).slice(0,key==="picks"?25:12);if(!a.length)return null;return <section className="mini-section lx-row" key={key}><div className="mini-head"><h2>{title}</h2><button onClick={()=>openSection(key)}>See All <span aria-hidden="true">›</span></button></div><div className="mini-row lx-track">{a.map(x=><Card key={x.anime_id} anime={x} open={setSelected}/>)}</div></section>};
  const navigate=(to:string)=>{setTab(to);setQuery("");setCategory("all");setDrawer(false);setSelected(null);window.scrollTo({top:0,behavior:"instant"})};
  const profile=typeof window!=="undefined"?window.Telegram?.WebApp?.initDataUnsafe?.user:undefined;
  useEffect(()=>{const view=new URLSearchParams(window.location.search).get("view");if(view&&["home","catalog","saved","profile","search"].includes(view))setTab(view)},[]);
  const searchOpen=tab==="search"; const setSearchOpen=(open:boolean)=>navigate(open?"search":"home");
  return <main className={"mini-shell lexi-classic"+(loading?" lx-loading":"")}>
  {!selected&&tab!=="saved"&&tab!=="search"&&tab!=="profile"&&<LexiHeader onMenu={()=>setDrawer(true)} onHome={()=>navigate("home")} onSearch={()=>navigate("search")}/>}
- {drawer&&<div className="lx-drawer-shade" onClick={e=>{e.preventDefault();e.stopPropagation();if(e.target===e.currentTarget)setDrawer(false)}} onPointerDown={e=>{if(e.target===e.currentTarget){e.preventDefault();e.stopPropagation()}}} onPointerUp={e=>{if(e.target===e.currentTarget){e.preventDefault();e.stopPropagation();setDrawer(false)}}} onTouchStart={e=>{if(e.target===e.currentTarget){e.stopPropagation()}}} onTouchEnd={e=>{if(e.target===e.currentTarget){e.preventDefault();e.stopPropagation();setDrawer(false)}}} onTouchMove={e=>{if(e.target===e.currentTarget){e.preventDefault();e.stopPropagation();setDrawer(false)}}} onWheel={e=>{if(e.target===e.currentTarget){e.preventDefault();e.stopPropagation();setDrawer(false)}}}>
+ {drawerGuard&&!drawer&&<div className="lx-drawer-guard" aria-hidden="true" onClick={e=>{e.preventDefault();e.stopPropagation()}} onWheel={e=>{e.preventDefault();e.stopPropagation()}} onTouchMove={e=>{e.preventDefault();e.stopPropagation()}}/>}
+ {drawer&&<div className="lx-drawer-shade" onClick={e=>{e.preventDefault();e.stopPropagation();if(e.target===e.currentTarget)dismissDrawer()}} onPointerDown={e=>{if(e.target===e.currentTarget){e.preventDefault();e.stopPropagation()}}} onPointerUp={e=>{if(e.target===e.currentTarget){e.preventDefault();e.stopPropagation()}}} onTouchStart={e=>{if(e.target===e.currentTarget){e.stopPropagation()}}} onTouchEnd={e=>{if(e.target===e.currentTarget){e.preventDefault();e.stopPropagation();dismissDrawer()}}} onTouchMove={e=>{if(e.target===e.currentTarget){e.preventDefault();e.stopPropagation();dismissDrawer()}}} onWheel={e=>{if(e.target===e.currentTarget){e.preventDefault();e.stopPropagation();dismissDrawer()}}}>
   <aside className="lx-drawer" onClick={e=>e.stopPropagation()} role="dialog" aria-modal="true" aria-label="Browse categories">
    <div className="lx-drawer-heading"><b>LEXI <span>ANIME</span></b><button onClick={()=>setDrawer(false)} aria-label="Close navigation">×</button></div>
    {[
@@ -175,7 +183,7 @@ export default function MiniAppClient(){
   </article>
   <div className="lx-fixed-detail-actions" role="group" aria-label={"Actions for "+selected.title}><button disabled={busy} className="lx-fixed-start" onClick={()=>void watch(selected,selected.seasons?.[0]?.season_no??1)}>▷ {busy?"Creating link…":"Start Watching"}</button><button className={"lx-fixed-save"+(saved.includes(selected.anime_id)?" is-saved":"")} onClick={()=>toggle(selected.anime_id)} aria-label={saved.includes(selected.anime_id)?"Remove saved anime":"Save anime"}><BookmarkIcon filled={saved.includes(selected.anime_id)}/></button></div>
  </div>}
- <WatchLinkModal target={watchTarget} onClose={()=>setWatchTarget(null)}/></main>
+ <WatchLinkModal target={watchTarget} onReady={recordWatch} onClose={()=>setWatchTarget(null)}/></main>
 }
 function Card({anime,open}:{anime:Anime;open:(x:Anime)=>void}){return <button className="mini-card" onClick={()=>open(anime)}><span className="mini-card-image"><PosterImage animeId={anime.anime_id} alt="" loading="lazy"/>{anime.rating?<i>★ {anime.rating}</i>:null}</span><b>{anime.title}</b><small>Hindi Dub</small></button>}
 

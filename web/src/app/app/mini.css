@@ -545,3 +545,7 @@ html[data-telegram="true"] body{background:#000}
 
 /* Homepage hero artwork: move the image 10px lower without shifting its text or controls. */
 .lexi-classic .lx-featured-art img{translate:0 -5px}
+
+/* Hold a transparent pointer shield after a drawer dismiss gesture so the
+   synthesized click cannot activate the underlying anime/hero card. */
+.lexi-classic .lx-drawer-guard{position:fixed;inset:0;z-index:91;background:transparent;touch-action:none;overscroll-behavior:none;pointer-events:auto}
