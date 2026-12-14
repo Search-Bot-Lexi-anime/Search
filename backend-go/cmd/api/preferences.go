@@ -20,7 +20,7 @@ import (
 // The suffix holds at most ten distinct anime IDs and their genre tokens, so
 // scores can be recomputed when the oldest entry expires or an anime repeats.
 // 's' denotes saved, 'w' denotes watched; no names or timestamps are stored.
-type preferenceEvent struct{ ID string; Saved bool; Genres []string }
+type preferenceEvent struct{ ID string; Saved bool; Watched bool; Genres []string }
 const preferenceHistoryLimit=10
 func genreToken(raw string)string{
  raw=strings.ToLower(strings.TrimSpace(raw))
@@ -45,10 +45,10 @@ func parsePreference(raw string)[]preferenceEvent{
  for _,token:=range strings.Split(parts[1],";"){
   fields:=strings.SplitN(token,"~",3);if len(fields)!=3{continue}
   id:=strings.TrimSpace(fields[0]);if id==""||len(id)>100||seen[id]{continue}
-  saved:=fields[1]=="s";if !saved&&fields[1]!="w"{continue}
+  saved:=fields[1]=="s"||fields[1]=="b";watched:=fields[1]=="w"||fields[1]=="b";if !saved&&!watched{continue}
   genres:=[]string{};unique:=map[string]bool{}
   for _,g:=range strings.Split(fields[2],"."){if g!=""&&g==genreToken(g)&&!unique[g]&&len(genres)<7{unique[g]=true;genres=append(genres,g)}}
-  seen[id]=true;result=append(result,preferenceEvent{ID:id,Saved:saved,Genres:genres})
+  seen[id]=true;result=append(result,preferenceEvent{ID:id,Saved:saved,Watched:watched,Genres:genres})
   if len(result)>=preferenceHistoryLimit{break}
  }
  return result
@@ -61,7 +61,7 @@ func encodePreference(events []preferenceEvent)string{
   if event.ID==""||len(event.ID)>100||strings.ContainsAny(event.ID,"~;|"){continue}
   genres:=[]string{};seen:=map[string]bool{}
   for _,raw:=range event.Genres{g:=genreToken(raw);if g==""||seen[g]||len(genres)>=7{continue};seen[g]=true;genres=append(genres,g);scores[g]++}
-  flag:="w";if event.Saved{flag="s"}
+  flag:="w";if event.Saved{flag="s"};if event.Saved&&event.Watched{flag="b"}
   encoded=append(encoded,event.ID+"~"+flag+"~"+strings.Join(genres,"."))
  }
  names:=make([]string,0,len(scores));for g:=range scores{names=append(names,g)}
@@ -70,8 +70,11 @@ func encodePreference(events []preferenceEvent)string{
  for _,g:=range names{pairs=append(pairs,g+":"+strconv.Itoa(scores[g]))}
  return strings.Join(pairs,",")+"|"+strings.Join(encoded,";")
 }
-func touchPreference(events []preferenceEvent,id string,saved bool,genres []string)[]preferenceEvent{
- next:=[]preferenceEvent{{ID:id,Saved:saved,Genres:genres}}
+func touchPreference(events []preferenceEvent,id string,saved bool,genres []string,watch ...bool)[]preferenceEvent{
+ watched:=!saved
+ if len(watch)>0{watched=watch[0]}
+ for _,e:=range events{if e.ID==id{watched=watched||e.Watched;break}}
+ next:=[]preferenceEvent{{ID:id,Saved:saved,Watched:watched,Genres:genres}}
  for _,e:=range events{if e.ID!=id{next=append(next,e)};if len(next)==preferenceHistoryLimit{break}}
  return next
 }
@@ -83,7 +86,7 @@ func(s *apiServer)readUserPreference(ctx context.Context,db *mongo.Database,uid 
  err:=db.Collection("users").FindOne(ctx,bson.M{"_id":"user:"+uid},options.FindOne().SetProjection(bson.M{"PR":1})).Decode(&doc)
  if errors.Is(err,mongo.ErrNoDocuments){return "",nil};return doc.PR,err
 }
-func(s *apiServer)updatePreference(ctx context.Context,db *mongo.Database,uid,id string,saved bool,genres []string,remove bool)(string,error){
+func(s *apiServer)updatePreference(ctx context.Context,db *mongo.Database,uid,id string,saved,watched bool,genres []string,remove bool)(string,error){
  // Compare-and-swap prevents simultaneous Save/Watch requests from dropping
  // each other's history without needing a second user-data collection.
  for retry:=0;retry<5;retry++{
@@ -91,7 +94,7 @@ func(s *apiServer)updatePreference(ctx context.Context,db *mongo.Database,uid,id
   events:=parsePreference(raw)
   if remove {
    for i:=range events{if events[i].ID==id{events=append(events[:i],events[i+1:]...);break}}
-  }else{events=touchPreference(events,id,saved,genres)}
+  }else{events=touchPreference(events,id,saved,genres,watched)}
   next:=encodePreference(events)
   if raw==next{return next,nil}
   filter:=bson.M{"_id":"user:"+uid,"PR":raw}
@@ -120,7 +123,7 @@ func(s *apiServer)recordPreference(c *gin.Context){
  current,err:=s.readUserPreference(ctx,db,uid);if err!=nil{c.JSON(503,gin.H{"error":"Preferences unavailable"});return}
  saved:=request.Action=="save"
  if request.Action=="watch"{for _,e:=range parsePreference(current){if e.ID==request.AnimeID{saved=e.Saved;break}}}
- pr,err:=s.updatePreference(ctx,db,uid,request.AnimeID,saved,genresFromAnime(anime),false)
+ pr,err:=s.updatePreference(ctx,db,uid,request.AnimeID,saved,request.Action=="watch",genresFromAnime(anime),false)
  if err!=nil{c.JSON(503,gin.H{"error":"Could not record preference"});return}
  c.Header("Cache-Control","no-store");c.JSON(200,gin.H{"PR":pr})
 }

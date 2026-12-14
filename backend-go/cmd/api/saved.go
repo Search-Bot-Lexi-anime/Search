@@ -75,10 +75,16 @@ func(s *apiServer)putSavedTitles(c *gin.Context){
   events:=parsePreference(raw)
   want:=map[string]bool{};for _,id:=range valid{want[id]=true}
   keep:=make([]preferenceEvent,0,len(events))
-  for _,e:=range events{if !e.Saved||want[e.ID]{keep=append(keep,e)}}
+  needsSave:=map[string]bool{}
+  for _,e:=range events{
+   if want[e.ID]{if !e.Saved{needsSave[e.ID]=true};keep=append(keep,e);continue}
+   // Unsave should not erase a previously watched anime's preference.
+   if e.Saved{if e.Watched{e.Saved=false;keep=append(keep,e)};continue}
+   keep=append(keep,e)
+  }
   exists:=map[string]bool{};for _,e:=range keep{exists[e.ID]=true}
-  // Only newly saved titles rise to the top; existing records keep recency.
-  for _,id:=range valid{if !exists[id]{keep=touchPreference(keep,id,true,genres[id])}}
+  // Newly saved or previously watched titles become the most recent entry.
+  for _,id:=range valid{if !exists[id]||needsSave[id]{keep=touchPreference(keep,id,true,genres[id])}}
   updated=encodePreference(keep)
   if updated==raw{break}
   uidNum,_:=strconv.ParseInt(uid,10,64)

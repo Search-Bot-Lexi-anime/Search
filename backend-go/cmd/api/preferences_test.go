@@ -32,3 +32,14 @@ func TestPreferenceIDsAreBoundedAndSafe(t *testing.T){
  events:=[]preferenceEvent{{ID:"hi|bad",Saved:true,Genres:[]string{"Action"}}}
  if strings.Contains(encodePreference(events),"hi|bad"){t.Fatal("unsafe delimiter accepted")}
 }
+
+func TestWatchThenSavePreservesOnePreferenceRecord(t *testing.T){
+ events:=touchPreference(nil,"one-piece",false,[]string{"Adventure"})
+ events=touchPreference(events,"one-piece",true,[]string{"Adventure"})
+ raw:=encodePreference(events)
+ if len(events)!=1||!strings.Contains(raw,"one-piece~b~adventure"){t.Fatal(raw)}
+ decoded:=parsePreference(raw)
+ if len(decoded)!=1||!decoded[0].Saved||!decoded[0].Watched{t.Fatalf("watched and saved flag lost: %#v",decoded)}
+ decoded[0].Saved=false
+ if got:=encodePreference(decoded);!strings.Contains(got,"one-piece~w~adventure"){t.Fatal("Unsave erased watch history: "+got)}
+}
