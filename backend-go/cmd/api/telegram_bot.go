@@ -100,7 +100,7 @@ func(s *apiServer)processBotMessage(ctx context.Context,db *mongo.Database,m tgM
   }
   switch command{
   case "start":if m.Chat.Type!="private"{return nil}
-   if _,err:=db.Collection("users").UpdateOne(ctx,bson.M{"_id":fmt.Sprintf("user:%d",userID)},bson.M{"$set":bson.M{"UID":userID},"$setOnInsert":bson.M{"PR":""}},options.Update().SetUpsert(true));err!=nil{return err}
+   if _,err:=db.Collection("users").UpdateOne(ctx,bson.M{"_id":fmt.Sprintf("user:%d",userID)},bson.M{"$set":bson.M{"UID":userID},"$setOnInsert":bson.M{"PR":"|"},"$unset":bson.M{"active":""}},options.Update().SetUpsert(true));err!=nil{return err}
    if s.botOwner(userID){s.clearSession(ctx,db,userID)}
    return s.sendStartPage(ctx,db,m)
   case "commands","settings":if !s.botOwner(userID)||m.Chat.Type!="private"{return nil};s.clearSession(ctx,db,userID);return s.sendSettingsHome(ctx,m.Chat.ID)
