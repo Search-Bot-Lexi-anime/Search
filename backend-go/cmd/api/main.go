@@ -58,6 +58,7 @@ func newRouterWithWebhookDependencies(client *mongo.Client,dbName,botToken,webho
  r.POST("/api/get-channel-link",s.createChannelLink)
  r.GET("/api/saved",s.getSavedTitles)
  r.PUT("/api/saved",s.putSavedTitles)
+ r.POST("/api/activity",s.recordPreference)
  r.GET("/api/admin/access",s.adminAccess)
  r.GET("/api/admin/catalog",s.adminCatalog)
  r.POST("/api/admin/catalog",s.createCatalog)
