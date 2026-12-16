@@ -119,6 +119,8 @@ html[data-telegram="true"] body{background:#000}
 
 /* One shared transparent header and exact content start on every tab. */
 .lexi-classic{--lexi-top:var(--lexi-header-height,62px)}
+.lexi-classic>.lx-global-header+.mini-error{margin-top:calc(var(--lexi-top) + 10px)}
+.lexi-classic>.mini-error button,#lxSearchPage .mini-error button{min-height:40px;padding:0 12px}
 .lexi-classic .lx-topbar{background:transparent!important}
 .lexi-classic .mini-catalog,.lexi-classic .lx-profile{box-sizing:border-box;padding:var(--lexi-top) 14px 8px;margin:0 auto;min-height:calc(100dvh - 72px - env(safe-area-inset-bottom,0px))}
 .lexi-classic .mini-catalog>.mini-head:first-child{margin-top:0}

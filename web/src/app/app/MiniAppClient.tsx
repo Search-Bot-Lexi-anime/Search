@@ -16,6 +16,8 @@ type Season={season_no:number;label?:string};
 type Anime={anime_id:string;is_hub?:boolean;title:string;alt_titles?:string[];poster_url?:string;banner_url?:string;mobile_banner_url?:string;synopsis?:string;year?:number;status?:string;format?:string;rating?:number;categories?:string[];genres?:string[];seasons?:Season[];audio?:string;trailer_url?:string;details?:{label:string;value:string}[];gallery?:{url?:string;label?:string}[];studio?:string};
 type Sections={hero_ids?:string[];trending_ids?:string[];ongoing_ids?:string[];top_pick_ids?:string[];new_anime_ids?:string[];movie_ids?:string[]};
 type SearchResult={results:Anime[]};
+const isMovie=(anime:Anime)=>anime.format?.trim().toLowerCase()==="movie"||
+ (anime.categories||[]).some(tag=>tag.trim().toLowerCase()==="movie");
 const API="";
 const headers=()=>({"Accept":"application/json","Content-Type":"application/json","X-Telegram-Init-Data":typeof window!=="undefined"?(window.Telegram?.WebApp?.initData||""):""});
 async function api<T>(path:string,init:RequestInit={}):Promise<T>{const r=await fetch(API+path,{...init,cache:"no-store",headers:{...headers(),...(init.headers||{})}});const data=await r.json().catch(()=>({}));if(!r.ok)throw new Error(data.error||"Request failed ("+r.status+")");return data as T}
@@ -25,7 +27,8 @@ export default function MiniAppClient(){
  const homeRef=useRef<HomeSnapshot<Anime>|null>(null),inFlight=useRef<AbortController|null>(null);
  const items=home?.rows||EMPTY_ITEMS,sections:Sections=home?.sections||EMPTY_SECTIONS,assets=home?.assets||EMPTY_ASSETS;
  const [searchResults,setSearchResults]=useState<Anime[]>([]),[query,setQuery]=useState(""),[category,setCategory]=useState("all"),[tab,setTab]=useState("home"),[sectionKey,setSectionKey]=useState("all"),[drawer,setDrawer]=useState(false),[featureIndex,setFeatureIndex]=useState(0),[heroSlideDirection,setHeroSlideDirection]=useState<"next"|"previous">("next"),[selected,setSelected]=useState<Anime|null>(null),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState(""),[watchError,setWatchError]=useState(""),[isOwner,setIsOwner]=useState(false),[watchTarget,setWatchTarget]=useState<WatchTarget|null>(null);
- const abort=useRef<AbortController|null>(null);
+ const [searchError,setSearchError]=useState(""),[searchAttempt,setSearchAttempt]=useState(0);
+ const drawerNavigation=useRef(false);
  const {pr,saved,ready:preferencesReady,syncError,toggle:togglePreference,record,hydrateGuestGenres}=useUserPreferences();
  const detailScrollRef=useRef<HTMLDivElement|null>(null);
  const detailIsOpen=Boolean(selected);
@@ -89,7 +92,34 @@ export default function MiniAppClient(){
   }else queueMicrotask(()=>{if(alive)void load()});
   return()=>{alive=false;cancelAnimationFrame(first);cancelAnimationFrame(second);const active=inFlight.current;inFlight.current=null;active?.abort()};
  },[load]);
- useEffect(()=>{const q=query.trim();if(q.length<2){abort.current?.abort();setBusy(false);setSearchResults([]);return}const controller=new AbortController();abort.current?.abort();abort.current=controller;const timer=window.setTimeout(async()=>{setBusy(true);try{const result=await api<SearchResult>("/api/search?q="+encodeURIComponent(q)+"&limit=40&category="+encodeURIComponent(category),{signal:controller.signal});setSearchResults(result.results||[])}catch(e){if(!controller.signal.aborted)setError(e instanceof Error?e.message:"Search failed")}finally{if(!controller.signal.aborted)setBusy(false)}},250);return()=>{window.clearTimeout(timer);controller.abort()}},[query,category]);
+ // Clear the previous query before paint, including during the debounce window.
+ useLayoutEffect(()=>{
+  const q=query.trim();
+  setSearchResults(EMPTY_ITEMS);
+  setSearchError("");
+  setBusy(q.length>=2);
+  if(q.length<2)return;
+  const controller=new AbortController();
+  let timeout:number|undefined;
+  const timer=window.setTimeout(async()=>{
+   timeout=window.setTimeout(()=>{
+    controller.abort();
+    setSearchError("Search timed out.");
+    setBusy(false);
+   },15000);
+   try{
+    const result=await api<SearchResult>("/api/search?q="+encodeURIComponent(q)+"&limit=40&category="+encodeURIComponent(category),{signal:controller.signal});
+    if(!Array.isArray(result?.results))throw new Error("Invalid search response");
+    if(!controller.signal.aborted)setSearchResults(result.results);
+   }catch{
+    if(!controller.signal.aborted)setSearchError("Could not load search results.");
+   }finally{
+    window.clearTimeout(timeout);
+    if(!controller.signal.aborted)setBusy(false);
+   }
+  },250);
+  return()=>{window.clearTimeout(timer);window.clearTimeout(timeout);controller.abort()};
+ },[query,category,searchAttempt]);
  const featuredAnimes=useMemo(()=>{const list=(sections.hero_ids||[]).map(id=>items.find(a=>a.anime_id===id)).filter((a):a is Anime=>Boolean(a));return list.length?list:items.slice(0,10)},[items,sections.hero_ids]);
  const heroAnime=featuredAnimes.length?featuredAnimes[((featureIndex%featuredAnimes.length)+featuredAnimes.length)%featuredAnimes.length]:undefined;
  const heroPosterSrc=heroAnime?resolveRepositoryAsset(heroAnime.anime_id,"posters",repositoryPosterSrc(heroAnime.anime_id),assets):undefined;
@@ -122,7 +152,7 @@ export default function MiniAppClient(){
   }
  },[featuredAnimes,featureIndex,selected,tab,assets]);
  useEffect(()=>{const count=featuredAnimes.length;if(count<2||selected||tab!=="home")return;const timer=window.setInterval(()=>{void showFeature(featureIndex+1)},10000);return()=>window.clearInterval(timer)},[featuredAnimes.length,selected,tab,featureIndex,showFeature]);
- const shown=useMemo(()=>{let a=query.trim().length>=2?searchResults:items;if(category!=="all"&&query.trim().length<2)a=a.filter(x=>(x.categories||[]).includes(category)||(category==="ongoing"&&x.status==="RELEASING"));if(tab==="saved")a=a.filter(x=>saved.includes(x.anime_id));return a},[items,searchResults,query,category,tab,saved]);
+ const shown=useMemo(()=>{let a=query.trim().length>=2?searchResults:items;if(category!=="all"&&query.trim().length<2)a=a.filter(x=>category==="movie"?isMovie(x):(x.categories||[]).includes(category)||(category==="ongoing"&&x.status==="RELEASING"));if(tab==="saved")a=a.filter(x=>saved.includes(x.anime_id));return a},[items,searchResults,query,category,tab,saved]);
  const byId=useMemo(()=>new Map(items.map(x=>[x.anime_id,x])),[items]);
  const recommendations=useMemo(()=>{if(!selected)return [];const genres=new Set((selected.genres||[]).map(g=>g.toLowerCase()));const cats=new Set((selected.categories||[]).map(g=>g.toLowerCase()));return items.filter(a=>a.anime_id!==selected.anime_id).map(a=>({a,score:(a.genres||[]).filter(g=>genres.has(g.toLowerCase())).length*3+(a.categories||[]).filter(g=>cats.has(g.toLowerCase())).length*2+(a.format===selected.format?1:0)})).filter(x=>x.score>0).sort((a,b)=>b.score-a.score||(b.a.rating||0)-(a.a.rating||0)).slice(0,12).map(x=>x.a)},[items,selected]);
  const toggle=(id:string)=>{const anime=byId.get(id)||(selected?.anime_id===id?selected:searchResults.find(a=>a.anime_id===id));if(anime)togglePreference(anime)};
@@ -142,24 +172,40 @@ export default function MiniAppClient(){
   {key:"sports",title:"Sports",category:"sports"},
   {key:"all",title:"All Anime"}
  ];
- const getSectionItems=(key:string):Anime[]=>{
+ const getSectionItems=(key:string,preview=false):Anime[]=>{
   const spec=sectionDefs.find(s=>s.key===key);
   if(!spec)return [];
   if(key==="picks")return topPicks;
   if(spec.ids){
    const list=spec.ids.map(id=>byId.get(id)).filter((x):x is Anime=>Boolean(x));
+   // Keep the owner-selected home row and order. See All includes untagged movies too.
+   if(key==="movies"&&!preview){
+    const selectedIds=new Set(spec.ids);
+    return [...list,...items.filter(a=>isMovie(a)&&!selectedIds.has(a.anime_id))];
+   }
    if(list.length)return list;
   }
   if(spec.category)return items.filter(a=>(a.categories||[]).some(c=>c.toLowerCase()===spec.category));
   if(key==="ongoing")return items.filter(a=>a.status==="RELEASING"||(a.categories||[]).includes("ongoing"));
-  if(key==="movies")return items.filter(a=>String(a.format||"").toLowerCase()==="movie");
+  if(key==="movies")return items.filter(isMovie);
   if(key==="popular")return items.filter(a=>a.rating!=null).sort((a,b)=>(b.rating||0)-(a.rating||0));
   if(key==="new")return [...items].sort((a,b)=>(b.year||0)-(a.year||0));
   return items;
  };
  const openSection=(key:string)=>{setSectionKey(key);setTab("section");setQuery("");setCategory("all");setDrawer(false);setSelected(null);window.scrollTo({top:0,left:0,behavior:"instant"})};
- const collection=(title:string,key:string)=>{const a=getSectionItems(key).slice(0,key==="picks"?25:12);if(!a.length)return null;return <section className="mini-section lx-row" key={key}><div className="mini-head"><h2>{title}</h2><button onClick={()=>openSection(key)}>See All <span aria-hidden="true">›</span></button></div><div className="mini-row lx-track">{a.map(x=><Card key={x.anime_id} anime={x} open={setSelected}/>)}</div></section>};
- const navigate=(to:string)=>{setTab(to);setQuery("");setCategory("all");setDrawer(false);setSelected(null);window.scrollTo({top:0,behavior:"instant"})};
+ const collection=(title:string,key:string)=>{const a=getSectionItems(key,true).slice(0,key==="picks"?25:12);if(!a.length)return null;return <section className="mini-section lx-row" key={key}><div className="mini-head"><h2>{title}</h2><button onClick={()=>openSection(key)}>See All <span aria-hidden="true">›</span></button></div><div className="mini-row lx-track">{a.map(x=><Card key={x.anime_id} anime={x} open={setSelected}/>)}</div></section>};
+ // The drawer unlocks the body and restores scroll on unmount. Override this
+ // only for navigation, after that cleanup, never when simply dismissing it.
+ useLayoutEffect(()=>{
+  if(drawer||!drawerNavigation.current)return;
+  drawerNavigation.current=false;
+  window.scrollTo({top:0,left:0,behavior:"instant"});
+ },[drawer]);
+ const navigate=(to:string)=>{
+  drawerNavigation.current=drawer;
+  setTab(to);setQuery("");setCategory("all");setDrawer(false);setSelected(null);
+  if(!drawer)window.scrollTo({top:0,behavior:"instant"});
+ };
  const profile=typeof window!=="undefined"?window.Telegram?.WebApp?.initDataUnsafe?.user:undefined;
  useEffect(()=>{const view=new URLSearchParams(window.location.search).get("view");if(view&&["home","catalog","saved","profile","search"].includes(view))setTab(view)},[]);
  const searchOpen=tab==="search"; const setSearchOpen=(open:boolean)=>navigate(open?"search":"home");
@@ -175,10 +221,12 @@ export default function MiniAppClient(){
    ].map(([id,icon,name])=><button className="lx-drawer-link" key={id} onClick={()=>{navigate(["home","catalog","saved"].includes(id)?id:"catalog");if(!["home","catalog","saved"].includes(id))setCategory(id)}}><span className="lx-drawer-icon" aria-hidden="true">{icon}</span><span className="lx-drawer-text">{name}</span><span className="lx-drawer-arrow" aria-hidden="true">›</span></button>)}
   </aside>
  </DrawerOverlay>}
- {searchOpen&&!selected&&<div id="lxSearchPage" className="lx-search-page"><div className="lx-search"><button type="button" id="lxSearchBack" aria-label="Back" onClick={()=>setSearchOpen(false)}><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/><path d="M9 12h11"/></svg></button><input id="lxSearchInput" aria-label="Search anime" autoFocus value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search" autoComplete="off"/><button type="button" id="lxSearchClear" aria-label="Clear search" hidden={!query} onClick={()=>setQuery("")}><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>{(busy||query.trim().length>=2)&&<p className="lx-search-hint">{busy?"Searching anime…":shown.length+" results"}</p>}<div className="mini-grid lx-search-grid">{query.trim().length>=2&&shown.map(x=><Card key={x.anime_id} anime={x} open={setSelected}/>)}</div>{query.trim().length>=2&&!shown.length&&!busy&&<div className="mini-empty">No anime found. Try another keyword.</div>}</div>}
+ {searchOpen&&!selected&&<div id="lxSearchPage" className="lx-search-page"><div className="lx-search"><button type="button" id="lxSearchBack" aria-label="Back" onClick={()=>setSearchOpen(false)}><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/><path d="M9 12h11"/></svg></button><input id="lxSearchInput" aria-label="Search anime" autoFocus value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search" autoComplete="off"/><button type="button" id="lxSearchClear" aria-label="Clear search" hidden={!query} onClick={()=>setQuery("")}><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+  {searchError?<div className="mini-error" role="alert">{searchError}<button type="button" onClick={()=>setSearchAttempt(n=>n+1)}>Retry</button></div>
+   :(busy||query.trim().length>=2)&&<p className="lx-search-hint">{busy?"Searching anime…":shown.length+" results"}</p>}<div className="mini-grid lx-search-grid">{query.trim().length>=2&&shown.map(x=><Card key={x.anime_id} anime={x} open={setSelected}/>)}</div>{query.trim().length>=2&&!shown.length&&!busy&&!searchError&&<div className="mini-empty">No anime found. Try another keyword.</div>}</div>}
  {tab!=="search"&&<>
   {syncError&&<div className="mini-error" role="alert">{syncError}</div>}
-  {error&&<div className="mini-error">{error}<button onClick={()=>void load()}>Retry</button></div>}
+  {error&&<div className="mini-error" role="alert">{error}<button type="button" onClick={()=>void load()}>Retry</button></div>}
  {tab==="home"&&<>{watchError&&!selected&&<p className="lx-home-watch-error" role="alert">{watchError}</p>}<section className="lx-featured" aria-label="Featured trending anime" onClick={e=>{if(heroSwipeRef.current){heroSwipeRef.current=false;return}if(e.target instanceof Element&&e.target.closest("button,a"))return;if(heroAnime)setSelected(heroAnime)}} onTouchStart={e=>{heroSwipeRef.current=false;const t=e.touches[0];heroTouchStart.current={x:t.clientX,y:t.clientY}}} onTouchEnd={e=>{const start=heroTouchStart.current;heroTouchStart.current=null;if(!start)return;const t=e.changedTouches[0],dx=t.clientX-start.x,dy=t.clientY-start.y,moved=Math.abs(dx)>12||Math.abs(dy)>12;if(moved){heroSwipeRef.current=true;window.setTimeout(()=>{heroSwipeRef.current=false},500)}if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)*1.25)swipeFeature(dx<0?1:-1)}}>{heroAnime&&<><picture className="lx-featured-art"><source media="(orientation: landscape)" srcSet={heroBannerSrc||heroPosterSrc||undefined}/><img key={heroAnime.anime_id} className={"lx-hero-slide-image lx-hero-slide-"+heroSlideDirection} src={heroPosterSrc||undefined} alt="" draggable={false} decoding="async" fetchPriority="high"/></picture><div className="lx-featured-shade"/><div className={"lx-featured-content lx-hero-slide-content lx-hero-slide-"+heroSlideDirection} key={heroAnime.anime_id}><h1>{heroAnime.title}</h1><p className="lx-featured-genre">{(heroAnime.genres||[]).slice(0,3).join("  •  ")}{heroAnime.rating?"  •  ★ "+heroAnime.rating:""}</p><p className="lx-featured-desc">{heroAnime.synopsis||"Watch your favourite Hindi Dub anime on Lexi Anime."}</p><div className="lx-featured-actions"><button className="lx-watch" disabled={busy} onClick={()=>watch(heroAnime,heroAnime.seasons?.[0]?.season_no??1)}>▷ <span>{busy?"Creating link…":"Start Watching"}</span></button><button className="lx-favorite" onClick={()=>toggle(heroAnime.anime_id)} aria-label="Save featured anime"><BookmarkIcon filled={saved.includes(heroAnime.anime_id)}/></button></div><div className="lx-featured-progress" role="group" aria-label="Featured anime slides">{featuredAnimes.map((a,i)=><button key={a.anime_id} className={i===featureIndex%featuredAnimes.length?"active":""} aria-label={"Featured "+(i+1)} aria-current={i===featureIndex%featuredAnimes.length?"true":undefined} onClick={()=>{void showFeature(i,i>=featureIndex?"next":"previous")}}/>)}</div></div></>}</section><div className="lx-home-rows">{sectionDefs.map(section=>collection(section.title,section.key))}</div></>}
   {tab==="section"&&<section className="mini-catalog lx-section-catalog" aria-label={sectionDefs.find(s=>s.key===sectionKey)?.title||"Anime collection"}>
   <div className="mini-head lx-section-title"><div><h1>{sectionDefs.find(s=>s.key===sectionKey)?.title||"Anime Collection"}</h1><p>{getSectionItems(sectionKey).length} anime available</p></div>
